@@ -1,6 +1,27 @@
 const USERS={student:{password:'student123',label:'Student',views:['dashboard','reservations','borrowing']},faculty:{password:'faculty123',label:'Faculty Staff',views:['dashboard','reservations']},admin:{password:'admin123',label:'Lab Administrator',views:['dashboard','venues','reservations']},technician:{password:'tech123',label:'Lab Technical Staff',views:['dashboard','borrowing']}};
 let currentUser=null;
-function applyRole(user){currentUser=user;$('loggedRole').textContent=user.label;document.querySelectorAll('.nav button').forEach(b=>{const allowed=user.views.includes(b.dataset.view);b.style.display=allowed?'block':'none';if(!allowed&&b.classList.contains('active'))show('dashboard')});$('loginScreen').style.display='none';sessionStorage.setItem('myfklab_role',user.key)}
+function applyRole(user){
+ currentUser=user;
+ $('loggedRole').textContent=user.label;
+ document.querySelectorAll('.nav button').forEach(b=>{const allowed=user.views.includes(b.dataset.view);b.style.display=allowed?'block':'none';});
+ document.querySelectorAll('[data-stat]').forEach(x=>x.style.display='block');
+ const roleUI={
+  student:{title:'Student Workspace',subtitle:'View available labs, reserve a slot and track your hardware borrowing.',stats:['Venue availability','Open lab spaces','My reservations','My borrowings'],panels:['Available Lab Spaces','My Recent Activity']},
+  faculty:{title:'Faculty Booking Desk',subtitle:'Check daily lab availability and submit bookings for teaching or faculty activities.',stats:['Active venues','Open lab spaces','Faculty bookings','Booking status'],panels:['Daily Lab Availability','Faculty Booking Activity']},
+  admin:{title:'Lab Administrator Console',subtitle:'Manage venues, lab spaces and reservation operations across the faculty.',stats:['Active venues','Available spaces','Confirmed bookings','Utilization view'],panels:['Venue Availability','Reservation Operations']},
+  technician:{title:'Technical Staff Desk',subtitle:'Process hardware borrowing, check-outs, returns and equipment condition records.',stats:['Equipment catalogue','Available items','Pending returns','Active borrowings'],panels:['Equipment Availability','Borrowing Activity']}
+ }[user.key];
+ $('pageTitle').textContent=roleUI.title;$('pageSubtitle').textContent=roleUI.subtitle;
+ ['venueLabel','spaceLabel','reservationLabel','borrowLabel'].forEach((id,i)=>$(id).textContent=roleUI.stats[i]);
+ document.querySelector('#dashboard .panel:first-child h3').textContent=roleUI.panels[0];
+ document.querySelector('#dashboard .panel:last-child h3').textContent=roleUI.panels[1];
+ document.querySelector('#venues .section-head .btn').style.display=user.key==='admin'?'inline-block':'none';
+ document.querySelector('#reservations .section-head .btn').textContent=user.key==='admin'?'+ Manage booking':'+ New reservation';
+ document.querySelector('#borrowing .section-head .btn').textContent=user.key==='technician'?'+ Record borrowing':'+ New request';
+ $('loginScreen').style.display='none';
+ sessionStorage.setItem('myfklab_role',user.key);
+ show('dashboard');
+}
 function signOut(){currentUser=null;sessionStorage.removeItem('myfklab_role');$('loginScreen').style.display='grid'}
 $('loginForm').addEventListener('submit',e=>{e.preventDefault();const key=$('loginUser').value.trim().toLowerCase();const user=USERS[key];if(!user||user.password!==$('loginPass').value){$('loginError').textContent='Invalid username or password.';return}$('loginError').textContent='';applyRole({...user,key})});
 $('logoutBtn').onclick=signOut;
@@ -10,7 +31,7 @@ let data={venues:[],spaces:[],reservations:[],borrowings:[],equipment:[],summary
 async function request(url,opts={}){const r=await fetch(url,{headers:{'Content-Type':'application/json'},...opts});const x=await r.json();if(!r.ok)throw Error(x.error||'Request failed');return x}
 async function load(){[data.summary,data.venues,data.spaces,data.reservations,data.borrowings,data.equipment]=await Promise.all([request('/api/summary'),request('/api/venues'),request('/api/spaces'),request('/api/reservations'),request('/api/borrowings'),request('/api/equipment')]);render()}
 function toggleForm(id){const e=$(id);e.style.display=e.style.display==='none'?'grid':'none'}
-function show(view){document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));$(view).classList.add('active');document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===view));const titles={dashboard:['Main Dashboard','Manage lab spaces, reservations and hardware borrowing from one workspace.'],venues:['Venues & Spaces','Create, update and monitor laboratory venues and spaces.'],reservations:['Lab Slot Reservations','Book available slots, generate references and manage check-in/out.'],borrowing:['Borrowing & Return','Track requests, QR check-out, equipment condition and returns.']};$('pageTitle').textContent=titles[view][0];$('pageSubtitle').textContent=titles[view][1]}
+function show(view){document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));$(view).classList.add('active');document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===view));const titles={dashboard:[currentUser?.key==='student'?'Student Workspace':currentUser?.key==='faculty'?'Faculty Booking Desk':currentUser?.key==='admin'?'Lab Administrator Console':'Technical Staff Desk','Role-specific laboratory workspace.'],venues:['Venues & Spaces','Create, update and monitor laboratory venues and spaces.'],reservations:[currentUser?.key==='faculty'?'Faculty Lab Bookings':'Lab Slot Reservations','Book available slots, generate references and manage check-in/out.'],borrowing:['Borrowing & Return','Track requests, QR check-out, equipment condition and returns.']};$('pageTitle').textContent=titles[view][0];$('pageSubtitle').textContent=titles[view][1]}
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>show(b.dataset.view));
 function render(){ $('venueCount').textContent=data.summary.venues||0;$('spaceCount').textContent=data.summary.spaces||0;$('reservationCount').textContent=data.summary.reservations||0;$('borrowCount').textContent=data.summary.borrowings||0;
 $('venueRows').innerHTML=data.venues.map(v=>`<tr><td><strong>${v.name}</strong></td><td>${v.type}</td><td>${v.location}</td><td>${v.capacity}</td><td><span class="badge ${v.status==='Available'?'green':'red'}">${v.status}</span></td><td><button class="btn alt" onclick="changeVenue(${v.id})">Toggle status</button></td></tr>`).join('');
