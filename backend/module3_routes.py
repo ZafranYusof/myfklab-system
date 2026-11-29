@@ -17,6 +17,9 @@ def handle(h, method, path, c, deps):
         bid=int(path.rsplit('/',1)[-1]); r=c.execute("SELECT equipment_id,quantity,status FROM borrowing_requests WHERE id=?",(bid,)).fetchone(); b=json_body(h); action=b.get('action','return')
         if not r: send(h,404,{'error':'Borrowing request not found'}); return True
         allowed={'approve':['Pending'],'reject':['Pending'],'return':['Borrowed','Overdue']}
+        actor=h.headers.get('X-Actor','')
+        if action in ('approve','reject') and actor not in ('Lab Administrator','Lab Technical Staff'):
+            send(h,403,{'error':'Only Lab Administrator or Lab Technical Staff can approve or reject borrowing requests.'}); return True
         if action not in allowed or r[2] not in allowed[action]: send(h,409,{'error':f'Cannot {action} borrowing while status is {r[2]}.'}); return True
         if action=='approve': c.execute("UPDATE borrowing_requests SET status='Approved' WHERE id=?",(bid,)); audit(c,h,'Approve borrowing','Borrowing',bid); c.commit(); send(h,200,{'ok':True,'status':'Approved'}); return True
         if action=='reject': c.execute("UPDATE borrowing_requests SET status='Rejected' WHERE id=?",(bid,)); audit(c,h,'Reject borrowing','Borrowing',bid); c.commit(); send(h,200,{'ok':True,'status':'Rejected'}); return True
