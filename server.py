@@ -4,7 +4,7 @@ import sqlite3, json, os, uuid
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DB = os.path.join(ROOT, 'myfklab.db')
-PORT = 8765
+PORT = int(os.environ.get('PORT', '8765'))
 
 
 def db():
