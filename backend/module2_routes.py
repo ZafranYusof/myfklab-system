@@ -1,4 +1,40 @@
-"""Module 2 route registry used by server.py."""
-MODULE="Module 2: Manage Lab Venue and Slot Reservation"
-ALIASES={"/api/module2/venues":"/api/lab_venues","/api/module2/spaces":"/api/lab_spaces","/api/module2/bookings":"/api/slot_bookings","/api/module2/analytics":"/api/analytics"}
+"""Actual Module 2 route handlers."""
+import uuid
+MODULE = "Module 2: Manage Lab Venue and Slot Reservation"
+
+def handle(h, method, path, c, deps):
+    json_body, send, one, get_or_create_student = deps
+    path = path.replace('/api/module2/venues','/api/lab_venues',1).replace('/api/module2/spaces','/api/lab_spaces',1).replace('/api/module2/bookings','/api/slot_bookings',1).replace('/api/module2/analytics','/api/analytics',1)
+    path = path.replace('/api/venues','/api/lab_venues',1).replace('/api/spaces','/api/lab_spaces',1).replace('/api/reservations','/api/slot_bookings',1)
+    if method=='GET' and path=='/api/lab_venues':
+        send(h,200,[dict(x) for x in c.execute('SELECT v.*,COUNT(s.id) lab_spaces FROM lab_venues v LEFT JOIN lab_spaces s ON s.venue_id=v.id AND s.status != "Closed" GROUP BY v.id ORDER BY v.id').fetchall()]); return True
+    if method=='POST' and path=='/api/lab_venues':
+        b=json_body(h); c.execute('INSERT INTO lab_venues(name,type,location,capacity) VALUES (?,?,?,?)',(b['name'],b.get('type','General Lab'),b.get('location','To be assigned'),int(b['capacity']))); vid=c.lastrowid; c.execute('INSERT INTO lab_spaces(venue_id,space_number) VALUES (?,?)',(vid,'L-01')); c.commit(); send(h,201,one('SELECT * FROM lab_venues WHERE id=?',(vid,))); return True
+    if method=='PATCH' and path.startswith('/api/lab_venues/'):
+        vid=int(path.rsplit('/',1)[-1]); c.execute("UPDATE lab_venues SET status=CASE status WHEN 'Available' THEN 'Closed' ELSE 'Available' END WHERE id=?",(vid,)); c.commit(); send(h,200,{'ok':True}); return True
+    if method=='GET' and path=='/api/lab_spaces':
+        send(h,200,[dict(x) for x in c.execute('SELECT s.*,v.name venue_name FROM lab_spaces s JOIN lab_venues v ON v.id=s.venue_id WHERE s.status != "Closed" ORDER BY v.name,s.space_number').fetchall()]); return True
+    if method=='POST' and path=='/api/lab_spaces':
+        b=json_body(h); c.execute('INSERT INTO lab_spaces(venue_id,space_number,space_type) VALUES (?,?,?)',(int(b['venue_id']),b['space_number'],b.get('space_type','Standard'))); c.commit(); send(h,201,{'ok':True}); return True
+    if method=='PATCH' and path.startswith('/api/lab_spaces/'):
+        sid=int(path.rsplit('/',1)[-1]); b=json_body(h); c.execute('UPDATE lab_spaces SET status=? WHERE id=?',(b.get('status','Available'),sid)); c.commit(); send(h,200,{'ok':True}); return True
+    if method=='GET' and path=='/api/slot_bookings':
+        send(h,200,[dict(x) for x in c.execute('SELECT r.*,v.name venue_name,s.space_number FROM slot_bookings r JOIN lab_spaces s ON s.id=r.space_id JOIN lab_venues v ON v.id=s.venue_id ORDER BY r.id DESC').fetchall()]); return True
+    if method=='POST' and path=='/api/slot_bookings':
+        b=json_body(h); clash=c.execute("SELECT COUNT(*) FROM slot_bookings WHERE space_id=? AND booking_date=? AND status='Confirmed' AND NOT (end_time<=? OR start_time>=?)",(b['space_id'],b['booking_date'],b['start_time'],b['end_time'])).fetchone()[0]
+        if clash: send(h,409,{'error':'This slot overlaps an existing confirmed reservation.'}); return True
+        sid=get_or_create_student(c,b['requester']); ref='BK-'+uuid.uuid4().hex[:4].upper(); c.execute('INSERT INTO slot_bookings(reference,student_id,requester,space_id,booking_date,start_time,end_time,purpose) VALUES (?,?,?,?,?,?,?,?)',(ref,sid,b['requester'],b['space_id'],b['booking_date'],b['start_time'],b['end_time'],b['purpose'])); c.commit(); send(h,201,{'reference':ref}); return True
+    if method=='PATCH' and path.startswith('/api/slot_bookings/'):
+        rid=int(path.rsplit('/',1)[-1]); action=json_body(h).get('action','cancel')
+        if action=='checkin': c.execute("UPDATE slot_bookings SET checkin_at=CURRENT_TIMESTAMP WHERE id=? AND status='Confirmed'",(rid,)); c.execute("UPDATE lab_spaces SET status='Occupied' WHERE id=(SELECT space_id FROM slot_bookings WHERE id=?)",(rid,))
+        elif action=='checkout': c.execute("UPDATE slot_bookings SET checkout_at=CURRENT_TIMESTAMP,status='Completed' WHERE id=? AND status='Confirmed'",(rid,)); c.execute("UPDATE lab_spaces SET status='Available' WHERE id=(SELECT space_id FROM slot_bookings WHERE id=?)",(rid,))
+        else: c.execute("UPDATE slot_bookings SET status='Cancelled' WHERE id=?",(rid,))
+        c.commit(); send(h,200,{'ok':True}); return True
+    if method=='GET' and path=='/api/analytics':
+        venues=[dict(x) for x in c.execute("SELECT v.name,COUNT(s.id) spaces,COALESCE(SUM(CASE WHEN s.status='Available' THEN 1 ELSE 0 END),0) available_spaces,COALESCE(SUM(CASE WHEN s.status='Occupied' THEN 1 ELSE 0 END),0) occupied_spaces FROM lab_venues v LEFT JOIN lab_spaces s ON s.venue_id=v.id GROUP BY v.id ORDER BY v.name").fetchall()]
+        monthly=[dict(x) for x in c.execute("SELECT booking_date day,COUNT(*) bookings FROM slot_bookings WHERE status!='Cancelled' GROUP BY booking_date ORDER BY booking_date DESC LIMIT 14").fetchall()]
+        conditions=[dict(x) for x in c.execute("SELECT condition,COUNT(*) total FROM equipment_returns GROUP BY condition").fetchall()]
+        send(h,200,{'venues':venues,'booking_trend':monthly,'return_conditions':conditions,'overdue':c.execute("SELECT COUNT(*) FROM borrowing_requests WHERE status='Overdue'").fetchone()[0]}); return True
+    return False
+ALIASES={'/api/module2/venues':'/api/lab_venues','/api/module2/spaces':'/api/lab_spaces','/api/module2/bookings':'/api/slot_bookings','/api/module2/analytics':'/api/analytics'}
 ENDPOINTS={"venues":"/api/module2/venues","spaces":"/api/module2/spaces","bookings":"/api/module2/bookings","analytics":"/api/module2/analytics"}

@@ -2,7 +2,8 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 import sqlite3, json, os, uuid
 from backend.module2_routes import ALIASES as MODULE2_ALIASES
-from backend.module3_routes import ALIASES as MODULE3_ALIASES
+from backend.module3_routes import ALIASES as MODULE3_ALIASES, handle as handle_module3
+from backend.module2_routes import handle as handle_module2
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DB = os.path.join(ROOT, 'myfklab.db')
@@ -114,6 +115,9 @@ def api(h, method, path):
     c=db()
     try:
         refresh_overdue(c)
+        route_deps=(json_body, send, one, get_or_create_student)
+        if handle_module2(h, method, path, c, route_deps): return
+        if handle_module3(h, method, path, c, route_deps): return
         if method=='GET' and path=='/api/summary':
             send(h,200,{'venues':c.execute("SELECT COUNT(*) FROM lab_venues WHERE status='Available'").fetchone()[0],'spaces':c.execute("SELECT COUNT(*) FROM lab_spaces WHERE status='Available'").fetchone()[0],'reservations':c.execute("SELECT COUNT(*) FROM slot_bookings WHERE status='Confirmed'").fetchone()[0],'borrowings':c.execute("SELECT COUNT(*) FROM borrowing_requests WHERE status='Borrowed'").fetchone()[0]}); return
         if method=='GET' and path=='/api/lab_venues':
