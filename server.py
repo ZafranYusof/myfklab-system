@@ -1,6 +1,6 @@
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
-import sqlite3, json, os, uuid
+import sqlite3, json, os, uuid, base64, hashlib, struct, threading, socket
 from backend.module2_routes import ALIASES as MODULE2_ALIASES
 from backend.module3_routes import ALIASES as MODULE3_ALIASES, handle as handle_module3
 from backend.module2_routes import handle as handle_module2
@@ -8,6 +8,8 @@ from backend.module2_routes import handle as handle_module2
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DB = os.path.join(ROOT, 'myfklab.db')
 PORT = int(os.environ.get('PORT', '8765'))
+WS_CLIENTS=set()
+WS_LOCK=threading.Lock()
 
 
 def db():
@@ -129,6 +131,51 @@ def refresh_overdue(c):
 def audit(c, h, action, entity_type, entity_ref='', details=''):
     actor=h.headers.get('X-Actor','System') or 'System'
     c.execute('INSERT INTO audit_logs(actor,action,entity_type,entity_ref,details) VALUES (?,?,?,?,?)',(actor,action,entity_type,str(entity_ref),details))
+    broadcast_ws({'type':'audit','actor':actor,'action':action,'entity_type':entity_type,'entity_ref':str(entity_ref),'details':details})
+
+
+def ws_frame(payload):
+    raw=json.dumps(payload,separators=(',',':')).encode()
+    n=len(raw)
+    if n<126: head=bytes([0x81,n])
+    elif n<65536: head=bytes([0x81,126])+struct.pack('!H',n)
+    else: head=bytes([0x81,127])+struct.pack('!Q',n)
+    return head+raw
+
+def broadcast_ws(event):
+    frame=ws_frame(event)
+    dead=[]
+    with WS_LOCK:
+        clients=list(WS_CLIENTS)
+    for conn in clients:
+        try: conn.sendall(frame)
+        except OSError: dead.append(conn)
+    if dead:
+        with WS_LOCK:
+            for conn in dead: WS_CLIENTS.discard(conn)
+
+def websocket_loop(conn):
+    try:
+        conn.settimeout(90)
+        while True:
+            header=conn.recv(2)
+            if not header: break
+            first, second=header
+            opcode=first & 0x0F
+            length=second & 0x7F
+            if length==126: length=struct.unpack('!H',conn.recv(2))[0]
+            elif length==127: length=struct.unpack('!Q',conn.recv(8))[0]
+            masked=second & 0x80
+            mask=conn.recv(4) if masked else b''
+            payload=conn.recv(length) if length else b''
+            if masked: payload=bytes(payload[i]^mask[i%4] for i in range(len(payload)))
+            if opcode==8: break
+            if opcode==9: conn.sendall(bytes([0x8A,len(payload)])+payload)
+    except (OSError, socket.timeout): pass
+    finally:
+        with WS_LOCK: WS_CLIENTS.discard(conn)
+        try: conn.close()
+        except OSError: pass
 
 
 def api(h, method, path):
@@ -230,6 +277,13 @@ def api(h, method, path):
 class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         path=urlparse(self.path).path
+        if path == '/ws' and self.headers.get('Upgrade','').lower() == 'websocket':
+            key=self.headers.get('Sec-WebSocket-Key','')
+            accept=base64.b64encode(hashlib.sha1((key+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').encode()).digest()).decode()
+            self.send_response(101,'Switching Protocols'); self.send_header('Upgrade','websocket'); self.send_header('Connection','Upgrade'); self.send_header('Sec-WebSocket-Accept',accept); self.end_headers(); self.close_connection=False
+            with WS_LOCK: WS_CLIENTS.add(self.connection)
+            self.connection.sendall(ws_frame({'type':'connected','clients':len(WS_CLIENTS)}))
+            threading.Thread(target=websocket_loop,args=(self.connection,),daemon=True).start(); return
         if path.startswith('/api/'): api(self,'GET',path)
         else: super().do_GET()
     def do_POST(self): api(self,'POST',urlparse(self.path).path) if self.path.startswith('/api/') else send(self,404,{'error':'Not found'})
