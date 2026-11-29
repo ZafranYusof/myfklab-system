@@ -5,7 +5,9 @@ function applyRole(user){
  currentUser=user;
  $('loggedRole').textContent=user.label;
  document.querySelectorAll('.nav button').forEach(b=>{const allowed=user.views.includes(b.dataset.view);b.style.display=allowed?'block':'none';});
- document.querySelectorAll('[data-stat]').forEach(x=>x.style.display='block');
+ document.querySelectorAll('.role-dashboard').forEach(x=>x.classList.remove('active-role'));
+ const dashboardId=user.key==='student'?'studentDashboard':user.key==='admin'?'adminDashboard':'staffDashboard';
+ $(dashboardId).classList.add('active-role');
  const roleUI={
   student:{title:'Student Workspace',subtitle:'View available labs, reserve a slot and track your hardware borrowing.',stats:['Venue availability','Open lab spaces','My reservations','My borrowings'],panels:['Available Lab Spaces','My Recent Activity']},
   faculty:{title:'Faculty Booking Desk',subtitle:'Check daily lab availability and submit bookings for teaching or faculty activities.',stats:['Active venues','Open lab spaces','Faculty bookings','Booking status'],panels:['Daily Lab Availability','Faculty Booking Activity']},
@@ -13,9 +15,7 @@ function applyRole(user){
   technician:{title:'Technical Staff Desk',subtitle:'Process hardware borrowing, check-outs, returns and equipment condition records.',stats:['Equipment catalogue','Available items','Pending returns','Active borrowings'],panels:['Equipment Availability','Borrowing Activity']}
  }[user.key];
  $('pageTitle').textContent=roleUI.title;$('pageSubtitle').textContent=roleUI.subtitle;
- ['venueLabel','spaceLabel','reservationLabel','borrowLabel'].forEach((id,i)=>$(id).textContent=roleUI.stats[i]);
- document.querySelector('#dashboard .panel:first-child h3').textContent=roleUI.panels[0];
- document.querySelector('#dashboard .panel:last-child h3').textContent=roleUI.panels[1];
+
  document.querySelector('#venues .section-head .btn').style.display=user.key==='admin'?'inline-block':'none';
  document.querySelector('#reservations .section-head .btn').textContent=user.key==='admin'?'+ Manage booking':'+ New reservation';
  document.querySelector('#borrowing .section-head .btn').textContent=user.key==='technician'?'+ Record borrowing':'+ New request';
@@ -37,7 +37,12 @@ async function load(){[data.summary,data.venues,data.spaces,data.reservations,da
 function toggleForm(id){const e=$(id);e.style.display=e.style.display==='none'?'grid':'none'}
 function show(view){document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));$(view).classList.add('active');document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===view));const titles={dashboard:[currentUser?.key==='student'?'Student Workspace':currentUser?.key==='faculty'?'Faculty Booking Desk':currentUser?.key==='admin'?'Lab Administrator Console':'Technical Staff Desk','Role-specific laboratory workspace.'],venues:['Venues & Spaces','Create, update and monitor laboratory venues and spaces.'],reservations:[currentUser?.key==='faculty'?'Faculty Lab Bookings':'Lab Slot Reservations','Book available slots, generate references and manage check-in/out.'],borrowing:['Borrowing & Return','Track requests, QR check-out, equipment condition and returns.']};$('pageTitle').textContent=titles[view][0];$('pageSubtitle').textContent=titles[view][1]}
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>show(b.dataset.view));
-function render(){ $('venueCount').textContent=data.summary.venues||0;$('spaceCount').textContent=data.summary.spaces||0;$('reservationCount').textContent=data.summary.reservations||0;$('borrowCount').textContent=data.summary.borrowings||0;
+function render(){
+ if($('venueCount'))$('venueCount').textContent=data.summary.venues||0;
+ if($('spaceCount'))$('spaceCount').textContent=data.summary.spaces||0;
+ if($('reservationCount'))$('reservationCount').textContent=data.summary.reservations||0;
+ if($('borrowCount'))$('borrowCount').textContent=data.summary.borrowings||0;
+ renderStudentDashboard();
 $('venueRows').innerHTML=data.venues.map(v=>`<tr><td><strong>${v.name}</strong></td><td>${v.type}</td><td>${v.location}</td><td>${v.capacity}</td><td><span class="badge ${v.status==='Available'?'green':'red'}">${v.status}</span></td><td><button class="btn alt" onclick="changeVenue(${v.id})">Toggle status</button></td></tr>`).join('');
 $('reservationRows').innerHTML=data.reservations.map(x=>`<tr><td><strong>${x.reference}</strong><div class="meta">QR reference</div></td><td>${x.requester}</td><td>${x.venue_name} · ${x.space_number}</td><td>${x.booking_date}<br>${x.start_time} - ${x.end_time}</td><td>${x.purpose}</td><td><span class="badge ${x.status==='Confirmed'?'blue':'red'}">${x.status}</span></td><td><button class="btn alt" onclick="openQR('${x.reference}','booking')">QR</button> ${reservationActions(x)}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">No reservations yet.</td></tr>';
 $('borrowRows').innerHTML=data.borrowings.map(x=>`<tr><td><strong>${x.reference}</strong><div class="meta">QR reference</div></td><td>${x.student}</td><td>${x.equipment_name}</td><td>${x.quantity}</td><td>${x.expected_return}</td><td><span class="badge ${x.status==='Returned'?'green':'amber'}">${x.status}</span></td><td>${x.status==='Borrowed'||x.status==='Overdue'?`<button class="btn alt" onclick="openQR('${x.reference}','borrowing')">QR return</button>`:'<span class="meta">Completed</span>'}</td></tr>`).join('');
@@ -78,3 +83,17 @@ let scannerStream=null;let scannerTimer=null;
 async function startScanner(){const video=$('scanVideo');if(!('BarcodeDetector' in window)){ $('qrStatus').textContent='Camera QR scan unsupported here. Enter reference manually.';return}try{scannerStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});video.srcObject=scannerStream;video.classList.add('active');const detector=new BarcodeDetector({formats:['qr_code']});scannerTimer=setInterval(async()=>{try{const codes=await detector.detect(video);if(codes.length){$('qrReference').value=codes[0].rawValue;stopScanner();await lookupQR()}}catch(e){}},500)}catch(e){$('qrStatus').textContent='Camera permission denied. Enter reference manually.'}}
 function stopScanner(){if(scannerTimer)clearInterval(scannerTimer);if(scannerStream)scannerStream.getTracks().forEach(t=>t.stop());$('scanVideo').classList.remove('active');scannerStream=null}
 const oldCloseQR=closeQR;closeQR=function(){stopScanner();oldCloseQR()};
+
+function renderStudentDashboard(){
+ if(!$('studentDashboard'))return;
+ $('studentAvailableSpaces').textContent=data.spaces.filter(x=>x.status==='Available').length;
+ const name=currentUser?.key==='student'?'Student':null;
+ const ownBookings=name?data.reservations.filter(x=>x.requester===name):data.reservations;
+ const ownBorrowings=name?data.borrowings.filter(x=>x.student===name):data.borrowings;
+ $('studentReservations').textContent=ownBookings.filter(x=>x.status==='Confirmed').length;
+ $('studentBorrowings').textContent=ownBorrowings.filter(x=>['Borrowed','Overdue'].includes(x.status)).length;
+ $('studentDueSoon').textContent=ownBorrowings.filter(x=>['Borrowed','Overdue'].includes(x.status)).length;
+ $('studentReservationList').innerHTML=ownBookings.length?ownBookings.slice(0,5).map(x=>`<div class="item"><div><strong>${x.reference}</strong><div class="meta">${x.venue_name} · ${x.space_number}<br>${x.booking_date} · ${x.start_time}-${x.end_time}</div></div><span class="badge blue">${x.status}</span></div>`).join(''):'<div class="empty">No reservations yet. Book a lab slot to see it here.</div>';
+ $('studentBorrowingList').innerHTML=ownBorrowings.length?ownBorrowings.slice(0,5).map(x=>`<div class="item"><div><strong>${x.equipment_name}</strong><div class="meta">${x.quantity} item(s) · due ${x.expected_return}</div></div><span class="badge ${x.status==='Overdue'?'red':'amber'}">${x.status}</span></div>`).join(''):'<div class="empty">No active borrowing records.</div>';
+ $('studentAvailability').innerHTML=data.venues.map(v=>`<div class="availability-card"><strong>${v.name}</strong><small>${v.location} · ${v.lab_spaces} spaces</small><span class="badge green">Available</span></div>`).join('');
+}
