@@ -1,1 +1,1 @@
-// Compatibility entrypoint. Main page loads frontend/core.js, module2.js and module3.js.
+// Compatibility entrypoint. index.html loads modular files under frontend/core, frontend/module2 and frontend/module3.

@@ -18,6 +18,3 @@ async function reservationAction(id,action){try{await request('/api/reservations
 function checkinReservation(id){return reservationAction(id,'checkin')}
 function checkoutReservation(id){return reservationAction(id,'checkout')}
 async function cancelReservation(id){try{await request('/api/reservations/'+id,{method:'PATCH'});toast('Reservation cancelled');await load()}catch(e){toast(e.message)}}
-async function addBorrowing(){try{const student=$('borrower').value.trim();if(!student)throw Error('Student name required');await request('/api/borrowings',{method:'POST',body:JSON.stringify({student,equipment_id:Number($('equipmentSelect').value),quantity:Number($('borrowQty').value)||1,expected_return:$('returnDate').value||'Not set'})});$('borrowForm').style.display='none';toast('Borrowing saved to database');await load()}catch(e){toast(e.message)}}
-async function returnBorrowing(id){try{await request('/api/borrowings/'+id,{method:'PATCH'});toast('Return saved to database');await load()}catch(e){toast(e.message)}}
-load().catch(e=>toast('Database connection failed: '+e.message));
