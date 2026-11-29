@@ -195,14 +195,18 @@ def api(h, method, path):
                 elif action=='checkout': c.execute("UPDATE slot_bookings SET checkout_at=CURRENT_TIMESTAMP,status='Completed' WHERE id=?",(row['id'],)); c.execute("UPDATE lab_spaces SET status='Available' WHERE id=?",(row['space_id'],))
                 else: send(h,400,{'error':'Unsupported booking QR action'}); return
                 c.commit(); send(h,200,{'ok':True,'kind':'booking','reference':ref,'action':action}); return
-            row=c.execute("SELECT id,status FROM borrowing_requests WHERE reference=?",(ref,)).fetchone()
+            row=c.execute("SELECT id,status,equipment_id,quantity FROM borrowing_requests WHERE reference=?",(ref,)).fetchone()
             if row:
-                if action not in ('checkout','return'): send(h,400,{'error':'Use checkout or return for borrowing QR'}); return
-                if action=='checkout': c.execute("UPDATE borrowing_requests SET status='Borrowed',pickup_at=CURRENT_TIMESTAMP WHERE id=?",(row['id'],)); c.commit(); send(h,200,{'ok':True,'kind':'borrowing','reference':ref,'action':action}); return
-                if row['status']!='Borrowed': send(h,400,{'error':'Borrowing is not active'}); return
-                condition=b.get('condition','Good'); notes=b.get('return_notes','Processed by Lab Technical Staff'); full=c.execute("SELECT equipment_id,quantity FROM borrowing_requests WHERE id=?",(row['id'],)).fetchone(); c.execute("INSERT INTO equipment_returns(borrowing_request_id,condition,return_notes) VALUES (?,?,?)",(row['id'],condition,notes)); c.execute("UPDATE borrowing_requests SET status='Returned',returned_at=CURRENT_TIMESTAMP,condition=?,return_notes=? WHERE id=?",(condition,notes,row['id'])); c.execute("UPDATE equipment SET available_quantity=available_quantity+?,status=? WHERE id=?",(full['quantity'],'Under Repair' if condition!='Good' else 'Available',full['equipment_id']));
+                if action=='checkout':
+                    if row['status']!='Approved': send(h,409,{'error':f'Cannot checkout borrowing while status is {row["status"]}'}); return
+                    available=c.execute('SELECT available_quantity FROM equipment WHERE id=?',(row['equipment_id'],)).fetchone()
+                    if not available or available['available_quantity']<row['quantity']: send(h,409,{'error':'Equipment quantity is no longer available'}); return
+                    c.execute("UPDATE borrowing_requests SET status='Borrowed',pickup_at=CURRENT_TIMESTAMP WHERE id=?",(row['id'],)); c.execute('UPDATE equipment SET available_quantity=available_quantity-? WHERE id=?',(row['quantity'],row['equipment_id'])); c.commit(); send(h,200,{'ok':True,'kind':'borrowing','reference':ref,'action':action,'status':'Borrowed'}); return
+                if action!='return': send(h,400,{'error':'Use checkout or return for borrowing QR'}); return
+                if row['status'] not in ('Borrowed','Overdue'): send(h,409,{'error':f'Cannot return borrowing while status is {row["status"]}'}); return
+                condition=b.get('condition','Good'); notes=b.get('return_notes','Processed by Lab Technical Staff'); c.execute("INSERT INTO equipment_returns(borrowing_request_id,condition,return_notes) VALUES (?,?,?)",(row['id'],condition,notes)); c.execute("UPDATE borrowing_requests SET status='Returned',returned_at=CURRENT_TIMESTAMP,condition=?,return_notes=? WHERE id=?",(condition,notes,row['id'])); c.execute("UPDATE equipment SET available_quantity=available_quantity+?,status=? WHERE id=?",(row['quantity'],'Under Repair' if condition!='Good' else 'Available',row['equipment_id']));
                 if condition!='Good': c.execute("INSERT INTO violations(borrowing_request_id,violation_type,description) VALUES (?,?,?)",(row['id'],condition,notes))
-                c.commit(); send(h,200,{'ok':True,'kind':'borrowing','reference':ref,'action':'return','condition':condition}); return
+                c.commit(); send(h,200,{'ok':True,'kind':'borrowing','reference':ref,'action':'return','condition':condition,'status':'Returned'}); return
             send(h,404,{'error':'QR reference not found'}); return
         if method=='POST' and path=='/api/lab_spaces':
             b=json_body(h); c.execute('INSERT INTO lab_spaces(venue_id,space_number,space_type) VALUES (?,?,?)',(int(b['venue_id']),b['space_number'],b.get('space_type','Standard'))); c.commit(); send(h,201,{'ok':True}); return

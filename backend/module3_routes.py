@@ -12,13 +12,17 @@ def handle(h, method, path, c, deps):
     if method=='POST' and path=='/api/borrowing_requests':
         b=json_body(h); q=int(b['quantity']); eq=c.execute('SELECT available_quantity FROM equipment WHERE id=?',(b['equipment_id'],)).fetchone()
         if not eq or q>eq[0]: send(h,409,{'error':'Quantity exceeds current availability.'}); return True
-        sid=get_or_create_student(c,b['student']); import uuid; ref='BR-'+uuid.uuid4().hex[:4].upper(); c.execute('INSERT INTO borrowing_requests(reference,student_id,student,equipment_id,quantity,expected_return,status,pickup_at) VALUES (?,?,?,?,?,?,"Borrowed",CURRENT_TIMESTAMP)',(ref,sid,b['student'],b['equipment_id'],q,b['expected_return'])); c.execute('UPDATE equipment SET available_quantity=available_quantity-? WHERE id=?',(q,b['equipment_id'])); c.commit(); send(h,201,{'reference':ref}); return True
+        sid=get_or_create_student(c,b['student']); import uuid; ref='BR-'+uuid.uuid4().hex[:4].upper(); c.execute('INSERT INTO borrowing_requests(reference,student_id,student,equipment_id,quantity,expected_return,status) VALUES (?,?,?,?,?,?,'"'"'Pending'"'"')',(ref,sid,b['student'],b['equipment_id'],q,b['expected_return'])); c.commit(); send(h,201,{'reference':ref,'status':'Pending'}); return True
     if method=='PATCH' and path.startswith('/api/borrowing_requests/'):
-        bid=int(path.rsplit('/',1)[-1]); r=c.execute("SELECT equipment_id,quantity,status FROM borrowing_requests WHERE id=?",(bid,)).fetchone()
-        if not r or r[2] not in ('Borrowed','Overdue'): send(h,400,{'error':'Borrowing is not active.'}); return True
-        b=json_body(h); condition=b.get('condition','Good'); notes=b.get('return_notes','Processed by Lab Technical Staff'); c.execute("INSERT INTO equipment_returns(borrowing_request_id,condition,return_notes) VALUES (?,?,?)",(bid,condition,notes)); c.execute("UPDATE borrowing_requests SET status='Returned',returned_at=CURRENT_TIMESTAMP,condition=?,return_notes=? WHERE id=?",(condition,notes,bid)); c.execute('UPDATE equipment SET available_quantity=available_quantity+?,status=? WHERE id=?',(r[1],'Under Repair' if condition!='Good' else 'Available',r[0]));
+        bid=int(path.rsplit('/',1)[-1]); r=c.execute("SELECT equipment_id,quantity,status FROM borrowing_requests WHERE id=?",(bid,)).fetchone(); b=json_body(h); action=b.get('action','return')
+        if not r: send(h,404,{'error':'Borrowing request not found'}); return True
+        allowed={'approve':['Pending'],'reject':['Pending'],'return':['Borrowed','Overdue']}
+        if action not in allowed or r[2] not in allowed[action]: send(h,409,{'error':f'Cannot {action} borrowing while status is {r[2]}.'}); return True
+        if action=='approve': c.execute("UPDATE borrowing_requests SET status='Approved' WHERE id=?",(bid,)); c.commit(); send(h,200,{'ok':True,'status':'Approved'}); return True
+        if action=='reject': c.execute("UPDATE borrowing_requests SET status='Rejected' WHERE id=?",(bid,)); c.commit(); send(h,200,{'ok':True,'status':'Rejected'}); return True
+        condition=b.get('condition','Good'); notes=b.get('return_notes','Processed by Lab Technical Staff'); c.execute("INSERT INTO equipment_returns(borrowing_request_id,condition,return_notes) VALUES (?,?,?)",(bid,condition,notes)); c.execute("UPDATE borrowing_requests SET status='Returned',returned_at=CURRENT_TIMESTAMP,condition=?,return_notes=? WHERE id=?",(condition,notes,bid)); c.execute('UPDATE equipment SET available_quantity=available_quantity+?,status=? WHERE id=?',(r[1],'Under Repair' if condition!='Good' else 'Available',r[0]));
         if condition!='Good': c.execute("INSERT INTO violations(borrowing_request_id,violation_type,description) VALUES (?,?,?)",(bid,condition,notes))
-        c.commit(); send(h,200,{'ok':True}); return True
+        c.commit(); send(h,200,{'ok':True,'status':'Returned'}); return True
     if method=='GET' and path=='/api/violations':
         send(h,200,[dict(x) for x in c.execute("SELECT v.*,b.reference,b.student FROM violations v JOIN borrowing_requests b ON b.id=v.borrowing_request_id ORDER BY v.id DESC").fetchall()]); return True
     return False
