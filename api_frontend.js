@@ -64,7 +64,8 @@ async function loadAnalytics(){try{const a=await request('/api/analytics');$('bo
 function renderEquipmentCatalog(){
  const q=($('equipmentSearch')?.value||'').toLowerCase();
  const list=data.equipment.filter(x=>(x.name+' '+x.category+' '+x.specifications).toLowerCase().includes(q));
- if($('equipmentCatalog'))$('equipmentCatalog').innerHTML=list.map(x=>`<div class="equipment-card"><strong>${x.name}</strong><small>${x.category} · ${x.specifications}</small><div class="availability"><span>${x.available_quantity}/${x.total_quantity} available</span><span class="badge ${x.available_quantity?'green':'red'}">${x.available_quantity?'Available':'Unavailable'}</span></div></div>`).join('')||'<div class="empty">No matching equipment.</div>';
+ const equipmentImages={'Arduino Uno Kit':'assets/equipment/arduino.jpg','Digital Multimeter':'assets/equipment/multimeter.jpg','Raspberry Pi 4 Kit':'assets/equipment/raspberry.jpg'};
+ if($('equipmentCatalog'))$('equipmentCatalog').innerHTML=list.map(x=>`<div class="equipment-card"><img class="equipment-image" src="${equipmentImages[x.name]||'assets/equipment/arduino.jpg'}" alt="${x.name}" onerror="this.style.display='none'"><div class="equipment-card-body"><strong>${x.name}</strong><small>${x.category} · ${x.specifications}</small><div class="availability"><span>${x.available_quantity}/${x.total_quantity} available</span><span class="badge ${x.available_quantity?'green':'red'}">${x.available_quantity?'Available':'Unavailable'}</span></div></div></div>`).join('')||'<div class="empty">No matching equipment.</div>';
  const active=data.borrowings.filter(x=>['Borrowed','Pending','Approved'].includes(x.status)).length;
  const overdue=data.borrowings.filter(x=>x.status==='Overdue').length;
  const damaged=data.borrowings.filter(x=>['Minor Damage','Severe Damage','Missing'].includes(x.condition)).length;
