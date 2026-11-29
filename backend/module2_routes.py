@@ -23,7 +23,9 @@ def handle(h, method, path, c, deps):
     if method=='GET' and path=='/api/slot_bookings':
         send(h,200,[dict(x) for x in c.execute('SELECT r.*,v.name venue_name,s.space_number FROM slot_bookings r JOIN lab_spaces s ON s.id=r.space_id JOIN lab_venues v ON v.id=s.venue_id ORDER BY r.id DESC').fetchall()]); return True
     if method=='POST' and path=='/api/slot_bookings':
-        b=json_body(h); clash=c.execute("SELECT COUNT(*) FROM slot_bookings WHERE space_id=? AND booking_date=? AND status IN ('Pending','Approved','Confirmed','Checked-in') AND NOT (end_time<=? OR start_time>=?)",(b['space_id'],b['booking_date'],b['start_time'],b['end_time'])).fetchone()[0]
+        b=json_body(h); allowed_slots={('08:00','10:00'),('10:00','12:00'),('12:00','14:00'),('14:00','16:00'),('16:00','18:00'),('18:00','20:00')}; slot=(b.get('start_time'),b.get('end_time'))
+        if slot not in allowed_slots: send(h,400,{'error':'Invalid reservation time slot.'}); return True
+        clash=c.execute("SELECT COUNT(*) FROM slot_bookings WHERE space_id=? AND booking_date=? AND status IN ('Pending','Approved','Confirmed','Checked-in') AND NOT (end_time<=? OR start_time>=?)",(b['space_id'],b['booking_date'],b['start_time'],b['end_time'])).fetchone()[0]
         if clash: send(h,409,{'error':'This slot overlaps an existing confirmed reservation.'}); return True
         sid=get_or_create_student(c,b['requester']); ref='BK-'+uuid.uuid4().hex[:4].upper(); c.execute('INSERT INTO slot_bookings(reference,student_id,requester,space_id,booking_date,start_time,end_time,purpose) VALUES (?,?,?,?,?,?,?,?)',(ref,sid,b['requester'],b['space_id'],b['booking_date'],b['start_time'],b['end_time'],b['purpose'])); audit(c,h,'Create reservation','Booking',ref,b['purpose']); c.commit(); send(h,201,{'reference':ref}); return True
     if method=='PATCH' and path.startswith('/api/slot_bookings/'):
