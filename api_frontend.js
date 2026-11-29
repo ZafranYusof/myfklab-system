@@ -1,3 +1,10 @@
+const USERS={student:{password:'student123',label:'Student',views:['dashboard','reservations','borrowing']},faculty:{password:'faculty123',label:'Faculty Staff',views:['dashboard','reservations']},admin:{password:'admin123',label:'Lab Administrator',views:['dashboard','venues','reservations']},technician:{password:'tech123',label:'Lab Technical Staff',views:['dashboard','borrowing']}};
+let currentUser=null;
+function applyRole(user){currentUser=user;$('loggedRole').textContent=user.label;document.querySelectorAll('.nav button').forEach(b=>{const allowed=user.views.includes(b.dataset.view);b.style.display=allowed?'block':'none';if(!allowed&&b.classList.contains('active'))show('dashboard')});$('loginScreen').style.display='none';sessionStorage.setItem('myfklab_role',user.key)}
+function signOut(){currentUser=null;sessionStorage.removeItem('myfklab_role');$('loginScreen').style.display='grid'}
+$('loginForm').addEventListener('submit',e=>{e.preventDefault();const key=$('loginUser').value.trim().toLowerCase();const user=USERS[key];if(!user||user.password!==$('loginPass').value){$('loginError').textContent='Invalid username or password.';return}$('loginError').textContent='';applyRole({...user,key})});
+$('logoutBtn').onclick=signOut;
+const savedRole=sessionStorage.getItem('myfklab_role');if(savedRole&&USERS[savedRole])applyRole({...USERS[savedRole],key:savedRole});
 const $=id=>document.getElementById(id);const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400)};
 let data={venues:[],spaces:[],reservations:[],borrowings:[],equipment:[],summary:{}};
 async function request(url,opts={}){const r=await fetch(url,{headers:{'Content-Type':'application/json'},...opts});const x=await r.json();if(!r.ok)throw Error(x.error||'Request failed');return x}
@@ -22,4 +29,4 @@ function checkoutReservation(id){return reservationAction(id,'checkout')}
 async function cancelReservation(id){try{await request('/api/reservations/'+id,{method:'PATCH'});toast('Reservation cancelled');await load()}catch(e){toast(e.message)}}
 async function addBorrowing(){try{const student=$('borrower').value.trim();if(!student)throw Error('Student name required');await request('/api/borrowings',{method:'POST',body:JSON.stringify({student,equipment_id:Number($('equipmentSelect').value),quantity:Number($('borrowQty').value)||1,expected_return:$('returnDate').value||'Not set'})});$('borrowForm').style.display='none';toast('Borrowing saved to database');await load()}catch(e){toast(e.message)}}
 async function returnBorrowing(id){try{await request('/api/borrowings/'+id,{method:'PATCH'});toast('Return saved to database');await load()}catch(e){toast(e.message)}}
-$('role').onchange=e=>toast('View changed to '+e.target.value);load().catch(e=>toast('Database connection failed: '+e.message));
+load().catch(e=>toast('Database connection failed: '+e.message));
