@@ -26,7 +26,7 @@ function signOut(){currentUser=null;sessionStorage.removeItem('myfklab_role');$(
 function fillLogin(key){const user=USERS[key];$('loginRole').value=key;$('loginUser').value=key;$('loginPass').value=user.password;$('loginError').textContent=''}
 document.querySelectorAll('[data-quick]').forEach(btn=>btn.onclick=()=>{fillLogin(btn.dataset.quick);$('loginForm').requestSubmit()});
 $('loginRole').onchange=e=>fillLogin(e.target.value);
-$('loginForm').addEventListener('submit',e=>{e.preventDefault();const key=$('loginRole').value;const user=USERS[key];if($('loginUser').value.trim().toLowerCase()!==key||user.password!==$('loginPass').value){$('loginError').textContent='Username or password does not match selected role.';return}$('loginError').textContent='';applyRole({...user,key})});
+$('loginForm').addEventListener('submit',e=>{e.preventDefault();const key=$('loginRole').value;const user=USERS[key];const submit=e.target.querySelector('.login-submit');if($('loginUser').value.trim().toLowerCase()!==key||user.password!==$('loginPass').value){$('loginError').textContent='Username or password does not match selected role.';return}$('loginError').textContent='';submit.classList.add('is-loading');submit.disabled=true;setTimeout(()=>{submit.classList.remove('is-loading');submit.disabled=false;applyRole({...user,key})},280)});
 fillLogin('student');
 $('logoutBtn').onclick=signOut;
 const savedRole=sessionStorage.getItem('myfklab_role');if(savedRole&&USERS[savedRole])applyRole({...USERS[savedRole],key:savedRole});
