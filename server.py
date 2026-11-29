@@ -35,7 +35,7 @@ def init_db():
       id INTEGER PRIMARY KEY AUTOINCREMENT, reference TEXT NOT NULL UNIQUE,
       requester TEXT NOT NULL, space_id INTEGER NOT NULL, booking_date TEXT NOT NULL,
       start_time TEXT NOT NULL, end_time TEXT NOT NULL, purpose TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'Confirmed' CHECK(status IN ('Confirmed','Cancelled','Completed')),
+      status TEXT NOT NULL DEFAULT 'Pending' CHECK(status IN ('Pending','Approved','Confirmed','Rejected','Checked-in','Cancelled','Completed')),
       checkin_at TEXT, checkout_at TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(space_id) REFERENCES lab_spaces(id)
     );
@@ -68,6 +68,22 @@ def init_db():
       status TEXT NOT NULL DEFAULT 'Open', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
     ''')
+    # Migrate legacy booking status constraint to approval-aware lifecycle.
+    booking_sql = c.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='slot_bookings'").fetchone()[0] or ''
+    if "'Pending'" not in booking_sql or "'Rejected'" not in booking_sql or "'Checked-in'" not in booking_sql:
+        c.execute('ALTER TABLE slot_bookings RENAME TO slot_bookings_legacy')
+        c.execute('''CREATE TABLE slot_bookings (
+          id INTEGER PRIMARY KEY AUTOINCREMENT, reference TEXT NOT NULL UNIQUE,
+          requester TEXT NOT NULL, space_id INTEGER NOT NULL, booking_date TEXT NOT NULL,
+          start_time TEXT NOT NULL, end_time TEXT NOT NULL, purpose TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'Pending' CHECK(status IN ('Pending','Approved','Confirmed','Rejected','Checked-in','Cancelled','Completed')),
+          checkin_at TEXT, checkout_at TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          student_id INTEGER, FOREIGN KEY(space_id) REFERENCES lab_spaces(id)
+        )''')
+        c.execute('''INSERT INTO slot_bookings(id,reference,requester,space_id,booking_date,start_time,end_time,purpose,status,checkin_at,checkout_at,created_at,student_id)
+                     SELECT id,reference,requester,space_id,booking_date,start_time,end_time,purpose,status,checkin_at,checkout_at,created_at,student_id FROM slot_bookings_legacy''')
+        c.execute('DROP TABLE slot_bookings_legacy')
+
     # Migrate existing slot booking records to report relationship.
     booking_columns = {row[1] for row in c.execute('PRAGMA table_info(slot_bookings)').fetchall()}
     if 'student_id' not in booking_columns:
