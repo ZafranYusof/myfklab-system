@@ -1,6 +1,8 @@
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 import sqlite3, json, os, uuid
+from backend.module2_routes import ALIASES as MODULE2_ALIASES
+from backend.module3_routes import ALIASES as MODULE3_ALIASES
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DB = os.path.join(ROOT, 'myfklab.db')
@@ -105,7 +107,10 @@ def refresh_overdue(c):
 def api(h, method, path):
     # Keep frontend endpoint names stable while DB names match report.
     path = path.replace('/api/venues', '/api/lab_venues').replace('/api/spaces', '/api/lab_spaces').replace('/api/reservations', '/api/slot_bookings').replace('/api/borrowings', '/api/borrowing_requests')
-    path = path.replace('/api/module2/venues', '/api/lab_venues').replace('/api/module2/spaces', '/api/lab_spaces').replace('/api/module2/bookings', '/api/slot_bookings').replace('/api/module2/analytics', '/api/analytics').replace('/api/module3/equipment', '/api/equipment').replace('/api/module3/borrowings', '/api/borrowing_requests').replace('/api/module3/returns', '/api/borrowing_requests').replace('/api/module3/violations', '/api/violations')
+    for alias, target in {**MODULE2_ALIASES, **MODULE3_ALIASES}.items():
+        if path == alias or path.startswith(alias + '/'):
+            path = target + path[len(alias):]
+            break
     c=db()
     try:
         refresh_overdue(c)
