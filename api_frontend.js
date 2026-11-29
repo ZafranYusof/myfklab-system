@@ -1,3 +1,4 @@
+const $=id=>document.getElementById(id);const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400)};
 const USERS={student:{password:'student123',label:'Student',views:['dashboard','reservations','borrowing']},faculty:{password:'faculty123',label:'Faculty Staff',views:['dashboard','reservations']},admin:{password:'admin123',label:'Lab Administrator',views:['dashboard','venues','reservations']},technician:{password:'tech123',label:'Lab Technical Staff',views:['dashboard','borrowing']}};
 let currentUser=null;
 function applyRole(user){
@@ -23,10 +24,13 @@ function applyRole(user){
  show('dashboard');
 }
 function signOut(){currentUser=null;sessionStorage.removeItem('myfklab_role');$('loginScreen').style.display='grid'}
-$('loginForm').addEventListener('submit',e=>{e.preventDefault();const key=$('loginUser').value.trim().toLowerCase();const user=USERS[key];if(!user||user.password!==$('loginPass').value){$('loginError').textContent='Invalid username or password.';return}$('loginError').textContent='';applyRole({...user,key})});
+function fillLogin(key){const user=USERS[key];$('loginRole').value=key;$('loginUser').value=key;$('loginPass').value=user.password;$('loginError').textContent=''}
+document.querySelectorAll('[data-quick]').forEach(btn=>btn.onclick=()=>{fillLogin(btn.dataset.quick);$('loginForm').requestSubmit()});
+$('loginRole').onchange=e=>fillLogin(e.target.value);
+$('loginForm').addEventListener('submit',e=>{e.preventDefault();const key=$('loginRole').value;const user=USERS[key];if($('loginUser').value.trim().toLowerCase()!==key||user.password!==$('loginPass').value){$('loginError').textContent='Username or password does not match selected role.';return}$('loginError').textContent='';applyRole({...user,key})});
+fillLogin('student');
 $('logoutBtn').onclick=signOut;
 const savedRole=sessionStorage.getItem('myfklab_role');if(savedRole&&USERS[savedRole])applyRole({...USERS[savedRole],key:savedRole});
-const $=id=>document.getElementById(id);const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400)};
 let data={venues:[],spaces:[],reservations:[],borrowings:[],equipment:[],summary:{}};
 async function request(url,opts={}){const r=await fetch(url,{headers:{'Content-Type':'application/json'},...opts});const x=await r.json();if(!r.ok)throw Error(x.error||'Request failed');return x}
 async function load(){[data.summary,data.venues,data.spaces,data.reservations,data.borrowings,data.equipment]=await Promise.all([request('/api/summary'),request('/api/venues'),request('/api/spaces'),request('/api/reservations'),request('/api/borrowings'),request('/api/equipment')]);render()}
