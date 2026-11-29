@@ -67,6 +67,11 @@ def init_db():
       violation_type TEXT NOT NULL, description TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'Open', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
+    CREATE TABLE IF NOT EXISTS audit_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, actor TEXT NOT NULL DEFAULT 'System',
+      action TEXT NOT NULL, entity_type TEXT NOT NULL, entity_ref TEXT NOT NULL DEFAULT '',
+      details TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
     ''')
     # Migrate legacy booking status constraint to approval-aware lifecycle.
     booking_sql = c.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='slot_bookings'").fetchone()[0] or ''
@@ -121,6 +126,11 @@ def get_or_create_student(c, name):
 def refresh_overdue(c):
     c.execute("UPDATE borrowing_requests SET status='Overdue' WHERE status='Borrowed' AND expected_return < date('now')")
 
+def audit(c, h, action, entity_type, entity_ref='', details=''):
+    actor=h.headers.get('X-Actor','System') or 'System'
+    c.execute('INSERT INTO audit_logs(actor,action,entity_type,entity_ref,details) VALUES (?,?,?,?,?)',(actor,action,entity_type,str(entity_ref),details))
+
+
 def api(h, method, path):
     # Keep frontend endpoint names stable while DB names match report.
     path = path.replace('/api/venues', '/api/lab_venues').replace('/api/spaces', '/api/lab_spaces').replace('/api/reservations', '/api/slot_bookings').replace('/api/borrowings', '/api/borrowing_requests')
@@ -131,7 +141,7 @@ def api(h, method, path):
     c=db()
     try:
         refresh_overdue(c)
-        route_deps=(json_body, send, one, get_or_create_student)
+        route_deps=(json_body, send, one, get_or_create_student, audit)
         if handle_module2(h, method, path, c, route_deps): return
         if handle_module3(h, method, path, c, route_deps): return
         if method=='GET' and path=='/api/summary':

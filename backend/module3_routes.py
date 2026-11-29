@@ -2,7 +2,7 @@
 MODULE = "Module 3: Manage Hardware Borrowing and Return"
 
 def handle(h, method, path, c, deps):
-    json_body, send, one, get_or_create_student = deps
+    json_body, send, one, get_or_create_student, audit = deps
     path=path.replace('/api/module3/equipment','/api/equipment',1).replace('/api/module3/borrowings','/api/borrowing_requests',1).replace('/api/module3/returns','/api/borrowing_requests',1).replace('/api/module3/violations','/api/violations',1)
     path=path.replace('/api/borrowings','/api/borrowing_requests',1)
     if method=='GET' and path=='/api/equipment':
@@ -18,11 +18,11 @@ def handle(h, method, path, c, deps):
         if not r: send(h,404,{'error':'Borrowing request not found'}); return True
         allowed={'approve':['Pending'],'reject':['Pending'],'return':['Borrowed','Overdue']}
         if action not in allowed or r[2] not in allowed[action]: send(h,409,{'error':f'Cannot {action} borrowing while status is {r[2]}.'}); return True
-        if action=='approve': c.execute("UPDATE borrowing_requests SET status='Approved' WHERE id=?",(bid,)); c.commit(); send(h,200,{'ok':True,'status':'Approved'}); return True
-        if action=='reject': c.execute("UPDATE borrowing_requests SET status='Rejected' WHERE id=?",(bid,)); c.commit(); send(h,200,{'ok':True,'status':'Rejected'}); return True
+        if action=='approve': c.execute("UPDATE borrowing_requests SET status='Approved' WHERE id=?",(bid,)); audit(c,h,'Approve borrowing','Borrowing',bid); c.commit(); send(h,200,{'ok':True,'status':'Approved'}); return True
+        if action=='reject': c.execute("UPDATE borrowing_requests SET status='Rejected' WHERE id=?",(bid,)); audit(c,h,'Reject borrowing','Borrowing',bid); c.commit(); send(h,200,{'ok':True,'status':'Rejected'}); return True
         condition=b.get('condition','Good'); notes=b.get('return_notes','Processed by Lab Technical Staff'); c.execute("INSERT INTO equipment_returns(borrowing_request_id,condition,return_notes) VALUES (?,?,?)",(bid,condition,notes)); c.execute("UPDATE borrowing_requests SET status='Returned',returned_at=CURRENT_TIMESTAMP,condition=?,return_notes=? WHERE id=?",(condition,notes,bid)); c.execute('UPDATE equipment SET available_quantity=available_quantity+?,status=? WHERE id=?',(r[1],'Under Repair' if condition!='Good' else 'Available',r[0]));
         if condition!='Good': c.execute("INSERT INTO violations(borrowing_request_id,violation_type,description) VALUES (?,?,?)",(bid,condition,notes))
-        c.commit(); send(h,200,{'ok':True,'status':'Returned'}); return True
+        audit(c,h,'Return equipment','Borrowing',bid,condition+' · '+notes); c.commit(); send(h,200,{'ok':True,'status':'Returned'}); return True
     if method=='GET' and path=='/api/violations':
         send(h,200,[dict(x) for x in c.execute("SELECT v.*,b.reference,b.student FROM violations v JOIN borrowing_requests b ON b.id=v.borrowing_request_id ORDER BY v.id DESC").fetchall()]); return True
     return False
