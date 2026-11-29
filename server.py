@@ -105,6 +105,7 @@ def refresh_overdue(c):
 def api(h, method, path):
     # Keep frontend endpoint names stable while DB names match report.
     path = path.replace('/api/venues', '/api/lab_venues').replace('/api/spaces', '/api/lab_spaces').replace('/api/reservations', '/api/slot_bookings').replace('/api/borrowings', '/api/borrowing_requests')
+    path = path.replace('/api/module2/venues', '/api/lab_venues').replace('/api/module2/spaces', '/api/lab_spaces').replace('/api/module2/bookings', '/api/slot_bookings').replace('/api/module2/analytics', '/api/analytics').replace('/api/module3/equipment', '/api/equipment').replace('/api/module3/borrowings', '/api/borrowing_requests').replace('/api/module3/returns', '/api/borrowing_requests').replace('/api/module3/violations', '/api/violations')
     c=db()
     try:
         refresh_overdue(c)
