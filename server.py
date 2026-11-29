@@ -99,11 +99,15 @@ def get_or_create_student(c, name):
     if row: return row[0]
     return c.execute('INSERT INTO students(name) VALUES (?)',(name,)).lastrowid
 
+def refresh_overdue(c):
+    c.execute("UPDATE borrowing_requests SET status='Overdue' WHERE status='Borrowed' AND expected_return < date('now')")
+
 def api(h, method, path):
     # Keep frontend endpoint names stable while DB names match report.
     path = path.replace('/api/venues', '/api/lab_venues').replace('/api/spaces', '/api/lab_spaces').replace('/api/reservations', '/api/slot_bookings').replace('/api/borrowings', '/api/borrowing_requests')
     c=db()
     try:
+        refresh_overdue(c)
         if method=='GET' and path=='/api/summary':
             send(h,200,{'venues':c.execute("SELECT COUNT(*) FROM lab_venues WHERE status='Available'").fetchone()[0],'spaces':c.execute("SELECT COUNT(*) FROM lab_spaces WHERE status='Available'").fetchone()[0],'reservations':c.execute("SELECT COUNT(*) FROM slot_bookings WHERE status='Confirmed'").fetchone()[0],'borrowings':c.execute("SELECT COUNT(*) FROM borrowing_requests WHERE status='Borrowed'").fetchone()[0]}); return
         if method=='GET' and path=='/api/lab_venues':
@@ -144,6 +148,40 @@ def api(h, method, path):
             bid=int(path.split('/')[-1]); r=c.execute("SELECT equipment_id,quantity,status FROM borrowing_requests WHERE id=?",(bid,)).fetchone()
             if not r or r[2]!='Borrowed': send(h,400,{'error':'Borrowing is not active.'}); return
             b=json_body(h); condition=b.get('condition','Good'); notes=b.get('return_notes','Processed by Lab Technical Staff'); c.execute("INSERT INTO equipment_returns(borrowing_request_id,condition,return_notes) VALUES (?,?,?)",(bid,condition,notes)); c.execute("UPDATE borrowing_requests SET status='Returned',returned_at=CURRENT_TIMESTAMP,condition=?,return_notes=? WHERE id=?",(condition,notes,bid)); c.execute('UPDATE equipment SET available_quantity=available_quantity+?,status=? WHERE id=?',(r[1],'Under Repair' if condition != 'Good' else 'Available',r[0])); c.commit(); send(h,200,{'ok':True}); return
+        if method=='GET' and path=='/api/analytics':
+            refresh_overdue(c)
+            venues=[dict(x) for x in c.execute("SELECT v.name,COUNT(s.id) spaces,COALESCE(SUM(CASE WHEN s.status='Available' THEN 1 ELSE 0 END),0) available_spaces,COALESCE(SUM(CASE WHEN s.status='Occupied' THEN 1 ELSE 0 END),0) occupied_spaces FROM lab_venues v LEFT JOIN lab_spaces s ON s.venue_id=v.id GROUP BY v.id ORDER BY v.name").fetchall()]
+            monthly=[dict(x) for x in c.execute("SELECT booking_date day,COUNT(*) bookings FROM slot_bookings WHERE status!='Cancelled' GROUP BY booking_date ORDER BY booking_date DESC LIMIT 14").fetchall()]
+            conditions=[dict(x) for x in c.execute("SELECT condition,COUNT(*) total FROM equipment_returns GROUP BY condition").fetchall()]
+            send(h,200,{'venues':venues,'booking_trend':monthly,'return_conditions':conditions,'overdue':c.execute("SELECT COUNT(*) FROM borrowing_requests WHERE status='Overdue'").fetchone()[0]}); return
+        if method=='GET' and path=='/api/violations':
+            send(h,200,[dict(x) for x in c.execute("SELECT v.*,b.reference,b.student FROM violations v JOIN borrowing_requests b ON b.id=v.borrowing_request_id ORDER BY v.id DESC").fetchall()]); return
+        if method=='GET' and path.startswith('/api/qr/'):
+            ref=path.rsplit('/',1)[-1]
+            b=c.execute("SELECT id,reference,'borrowing' kind,status FROM borrowing_requests WHERE reference=? UNION ALL SELECT id,reference,'booking' kind,status FROM slot_bookings WHERE reference=?",(ref,ref)).fetchone()
+            if not b: send(h,404,{'error':'QR reference not found'}); return
+            send(h,200,dict(b)); return
+        if method=='POST' and path.startswith('/api/qr/'):
+            ref=path.rsplit('/',1)[-1]; b=json_body(h); action=b.get('action')
+            row=c.execute("SELECT id,space_id FROM slot_bookings WHERE reference=?",(ref,)).fetchone()
+            if row:
+                if action=='checkin': c.execute("UPDATE slot_bookings SET checkin_at=CURRENT_TIMESTAMP WHERE id=? AND status='Confirmed'",(row['id'],)); c.execute("UPDATE lab_spaces SET status='Occupied' WHERE id=?",(row['space_id'],))
+                elif action=='checkout': c.execute("UPDATE slot_bookings SET checkout_at=CURRENT_TIMESTAMP,status='Completed' WHERE id=?",(row['id'],)); c.execute("UPDATE lab_spaces SET status='Available' WHERE id=?",(row['space_id'],))
+                else: send(h,400,{'error':'Unsupported booking QR action'}); return
+                c.commit(); send(h,200,{'ok':True,'kind':'booking','reference':ref,'action':action}); return
+            row=c.execute("SELECT id,status FROM borrowing_requests WHERE reference=?",(ref,)).fetchone()
+            if row:
+                if action not in ('checkout','return'): send(h,400,{'error':'Use checkout or return for borrowing QR'}); return
+                if action=='checkout': c.execute("UPDATE borrowing_requests SET status='Borrowed',pickup_at=CURRENT_TIMESTAMP WHERE id=?",(row['id'],)); c.commit(); send(h,200,{'ok':True,'kind':'borrowing','reference':ref,'action':action}); return
+                if row['status']!='Borrowed': send(h,400,{'error':'Borrowing is not active'}); return
+                condition=b.get('condition','Good'); notes=b.get('return_notes','Processed by Lab Technical Staff'); full=c.execute("SELECT equipment_id,quantity FROM borrowing_requests WHERE id=?",(row['id'],)).fetchone(); c.execute("INSERT INTO equipment_returns(borrowing_request_id,condition,return_notes) VALUES (?,?,?)",(row['id'],condition,notes)); c.execute("UPDATE borrowing_requests SET status='Returned',returned_at=CURRENT_TIMESTAMP,condition=?,return_notes=? WHERE id=?",(condition,notes,row['id'])); c.execute("UPDATE equipment SET available_quantity=available_quantity+?,status=? WHERE id=?",(full['quantity'],'Under Repair' if condition!='Good' else 'Available',full['equipment_id']));
+                if condition!='Good': c.execute("INSERT INTO violations(borrowing_request_id,violation_type,description) VALUES (?,?,?)",(row['id'],condition,notes))
+                c.commit(); send(h,200,{'ok':True,'kind':'borrowing','reference':ref,'action':'return','condition':condition}); return
+            send(h,404,{'error':'QR reference not found'}); return
+        if method=='POST' and path=='/api/lab_spaces':
+            b=json_body(h); c.execute('INSERT INTO lab_spaces(venue_id,space_number,space_type) VALUES (?,?,?)',(int(b['venue_id']),b['space_number'],b.get('space_type','Standard'))); c.commit(); send(h,201,{'ok':True}); return
+        if method=='PATCH' and path.startswith('/api/lab_spaces/'):
+            sid=int(path.rsplit('/',1)[-1]); b=json_body(h); status=b.get('status','Available'); c.execute('UPDATE lab_spaces SET status=? WHERE id=?',(status,sid)); c.commit(); send(h,200,{'ok':True}); return
         send(h,404,{'error':'Not found'})
     except (KeyError, ValueError, sqlite3.IntegrityError) as e:
         c.rollback(); send(h,400,{'error':str(e)})
