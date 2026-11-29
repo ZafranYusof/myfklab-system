@@ -1,0 +1,163 @@
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from urllib.parse import urlparse, parse_qs
+import sqlite3, json, os, uuid
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+DB = os.path.join(ROOT, 'myfklab.db')
+PORT = 8765
+
+
+def db():
+    c = sqlite3.connect(DB)
+    c.row_factory = sqlite3.Row
+    c.execute('PRAGMA foreign_keys = ON')
+    return c
+
+
+def init_db():
+    c = db()
+    c.executescript('''
+    CREATE TABLE IF NOT EXISTS lab_venues (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE,
+      type TEXT NOT NULL, location TEXT NOT NULL, capacity INTEGER NOT NULL CHECK(capacity > 0),
+      status TEXT NOT NULL DEFAULT 'Available' CHECK(status IN ('Available','Closed'))
+    );
+    CREATE TABLE IF NOT EXISTS lab_spaces (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, venue_id INTEGER NOT NULL,
+      space_number TEXT NOT NULL, space_type TEXT NOT NULL DEFAULT 'Standard',
+      status TEXT NOT NULL DEFAULT 'Available' CHECK(status IN ('Available','Occupied','Closed')),
+      UNIQUE(venue_id, space_number), FOREIGN KEY(venue_id) REFERENCES lab_venues(id) ON DELETE RESTRICT
+    );
+    CREATE TABLE IF NOT EXISTS slot_bookings (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, reference TEXT NOT NULL UNIQUE,
+      requester TEXT NOT NULL, space_id INTEGER NOT NULL, booking_date TEXT NOT NULL,
+      start_time TEXT NOT NULL, end_time TEXT NOT NULL, purpose TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'Confirmed' CHECK(status IN ('Confirmed','Cancelled','Completed')),
+      checkin_at TEXT, checkout_at TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY(space_id) REFERENCES lab_spaces(id)
+    );
+    CREATE TABLE IF NOT EXISTS equipment (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, category TEXT NOT NULL,
+      specifications TEXT NOT NULL DEFAULT '', total_quantity INTEGER NOT NULL CHECK(total_quantity >= 0),
+      available_quantity INTEGER NOT NULL CHECK(available_quantity >= 0), status TEXT NOT NULL DEFAULT 'Available'
+    );
+    CREATE TABLE IF NOT EXISTS borrowing_requests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, reference TEXT NOT NULL UNIQUE,
+      student_id INTEGER, student TEXT NOT NULL, equipment_id INTEGER NOT NULL, quantity INTEGER NOT NULL CHECK(quantity > 0),
+      expected_return TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Pending'
+        CHECK(status IN ('Pending','Approved','Borrowed','Returned','Overdue','Rejected')),
+      pickup_at TEXT, returned_at TEXT, condition TEXT, return_notes TEXT,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY(equipment_id) REFERENCES equipment(id)
+    );
+    CREATE TABLE IF NOT EXISTS students (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, student_id TEXT UNIQUE,
+      name TEXT NOT NULL, email TEXT UNIQUE, status TEXT NOT NULL DEFAULT 'Active'
+    );
+    CREATE TABLE IF NOT EXISTS equipment_returns (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, borrowing_request_id INTEGER NOT NULL,
+      return_timestamp TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      condition TEXT NOT NULL DEFAULT 'Good', return_notes TEXT NOT NULL DEFAULT ''
+    );
+    CREATE TABLE IF NOT EXISTS violations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, borrowing_request_id INTEGER NOT NULL,
+      violation_type TEXT NOT NULL, description TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'Open', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    ''')
+    # Migrate existing slot booking records to report relationship.
+    booking_columns = {row[1] for row in c.execute('PRAGMA table_info(slot_bookings)').fetchall()}
+    if 'student_id' not in booking_columns:
+        c.execute('ALTER TABLE slot_bookings ADD COLUMN student_id INTEGER')
+    if c.execute('SELECT COUNT(*) FROM lab_venues').fetchone()[0] == 0:
+        cur=c.execute("INSERT INTO lab_venues(name,type,location,capacity) VALUES (?,?,?,?)", ('Computer Laboratory 1','Computer Lab','Block A · Level 2',30))
+        v1=cur.lastrowid
+        cur=c.execute("INSERT INTO lab_venues(name,type,location,capacity) VALUES (?,?,?,?)", ('Electronics Laboratory','Electronics Lab','Block B · Level 1',24))
+        v2=cur.lastrowid
+        for i in range(1,5): c.execute("INSERT INTO lab_spaces(venue_id,space_number) VALUES (?,?)",(v1,f'L-{i:02d}'))
+        for i in range(1,4): c.execute("INSERT INTO lab_spaces(venue_id,space_number) VALUES (?,?)",(v2,f'L-{i:02d}'))
+    if c.execute('SELECT COUNT(*) FROM equipment').fetchone()[0] == 0:
+        for x in [('Arduino Uno Kit','Microcontroller','Arduino starter kit',8),('Digital Multimeter','Testing','Digital measurement device',5),('Raspberry Pi 4 Kit','Computer','Raspberry Pi development kit',3)]:
+            c.execute('INSERT INTO equipment(name,category,specifications,total_quantity,available_quantity) VALUES (?,?,?,?,?)',(*x,x[3]))
+    c.commit(); c.close()
+
+
+def rows(sql, args=()):
+    c=db(); out=[dict(x) for x in c.execute(sql,args).fetchall()]; c.close(); return out
+
+def one(sql,args=()):
+    r=rows(sql,args); return r[0] if r else None
+
+def json_body(handler):
+    n=int(handler.headers.get('Content-Length','0')); return json.loads(handler.rfile.read(n) or b'{}')
+
+def send(h, code, payload):
+    raw=json.dumps(payload).encode(); h.send_response(code); h.send_header('Content-Type','application/json'); h.send_header('Content-Length',str(len(raw))); h.end_headers(); h.wfile.write(raw)
+
+def get_or_create_student(c, name):
+    row=c.execute('SELECT id FROM students WHERE name=?',(name,)).fetchone()
+    if row: return row[0]
+    return c.execute('INSERT INTO students(name) VALUES (?)',(name,)).lastrowid
+
+def api(h, method, path):
+    # Keep frontend endpoint names stable while DB names match report.
+    path = path.replace('/api/venues', '/api/lab_venues').replace('/api/spaces', '/api/lab_spaces').replace('/api/reservations', '/api/slot_bookings').replace('/api/borrowings', '/api/borrowing_requests')
+    c=db()
+    try:
+        if method=='GET' and path=='/api/summary':
+            send(h,200,{'venues':c.execute("SELECT COUNT(*) FROM lab_venues WHERE status='Available'").fetchone()[0],'spaces':c.execute("SELECT COUNT(*) FROM lab_spaces WHERE status='Available'").fetchone()[0],'reservations':c.execute("SELECT COUNT(*) FROM slot_bookings WHERE status='Confirmed'").fetchone()[0],'borrowings':c.execute("SELECT COUNT(*) FROM borrowing_requests WHERE status='Borrowed'").fetchone()[0]}); return
+        if method=='GET' and path=='/api/lab_venues':
+            send(h,200,[dict(x) for x in c.execute('SELECT v.*,COUNT(s.id) lab_spaces FROM lab_venues v LEFT JOIN lab_spaces s ON s.venue_id=v.id AND s.status != "Closed" GROUP BY v.id ORDER BY v.id').fetchall()]); return
+        if method=='POST' and path=='/api/lab_venues':
+            b=json_body(h); c.execute('INSERT INTO lab_venues(name,type,location,capacity) VALUES (?,?,?,?)',(b['name'],b.get('type','General Lab'),b.get('location','To be assigned'),int(b['capacity']))); vid=c.lastrowid; c.execute('INSERT INTO lab_spaces(venue_id,space_number) VALUES (?,?)',(vid,'L-01')); c.commit(); send(h,201,one('SELECT * FROM lab_venues WHERE id=?',(vid,))); return
+        if method=='PATCH' and path.startswith('/api/lab_venues/'):
+            vid=int(path.split('/')[-1]); c.execute("UPDATE lab_venues SET status=CASE status WHEN 'Available' THEN 'Closed' ELSE 'Available' END WHERE id=?",(vid,)); c.commit(); send(h,200,{'ok':True}); return
+        if method=='GET' and path=='/api/lab_spaces':
+            send(h,200,[dict(x) for x in c.execute('SELECT s.*,v.name venue_name FROM lab_spaces s JOIN lab_venues v ON v.id=s.venue_id WHERE s.status != "Closed" ORDER BY v.name,s.space_number').fetchall()]); return
+        if method=='GET' and path=='/api/slot_bookings':
+            send(h,200,[dict(x) for x in c.execute('SELECT r.*,v.name venue_name,s.space_number FROM slot_bookings r JOIN lab_spaces s ON s.id=r.space_id JOIN lab_venues v ON v.id=s.venue_id ORDER BY r.id DESC').fetchall()]); return
+        if method=='POST' and path=='/api/slot_bookings':
+            b=json_body(h); clash=c.execute("SELECT COUNT(*) FROM slot_bookings WHERE space_id=? AND booking_date=? AND status='Confirmed' AND NOT (end_time<=? OR start_time>=?)",(b['space_id'],b['booking_date'],b['start_time'],b['end_time'])).fetchone()[0]
+            if clash: send(h,409,{'error':'This slot overlaps an existing confirmed reservation.'}); return
+            sid=get_or_create_student(c,b['requester']); ref='BK-'+uuid.uuid4().hex[:4].upper(); c.execute('INSERT INTO slot_bookings(reference,student_id,requester,space_id,booking_date,start_time,end_time,purpose) VALUES (?,?,?,?,?,?,?,?)',(ref,sid,b['requester'],b['space_id'],b['booking_date'],b['start_time'],b['end_time'],b['purpose'])); c.commit(); send(h,201,{'reference':ref}); return
+        if method=='PATCH' and path.startswith('/api/slot_bookings/'):
+            rid=int(path.split('/')[-1]); b=json_body(h)
+            action=b.get('action','cancel')
+            if action=='checkin':
+                c.execute("UPDATE slot_bookings SET checkin_at=CURRENT_TIMESTAMP WHERE id=? AND status='Confirmed'",(rid,))
+                c.execute("UPDATE lab_spaces SET status='Occupied' WHERE id=(SELECT space_id FROM slot_bookings WHERE id=?)",(rid,))
+            elif action=='checkout':
+                c.execute("UPDATE slot_bookings SET checkout_at=CURRENT_TIMESTAMP,status='Completed' WHERE id=? AND status='Confirmed'",(rid,))
+                c.execute("UPDATE lab_spaces SET status='Available' WHERE id=(SELECT space_id FROM slot_bookings WHERE id=?)",(rid,))
+            else:
+                c.execute("UPDATE slot_bookings SET status='Cancelled' WHERE id=?",(rid))
+            c.commit(); send(h,200,{'ok':True}); return
+        if method=='GET' and path=='/api/equipment':
+            send(h,200,[dict(x) for x in c.execute('SELECT * FROM equipment ORDER BY name').fetchall()]); return
+        if method=='GET' and path=='/api/borrowing_requests':
+            send(h,200,[dict(x) for x in c.execute('SELECT b.*,e.name equipment_name FROM borrowing_requests b JOIN equipment e ON e.id=b.equipment_id ORDER BY b.id DESC').fetchall()]); return
+        if method=='POST' and path=='/api/borrowing_requests':
+            b=json_body(h); q=int(b['quantity']); eq=c.execute('SELECT available_quantity FROM equipment WHERE id=?',(b['equipment_id'],)).fetchone()
+            if not eq or q>eq[0]: send(h,409,{'error':'Quantity exceeds current availability.'}); return
+            sid=get_or_create_student(c,b['student']); ref='BR-'+uuid.uuid4().hex[:4].upper(); c.execute('INSERT INTO borrowing_requests(reference,student_id,student,equipment_id,quantity,expected_return,status,pickup_at) VALUES (?,?,?,?,?,?,"Borrowed",CURRENT_TIMESTAMP)',(ref,sid,b['student'],b['equipment_id'],q,b['expected_return'])); c.execute('UPDATE equipment SET available_quantity=available_quantity-? WHERE id=?',(q,b['equipment_id'])); c.commit(); send(h,201,{'reference':ref}); return
+        if method=='PATCH' and path.startswith('/api/borrowing_requests/'):
+            bid=int(path.split('/')[-1]); r=c.execute("SELECT equipment_id,quantity,status FROM borrowing_requests WHERE id=?",(bid,)).fetchone()
+            if not r or r[2]!='Borrowed': send(h,400,{'error':'Borrowing is not active.'}); return
+            b=json_body(h); condition=b.get('condition','Good'); notes=b.get('return_notes','Processed by Lab Technical Staff'); c.execute("INSERT INTO equipment_returns(borrowing_request_id,condition,return_notes) VALUES (?,?,?)",(bid,condition,notes)); c.execute("UPDATE borrowing_requests SET status='Returned',returned_at=CURRENT_TIMESTAMP,condition=?,return_notes=? WHERE id=?",(condition,notes,bid)); c.execute('UPDATE equipment SET available_quantity=available_quantity+?,status=? WHERE id=?',(r[1],'Under Repair' if condition != 'Good' else 'Available',r[0])); c.commit(); send(h,200,{'ok':True}); return
+        send(h,404,{'error':'Not found'})
+    except (KeyError, ValueError, sqlite3.IntegrityError) as e:
+        c.rollback(); send(h,400,{'error':str(e)})
+    finally: c.close()
+
+class Handler(SimpleHTTPRequestHandler):
+    def do_GET(self):
+        path=urlparse(self.path).path
+        if path.startswith('/api/'): api(self,'GET',path)
+        else: super().do_GET()
+    def do_POST(self): api(self,'POST',urlparse(self.path).path) if self.path.startswith('/api/') else send(self,404,{'error':'Not found'})
+    def do_PATCH(self): api(self,'PATCH',urlparse(self.path).path) if self.path.startswith('/api/') else send(self,404,{'error':'Not found'})
+    def log_message(self,*args): pass
+
+if __name__=='__main__':
+    init_db(); print(f'MyFKLab running at http://127.0.0.1:{PORT}')
+    ThreadingHTTPServer(('127.0.0.1',PORT),Handler).serve_forever()
