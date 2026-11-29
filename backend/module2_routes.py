@@ -38,11 +38,15 @@ def handle(h, method, path, c, deps):
         elif action=='checkout': c.execute("UPDATE slot_bookings SET checkout_at=CURRENT_TIMESTAMP,status='Completed' WHERE id=?",(rid,)); c.execute("UPDATE lab_spaces SET status='Available' WHERE id=(SELECT space_id FROM slot_bookings WHERE id=?)",(rid,))
         else: c.execute("UPDATE slot_bookings SET status='Cancelled' WHERE id=?",(rid,))
         c.commit(); send(h,200,{'ok':True,'status':c.execute('SELECT status FROM slot_bookings WHERE id=?',(rid,)).fetchone()['status']}); return True
-    if method=='GET' and path=='/api/analytics':
+    if method=='GET' and (path=='/api/analytics' or path.startswith('/api/analytics/')):
+        raw=path.rsplit('/',1)[-1] if path.startswith('/api/analytics/') else 'all'
+        days=int(raw) if raw.isdigit() and int(raw) in (7,30,90) else None
+        date_filter=f" AND booking_date >= date('now','-{days} day')" if days else ''
+        return_filter=f" WHERE return_timestamp >= datetime('now','-{days} day')" if days else ''
         venues=[dict(x) for x in c.execute("SELECT v.name,COUNT(s.id) spaces,COALESCE(SUM(CASE WHEN s.status='Available' THEN 1 ELSE 0 END),0) available_spaces,COALESCE(SUM(CASE WHEN s.status='Occupied' THEN 1 ELSE 0 END),0) occupied_spaces FROM lab_venues v LEFT JOIN lab_spaces s ON s.venue_id=v.id GROUP BY v.id ORDER BY v.name").fetchall()]
-        monthly=[dict(x) for x in c.execute("SELECT booking_date day,COUNT(*) bookings FROM slot_bookings WHERE status!='Cancelled' GROUP BY booking_date ORDER BY booking_date DESC LIMIT 14").fetchall()]
-        conditions=[dict(x) for x in c.execute("SELECT condition,COUNT(*) total FROM equipment_returns GROUP BY condition").fetchall()]
-        send(h,200,{'venues':venues,'booking_trend':monthly,'return_conditions':conditions,'overdue':c.execute("SELECT COUNT(*) FROM borrowing_requests WHERE status='Overdue'").fetchone()[0]}); return True
+        monthly=[dict(x) for x in c.execute(f"SELECT booking_date day,COUNT(*) bookings FROM slot_bookings WHERE status!='Cancelled'{date_filter} GROUP BY booking_date ORDER BY booking_date DESC LIMIT 31").fetchall()]
+        conditions=[dict(x) for x in c.execute(f"SELECT condition,COUNT(*) total FROM equipment_returns{return_filter} GROUP BY condition").fetchall()]
+        send(h,200,{'range_days':days,'venues':venues,'booking_trend':monthly,'return_conditions':conditions,'overdue':c.execute("SELECT COUNT(*) FROM borrowing_requests WHERE status='Overdue'").fetchone()[0]}); return True
     return False
 ALIASES={'/api/module2/venues':'/api/lab_venues','/api/module2/spaces':'/api/lab_spaces','/api/module2/bookings':'/api/slot_bookings','/api/module2/analytics':'/api/analytics'}
 ENDPOINTS={"venues":"/api/module2/venues","spaces":"/api/module2/spaces","bookings":"/api/module2/bookings","analytics":"/api/module2/analytics"}
