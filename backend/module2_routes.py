@@ -33,6 +33,9 @@ def handle(h, method, path, c, deps):
         row=c.execute('SELECT status FROM slot_bookings WHERE id=?',(rid,)).fetchone()
         if not row: send(h,404,{'error':'Reservation not found'}); return True
         current=row['status']
+        action_actor=h.headers.get('X-Actor','')
+        if action in ('approve','reject') and action_actor != 'Lab Administrator':
+            send(h,403,{'error':'Only Lab Administrator can approve or reject reservations.'}); return True
         allowed={'approve':['Pending'],'reject':['Pending'],'checkin':['Approved','Confirmed'],'checkout':['Checked-in'],'cancel':['Pending','Approved','Confirmed']}
         if action not in allowed or current not in allowed[action]:
             send(h,409,{'error':f'Cannot {action} reservation while status is {current}.'}); return True
