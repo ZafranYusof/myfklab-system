@@ -3,6 +3,7 @@ let currentUser=null;
 function applyRole(user){
  currentUser=user;
    document.body.classList.add('authenticated');
+   if($('appShell'))$('appShell').style.display='';
    if(typeof setTimeAwareContext==='function')setTimeAwareContext(user);
    if(typeof renderRoleContext==='function')renderRoleContext(user);
    if(user.token)sessionStorage.setItem('myfklab_token',user.token);
