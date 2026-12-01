@@ -4,6 +4,8 @@ from backend.module4_routes import restricted
 
 def actor_role(h):
     token=verify_token(bearer(h.headers)); return token.get('role') if token else (h.headers.get('X-Actor') or '')
+def actor_uid(h):
+    token=verify_token(bearer(h.headers)); return str(token.get('uid')) if token else h.headers.get('X-User-ID')
 MODULE = "Module 3: Manage Hardware Borrowing and Return"
 
 def handle(h, method, path, c, deps):
@@ -29,6 +31,9 @@ def handle(h, method, path, c, deps):
     if method=='PATCH' and path.startswith('/api/borrowing_requests/'):
         bid=int(path.rsplit('/',1)[-1]); r=c.execute("SELECT equipment_id,quantity,status FROM borrowing_requests WHERE id=?",(bid,)).fetchone(); b=json_body(h); action=b.get('action','return')
         if not r: send(h,404,{'error':'Borrowing request not found'}); return True
+        owner=c.execute('SELECT student_id FROM borrowing_requests WHERE id=?',(bid,)).fetchone()
+        if actor_role(h) not in ('Lab Administrator','Lab Technical Staff') and str(owner['student_id']) != str(actor_uid(h)):
+            send(h,403,{'error':'You do not own this borrowing request.'}); return True
         allowed={'approve':['Pending'],'reject':['Pending'],'return':['Borrowed','Overdue']}
         actor=actor_role(h)
         if action in ('approve','reject') and actor not in ('Lab Administrator','Lab Technical Staff'):

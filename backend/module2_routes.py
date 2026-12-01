@@ -40,6 +40,8 @@ def handle(h, method, path, c, deps):
     if method=='POST' and path=='/api/slot_bookings':
         b=json_body(h); allowed_slots={('08:00','10:00'),('10:00','12:00'),('12:00','14:00'),('14:00','16:00'),('16:00','18:00'),('18:00','20:00')}; slot=(b.get('start_time'),b.get('end_time'))
         if slot not in allowed_slots: send(h,400,{'error':'Invalid reservation time slot.'}); return True
+        if not b.get('booking_date') or b['booking_date'] < __import__('datetime').date.today().isoformat(): send(h,400,{'error':'Booking date cannot be in the past.'}); return True
+        if not c.execute('SELECT id FROM lab_spaces WHERE id=? AND status != "Closed"',(b.get('space_id'),)).fetchone(): send(h,404,{'error':'Lab space not found or closed.'}); return True
         clash=c.execute("SELECT COUNT(*) FROM slot_bookings WHERE space_id=? AND booking_date=? AND status IN ('Pending','Approved','Confirmed','Checked-in') AND NOT (end_time<=? OR start_time>=?)",(b['space_id'],b['booking_date'],b['start_time'],b['end_time'])).fetchone()[0]
         if clash: send(h,409,{'error':'This slot overlaps an existing confirmed reservation.'}); return True
         sid=get_or_create_student(c,b['requester']); user=c.execute('SELECT id FROM users WHERE full_name=? OR email=? LIMIT 1',(b['requester'],b['requester'])).fetchone()
