@@ -155,9 +155,11 @@ def init_db():
     if c.execute('SELECT COUNT(*) FROM equipment').fetchone()[0] == 0:
         for x in [('Arduino Uno Kit','Microcontroller','Arduino starter kit',8),('Digital Multimeter','Testing','Digital measurement device',5),('Raspberry Pi 4 Kit','Computer','Raspberry Pi development kit',3)]:
             c.execute('INSERT INTO equipment(name,category,specifications,total_quantity,available_quantity) VALUES (?,?,?,?,?)',(*x,x[3]))
-    demo_users=[('DEMO-STUDENT','Demo Student','student@myfklab.local','student123','Student'),('DEMO-FACULTY','Demo Faculty','faculty@myfklab.local','faculty123','Faculty Staff'),('DEMO-ADMIN','Demo Admin','admin@myfklab.local','admin123','Lab Administrator'),('DEMO-TECH','Demo Technician','technician@myfklab.local','tech123','Lab Technical Staff')]
-    for university_id,name,email,password,role_name in demo_users:
-        if not c.execute('SELECT id FROM users WHERE email=?',(email,)).fetchone(): c.execute("INSERT INTO users(university_id,full_name,email,password_hash,role,account_status) VALUES (?,?,?,?,?,'Approved')",(university_id,name,email,_hash(password),role_name))
+    seed_users=[('DEMO-STUDENT','Student','student@myfklab.local','student123','Student'),('DEMO-FACULTY','Faculty Staff','faculty@myfklab.local','faculty123','Faculty Staff'),('DEMO-ADMIN','Lab Administrator','admin@myfklab.local','admin123','Lab Administrator'),('DEMO-TECH','Lab Technical Staff','technician@myfklab.local','tech123','Lab Technical Staff')]
+    for university_id,name,email,password,role_name in seed_users:
+        existing=c.execute('SELECT id FROM users WHERE email=?',(email,)).fetchone()
+        if not existing: c.execute("INSERT INTO users(university_id,full_name,email,password_hash,role,account_status) VALUES (?,?,?,?,?,'Approved')",(university_id,name,email,_hash(password),role_name))
+        else: c.execute('UPDATE users SET full_name=? WHERE email=? AND full_name LIKE ?', (name,email,'Demo %'))
     for row in c.execute("SELECT id FROM equipment WHERE equipment_qr_code IS NULL OR equipment_qr_code='' ").fetchall():
         c.execute("UPDATE equipment SET equipment_qr_code=? WHERE id=?",('EQ-'+uuid.uuid4().hex[:10].upper(),row[0]))
     c.commit(); c.close()

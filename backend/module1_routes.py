@@ -33,6 +33,12 @@ def _require_staff(h, send):
 
 def handle(h, method, path, c, deps):
     json_body, send, one, get_or_create_student, audit = deps
+    if method == 'POST' and path == '/api/auth/register':
+        b=json_body(h); email=(b.get('email') or '').strip().lower(); name=(b.get('full_name') or '').strip(); password=b.get('password','')
+        if not email or not name or len(password)<8: send(h,400,{'error':'Full name, email and password of at least 8 characters are required.'}); return True
+        try:
+            cur=c.execute("INSERT INTO users(university_id,full_name,email,password_hash,role,phone_number,academic_program,study_level,emergency_contact_name,emergency_contact_phone,account_status) VALUES (?,?,?,?,?,?,?,?,?,?,?)",(b.get('university_id',''),name,email,_hash(password),'Student',b.get('phone_number',''),b.get('academic_program',''),b.get('study_level',''),b.get('emergency_contact_name',''),b.get('emergency_contact_phone',''),'Pending')); uid=cur.lastrowid; audit(c,h,'Public registration','User',uid,email); c.commit(); send(h,201,{'id':uid,'status':'Pending','message':'Registration submitted. Wait for administrator approval.'}); return True
+        except Exception: c.rollback(); send(h,409,{'error':'Email or university ID already exists.'}); return True
     if method == 'POST' and path == '/api/auth/login':
         b=json_body(h); login=(b.get('username') or b.get('email') or '').strip().lower(); password=b.get('password','')
         row=c.execute('SELECT * FROM users WHERE lower(email)=? OR lower(university_id)=?',(login,login)).fetchone()
