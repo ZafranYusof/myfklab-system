@@ -51,6 +51,7 @@ def handle(h, method, path, c, deps):
         if not _require_staff(h,send): return True
         send(h, 200, [dict(x) for x in c.execute("SELECT id,university_id,full_name,email,role,phone_number,academic_program,study_level,emergency_contact_name,emergency_contact_phone,account_status,profile_image,verified_by,verified_at,created_at FROM users WHERE deleted_at IS NULL ORDER BY id DESC").fetchall()]); return True
     if method == 'POST' and path == '/api/module1/users':
+        if not _require_staff(h,send): return True
         b=json_body(h); email=(b.get('email') or '').strip().lower(); name=(b.get('full_name') or '').strip()
         if not email or not name: send(h,400,{'error':'full_name and email are required.'}); return True
         try:
