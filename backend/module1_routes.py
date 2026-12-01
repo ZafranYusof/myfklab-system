@@ -84,7 +84,8 @@ def handle(h, method, path, c, deps):
         if not name: send(h,400,{'error':'equipment_name is required.'}); return True
         qr='EQ-'+uuid.uuid4().hex[:10].upper()
         try:
-            cur=c.execute("INSERT INTO equipment(name,category,specifications,total_quantity,available_quantity,status,venue_id,equipment_owner,equipment_qr_code,registered_by) VALUES (?,?,?,?,?,?,?,?,?,?)",(name,b.get('category','General'),b.get('specifications',b.get('equipment_specifications','')),int(b.get('total_quantity',1)),int(b.get('total_quantity',1)),b.get('status','Available'),b.get('venue_id'),b.get('equipment_owner',''),qr,b.get('registered_by'))); eid=cur.lastrowid; audit(c,h,'Register equipment','Equipment',eid,name); c.commit(); send(h,201,{'id':eid,'equipment_qr_code':qr}); return True
+            actor=_actor(c,h)
+            cur=c.execute("INSERT INTO equipment(name,category,specifications,total_quantity,available_quantity,status,venue_id,equipment_owner,equipment_qr_code,registered_by) VALUES (?,?,?,?,?,?,?,?,?,?)",(name,b.get('category','General'),b.get('specifications',b.get('equipment_specifications','')),int(b.get('total_quantity',1)),int(b.get('total_quantity',1)),b.get('status','Available'),b.get('venue_id'),b.get('equipment_owner',''),qr,actor['id'] if actor else None)); eid=cur.lastrowid; audit(c,h,'Register equipment','Equipment',eid,name); c.commit(); send(h,201,{'id':eid,'equipment_qr_code':qr}); return True
         except Exception:
             c.rollback(); send(h,409,{'error':'Equipment name already exists.'}); return True
     if path.startswith('/api/module1/equipment/') and _require_staff(h,send):
