@@ -11,4 +11,4 @@ function renderEquipmentCatalog(){
  if($('borrowMetricOverdue'))$('borrowMetricOverdue').textContent=overdue;
  if($('borrowMetricDamaged'))$('borrowMetricDamaged').textContent=damaged;
 }
-function openQR(reference,kind){$('qrModal').classList.add('open');$('qrReference').value=reference;$('qrTitle').textContent=kind==='booking'?'Booking QR check-in / check-out':'Borrowing QR checkout / return';$('qrAction').innerHTML=kind==='booking'?'<option value="checkin">Check-in</option><option value="checkout">Check-out</option>':'<option value="checkout">Check-out</option><option value="return">Return equipment</option>';$('qrImage').src='https://api.qrserver.com/v1/create-qr-code/?size=180x180&data='+encodeURIComponent(reference);$('qrStatus').textContent='Reference ready. Scan physical QR or verify this reference.'}
+

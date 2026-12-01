@@ -1,6 +1,26 @@
 """Module 4: penalty rules, penalties and restriction analytics."""
 import uuid
+from datetime import date, timedelta
 STAFF=('Lab Administrator','Lab Technical Staff')
+def refresh_restriction(c,user_id):
+    points=c.execute("SELECT COALESCE(SUM(points_assigned),0) FROM penalties WHERE user_id=? AND penalty_status NOT IN ('Cancelled','Resolved')",(user_id,)).fetchone()[0]
+    now=date.today()
+    if points >= 80:
+        c.execute("UPDATE users SET study_restriction=1,borrowing_block_until=NULL,reservation_block_until=NULL WHERE id=?",(user_id,))
+    elif points >= 50:
+        d=(now+timedelta(days=365)).isoformat(); c.execute("UPDATE users SET study_restriction=0,borrowing_block_until=?,reservation_block_until=? WHERE id=?",(d,d,user_id))
+    elif points >= 20:
+        d=(now+timedelta(days=180)).isoformat(); c.execute("UPDATE users SET study_restriction=0,borrowing_block_until=?,reservation_block_until=NULL WHERE id=?",(d,user_id))
+    else:
+        c.execute("UPDATE users SET study_restriction=0,borrowing_block_until=NULL,reservation_block_until=NULL WHERE id=?",(user_id,))
+    return points
+
+def restricted(c,user_id,kind):
+    r=c.execute('SELECT study_restriction,borrowing_block_until,reservation_block_until FROM users WHERE id=?',(user_id,)).fetchone()
+    if not r: return False
+    if r['study_restriction']: return True
+    return bool(r[f'{kind}_block_until'] and r[f'{kind}_block_until'] >= date.today().isoformat())
+
 def role(h): return (h.headers.get('X-Actor') or '').strip()
 def staff(h,send):
     if role(h) not in STAFF: send(h,403,{'error':'Only laboratory staff can manage penalties.'}); return False
@@ -21,17 +41,22 @@ def handle(h,method,path,c,deps):
         if not staff(h,send): return True
         b=json_body(h); user_id=b.get('user_id'); rule_id=b.get('rule_id')
         if not user_id or not rule_id: send(h,400,{'error':'user_id and rule_id are required.'}); return True
+        if not c.execute('SELECT id FROM users WHERE id=?',(user_id,)).fetchone(): send(h,404,{'error':'User not found.'}); return True
         rule=c.execute('SELECT * FROM penalty_rules WHERE id=?',(rule_id,)).fetchone()
         if not rule: send(h,404,{'error':'Penalty rule not found.'}); return True
         points=int(b.get('points_assigned',rule['default_penalty_points'])); fine=float(b.get('fine_amount',rule['default_fine_amount'])); qr='PN-'+uuid.uuid4().hex[:10].upper()
-        c.execute("INSERT INTO penalties(user_id,rule_id,booking_id,request_id,points_assigned,fine_amount,restriction_until,penalty_status,issued_by,qr_code,payment_due_date) VALUES (?,?,?,?,?,?,?,?,?,?,?)",(user_id,rule_id,b.get('booking_id'),b.get('request_id'),points,fine,b.get('restriction_until'),'Open',b.get('issued_by'),qr,b.get('payment_due_date'))); pid=c.lastrowid; audit(c,h,'Issue penalty','Penalty',pid,rule['violation_type']); c.commit(); send(h,201,{'id':pid,'qr_code':qr,'points_assigned':points,'fine_amount':fine}); return True
+        actor_user=c.execute('SELECT id FROM users WHERE role=? AND account_status=? ORDER BY id LIMIT 1',(role(h),'Approved')).fetchone(); issued_by=actor_user['id'] if actor_user else b.get('issued_by')
+        cur=c.execute("INSERT INTO penalties(user_id,rule_id,booking_id,request_id,points_assigned,fine_amount,restriction_until,penalty_status,issued_by,qr_code,payment_due_date) VALUES (?,?,?,?,?,?,?,?,?,?,?)",(user_id,rule_id,b.get('booking_id'),b.get('request_id'),points,fine,b.get('restriction_until'),'Open',issued_by,qr,b.get('payment_due_date'))); pid=cur.lastrowid; refresh_restriction(c,user_id); audit(c,h,'Issue penalty','Penalty',pid,rule['violation_type']); c.commit(); send(h,201,{'id':pid,'qr_code':qr,'points_assigned':points,'fine_amount':fine}); return True
     if method=='PATCH' and path.startswith('/api/module4/penalties/'):
         if not staff(h,send): return True
         pid=int(path.rsplit('/',1)[-1]); b=json_body(h); status=b.get('penalty_status')
         if status not in ('Open','Paid','Resolved','Cancelled'): send(h,400,{'error':'Invalid penalty status.'}); return True
-        c.execute("UPDATE penalties SET penalty_status=?,resolved_by=CASE WHEN ? IN ('Resolved','Cancelled') THEN ? ELSE resolved_by END,resolved_at=CASE WHEN ? IN ('Resolved','Cancelled') THEN CURRENT_TIMESTAMP ELSE resolved_at END WHERE id=?",(status,status,b.get('resolved_by'),status,pid)); audit(c,h,'Update penalty','Penalty',pid,status); c.commit(); send(h,200,{'ok':True,'status':status}); return True
+        row=c.execute('SELECT user_id FROM penalties WHERE id=?',(pid,)).fetchone()
+        if not row: send(h,404,{'error':'Penalty not found.'}); return True
+        actor_user=c.execute('SELECT id FROM users WHERE role=? AND account_status=? ORDER BY id LIMIT 1',(role(h),'Approved')).fetchone(); resolver=actor_user['id'] if actor_user else b.get('resolved_by')
+        c.execute("UPDATE penalties SET penalty_status=?,resolved_by=CASE WHEN ? IN ('Resolved','Cancelled') THEN ? ELSE resolved_by END,resolved_at=CASE WHEN ? IN ('Resolved','Cancelled') THEN CURRENT_TIMESTAMP ELSE resolved_at END WHERE id=?",(status,status,resolver,status,pid)); refresh_restriction(c,row['user_id']); audit(c,h,'Update penalty','Penalty',pid,status); c.commit(); send(h,200,{'ok':True,'status':status}); return True
     if method=='GET' and path=='/api/module4/analytics':
-        total=c.execute('SELECT COUNT(*) FROM penalties').fetchone()[0]; points=c.execute('SELECT COALESCE(SUM(points_assigned),0) FROM penalties WHERE penalty_status != "Cancelled"').fetchone()[0]; fines=c.execute('SELECT COALESCE(SUM(fine_amount),0) FROM penalties WHERE penalty_status IN ("Open","Paid")').fetchone()[0]
+        total=c.execute('SELECT COUNT(*) FROM penalties').fetchone()[0]; points=c.execute('SELECT COALESCE(SUM(points_assigned),0) FROM penalties WHERE penalty_status != "Cancelled"').fetchone()[0]; fines=c.execute('SELECT COALESCE(SUM(fine_amount),0) FROM penalties WHERE penalty_status="Open"').fetchone()[0]
         by_type=[dict(x) for x in c.execute('SELECT r.violation_type,COUNT(*) total,COALESCE(SUM(p.points_assigned),0) points FROM penalties p JOIN penalty_rules r ON r.id=p.rule_id GROUP BY r.id ORDER BY total DESC').fetchall()]
         send(h,200,{'total_penalties':total,'total_points':points,'outstanding_fines':fines,'by_type':by_type}); return True
     return False

@@ -1,4 +1,5 @@
 """Actual Module 3 route handlers."""
+from backend.module4_routes import restricted
 MODULE = "Module 3: Manage Hardware Borrowing and Return"
 
 def handle(h, method, path, c, deps):
@@ -12,7 +13,9 @@ def handle(h, method, path, c, deps):
     if method=='POST' and path=='/api/borrowing_requests':
         b=json_body(h); q=int(b['quantity']); eq=c.execute('SELECT available_quantity FROM equipment WHERE id=?',(b['equipment_id'],)).fetchone()
         if not eq or q>eq[0]: send(h,409,{'error':'Quantity exceeds current availability.'}); return True
-        sid=get_or_create_student(c,b['student']); import uuid; ref='BR-'+uuid.uuid4().hex[:4].upper(); c.execute('INSERT INTO borrowing_requests(reference,student_id,student,equipment_id,quantity,expected_return,status) VALUES (?,?,?,?,?,?,'"'"'Pending'"'"')',(ref,sid,b['student'],b['equipment_id'],q,b['expected_return'])); c.commit(); send(h,201,{'reference':ref,'status':'Pending'}); return True
+        sid=get_or_create_student(c,b['student']); user=c.execute('SELECT id FROM users WHERE full_name=? OR email=? LIMIT 1',(b['student'],b['student'])).fetchone()
+        if user and restricted(c,user['id'],'borrowing'): send(h,403,{'error':'User is restricted from equipment borrowing.'}); return True
+        import uuid; ref='BR-'+uuid.uuid4().hex[:4].upper(); c.execute('INSERT INTO borrowing_requests(reference,student_id,student,equipment_id,quantity,expected_return,status) VALUES (?,?,?,?,?,?,'"'"'Pending'"'"')',(ref,sid,b['student'],b['equipment_id'],q,b['expected_return'])); c.commit(); send(h,201,{'reference':ref,'status':'Pending'}); return True
     if method=='PATCH' and path.startswith('/api/borrowing_requests/'):
         bid=int(path.rsplit('/',1)[-1]); r=c.execute("SELECT equipment_id,quantity,status FROM borrowing_requests WHERE id=?",(bid,)).fetchone(); b=json_body(h); action=b.get('action','return')
         if not r: send(h,404,{'error':'Borrowing request not found'}); return True

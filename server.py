@@ -119,6 +119,12 @@ def init_db():
     }.items():
         if column not in equipment_columns:
             c.execute(f'ALTER TABLE equipment ADD COLUMN {column} {definition}')
+    for column, definition in {'borrowing_block_until':'TEXT','reservation_block_until':'TEXT','study_restriction':'INTEGER NOT NULL DEFAULT 0'}.items():
+        if column not in {row[1] for row in c.execute('PRAGMA table_info(users)').fetchall()}:
+            c.execute(f'ALTER TABLE users ADD COLUMN {column} {definition}')
+    default_rules=[('Late return','Equipment returned after due date',10,0,180),('Equipment damage','Equipment returned damaged',15,0,180),('Missing equipment','Equipment not returned',20,0,365),('Improper lab conduct','Improper laboratory behaviour',15,0,180)]
+    for rule in default_rules:
+        c.execute('INSERT OR IGNORE INTO penalty_rules(violation_type,description,default_penalty_points,default_fine_amount,suspension_days) VALUES (?,?,?,?,?)',rule)
     # Migrate legacy booking status constraint to approval-aware lifecycle.
     booking_sql = c.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='slot_bookings'").fetchone()[0] or ''
     if "'Pending'" not in booking_sql or "'Rejected'" not in booking_sql or "'Checked-in'" not in booking_sql:
