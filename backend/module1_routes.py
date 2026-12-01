@@ -66,8 +66,12 @@ def handle(h, method, path, c, deps):
         reviewer=c.execute("SELECT id FROM users WHERE role=? AND account_status='Approved' ORDER BY id LIMIT 1",(_role(h),)).fetchone()
         c.execute("UPDATE users SET account_status=?,verified_by=?,verified_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=?",(status,reviewer['id'] if reviewer else None,uid)); audit(c,h,'Update user verification','User',uid,status); c.commit(); send(h,200,{'ok':True,'status':status}); return True
     if method == 'GET' and path == '/api/module1/verifications':
-        if not _require_staff(h,send): return True
-        send(h,200,[dict(x) for x in c.execute("SELECT v.*,u.full_name,u.email FROM borrowing_verifications v JOIN users u ON u.id=v.user_id ORDER BY v.id DESC").fetchall()]); return True
+        uid=h.headers.get('X-User-ID')
+        if _role(h) not in STAFF and not uid: send(h,401,{'error':'Authenticated user required.'}); return True
+        query="SELECT v.*,u.full_name,u.email FROM borrowing_verifications v JOIN users u ON u.id=v.user_id"
+        args=()
+        if _role(h) not in STAFF: query+=' WHERE v.user_id=?'; args=(uid,)
+        query+=' ORDER BY v.id DESC'; send(h,200,[dict(x) for x in c.execute(query,args).fetchall()]); return True
     if method == 'PATCH' and path.startswith('/api/module1/verifications/'):
         if not _require_staff(h,send): return True
         vid=int(path.rsplit('/',1)[-1]); b=json_body(h); status=b.get('verification_status','Approved')

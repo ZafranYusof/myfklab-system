@@ -1,4 +1,4 @@
-const USERS={student:{password:'student123',label:'Student',views:['dashboard','reservations','borrowing']},faculty:{password:'faculty123',label:'Faculty Staff',views:['dashboard','reservations']},admin:{password:'admin123',label:'Lab Administrator',views:['dashboard','venues','reservations','module1','module4','audit']},technician:{password:'tech123',label:'Lab Technical Staff',views:['dashboard','borrowing','module1','module4']}};
+const USERS={student:{password:'student123',label:'Student',views:['dashboard','reservations','borrowing','profile']},faculty:{password:'faculty123',label:'Faculty Staff',views:['dashboard','reservations','profile']},admin:{password:'admin123',label:'Lab Administrator',views:['dashboard','venues','reservations','module1','module4','profile','audit']},technician:{password:'tech123',label:'Lab Technical Staff',views:['dashboard','borrowing','module1','module4','profile']}};
 let currentUser=null;
 function applyRole(user){
  currentUser=user;
