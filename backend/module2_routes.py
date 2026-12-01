@@ -5,6 +5,8 @@ from backend.module4_routes import restricted
 
 def actor_role(h):
     token=verify_token(bearer(h.headers)); return token.get('role') if token else (h.headers.get('X-Actor') or '')
+def actor_uid(h):
+    token=verify_token(bearer(h.headers)); return str(token.get('uid')) if token else h.headers.get('X-User-ID')
 def staff_actor(h):
     return actor_role(h) in ('Lab Administrator','Lab Technical Staff')
 MODULE = "Module 2: Manage Lab Venue and Slot Reservation"
@@ -32,7 +34,9 @@ def handle(h, method, path, c, deps):
         if not staff_actor(h): send(h,403,{'error':'Staff access required.'}); return True
         sid=int(path.rsplit('/',1)[-1]); b=json_body(h); c.execute('UPDATE lab_spaces SET status=? WHERE id=?',(b.get('status','Available'),sid)); audit(c,h,'Update lab space status','Lab space',sid,b.get('status','Available')); c.commit(); send(h,200,{'ok':True}); return True
     if method=='GET' and path=='/api/slot_bookings':
-        send(h,200,[dict(x) for x in c.execute('SELECT r.*,v.name venue_name,s.space_number FROM slot_bookings r JOIN lab_spaces s ON s.id=r.space_id JOIN lab_venues v ON v.id=s.venue_id ORDER BY r.id DESC').fetchall()]); return True
+        sql='SELECT r.*,v.name venue_name,s.space_number FROM slot_bookings r JOIN lab_spaces s ON s.id=r.space_id JOIN lab_venues v ON v.id=s.venue_id'; args=()
+        if actor_role(h) not in ('Lab Administrator','Lab Technical Staff'): sql+=' WHERE r.student_id=?'; args=(actor_uid(h),)
+        sql+=' ORDER BY r.id DESC'; send(h,200,[dict(x) for x in c.execute(sql,args).fetchall()]); return True
     if method=='POST' and path=='/api/slot_bookings':
         b=json_body(h); allowed_slots={('08:00','10:00'),('10:00','12:00'),('12:00','14:00'),('14:00','16:00'),('16:00','18:00'),('18:00','20:00')}; slot=(b.get('start_time'),b.get('end_time'))
         if slot not in allowed_slots: send(h,400,{'error':'Invalid reservation time slot.'}); return True

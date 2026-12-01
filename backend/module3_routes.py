@@ -13,7 +13,9 @@ def handle(h, method, path, c, deps):
     if method=='GET' and path=='/api/equipment':
         send(h,200,[dict(x) for x in c.execute('SELECT * FROM equipment ORDER BY name').fetchall()]); return True
     if method=='GET' and path=='/api/borrowing_requests':
-        send(h,200,[dict(x) for x in c.execute('SELECT b.*,e.name equipment_name FROM borrowing_requests b JOIN equipment e ON e.id=b.equipment_id ORDER BY b.id DESC').fetchall()]); return True
+        sql='SELECT b.*,e.name equipment_name FROM borrowing_requests b JOIN equipment e ON e.id=b.equipment_id'; args=()
+        if actor_role(h) not in ('Lab Administrator','Lab Technical Staff'): sql+=' WHERE b.student_id=?'; args=(actor_uid(h),)
+        sql+=' ORDER BY b.id DESC'; send(h,200,[dict(x) for x in c.execute(sql,args).fetchall()]); return True
     if method=='POST' and path=='/api/borrowing_requests':
         b=json_body(h); q=int(b['quantity'])
         if q < 1: send(h,400,{'error':'Quantity must be at least 1.'}); return True
