@@ -90,9 +90,11 @@ def handle(h, method, path, c, deps):
         if status not in ('Pending','Approved','Rejected'): send(h,400,{'error':'Invalid verification status.'}); return True
         actor=_actor(c,h); c.execute('UPDATE borrowing_verifications SET verification_status=?,reviewed_by=?,review_remarks=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=?',(status,actor['id'] if actor else None,b.get('review_remarks',''),vid)); c.commit(); send(h,200,{'ok':True,'status':status}); return True
     if method == 'POST' and path == '/api/module1/verifications':
-        b=json_body(h)
-        if not b.get('user_id'): send(h,400,{'error':'user_id is required.'}); return True
-        cur=c.execute("INSERT INTO borrowing_verifications(user_id,student_id_document,course_enrollment_document) VALUES (?,?,?)",(b['user_id'],b.get('student_id_document',''),b.get('course_enrollment_document',''))); vid=cur.lastrowid; c.commit(); send(h,201,{'id':vid,'status':'Pending'}); return True
+        b=json_body(h); uid=_uid(h)
+        if not uid: send(h,401,{'error':'Authenticated user required.'}); return True
+        existing=c.execute("SELECT id FROM borrowing_verifications WHERE user_id=? AND verification_status='Pending'",(uid,)).fetchone()
+        if existing: send(h,409,{'error':'A verification submission is already pending.'}); return True
+        cur=c.execute("INSERT INTO borrowing_verifications(user_id,student_id_document,course_enrollment_document) VALUES (?,?,?)",(uid,b.get('student_id_document',''),b.get('course_enrollment_document',''))); vid=cur.lastrowid; c.commit(); send(h,201,{'id':vid,'status':'Pending'}); return True
     if method == 'GET' and path == '/api/module1/equipment':
         send(h,200,[dict(x) for x in c.execute("SELECT e.*,v.name venue_name FROM equipment e LEFT JOIN lab_venues v ON v.id=e.venue_id WHERE e.deleted_at IS NULL ORDER BY e.name").fetchall()]); return True
     if method == 'POST' and path == '/api/module1/equipment':

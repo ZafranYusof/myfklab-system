@@ -15,10 +15,14 @@ def handle(h, method, path, c, deps):
     if method=='GET' and path=='/api/borrowing_requests':
         send(h,200,[dict(x) for x in c.execute('SELECT b.*,e.name equipment_name FROM borrowing_requests b JOIN equipment e ON e.id=b.equipment_id ORDER BY b.id DESC').fetchall()]); return True
     if method=='POST' and path=='/api/borrowing_requests':
-        b=json_body(h); q=int(b['quantity']); eq=c.execute('SELECT available_quantity FROM equipment WHERE id=?',(b['equipment_id'],)).fetchone()
+        b=json_body(h); q=int(b['quantity'])
+        if q < 1: send(h,400,{'error':'Quantity must be at least 1.'}); return True
+        eq=c.execute('SELECT available_quantity FROM equipment WHERE id=? AND deleted_at IS NULL',(b['equipment_id'],)).fetchone()
         if not eq or q>eq[0]: send(h,409,{'error':'Quantity exceeds current availability.'}); return True
+        changed=c.execute('UPDATE equipment SET available_quantity=available_quantity-? WHERE id=? AND available_quantity>=? AND deleted_at IS NULL',(q,b['equipment_id'],q)).rowcount
+        if changed != 1: send(h,409,{'error':'Equipment availability changed. Retry.'}); return True
         sid=get_or_create_student(c,b['student']); user=c.execute('SELECT id FROM users WHERE full_name=? OR email=? LIMIT 1',(b['student'],b['student'])).fetchone()
-        if user and restricted(c,user['id'],'borrowing'): send(h,403,{'error':'User is restricted from equipment borrowing.'}); return True
+        if user and restricted(c,user['id'],'borrowing'): c.rollback(); send(h,403,{'error':'User is restricted from equipment borrowing.'}); return True
         import uuid; ref='BR-'+uuid.uuid4().hex[:4].upper(); c.execute('INSERT INTO borrowing_requests(reference,student_id,student,equipment_id,quantity,expected_return,status) VALUES (?,?,?,?,?,?,'"'"'Pending'"'"')',(ref,sid,b['student'],b['equipment_id'],q,b['expected_return'])); c.commit(); send(h,201,{'reference':ref,'status':'Pending'}); return True
     if method=='PATCH' and path.startswith('/api/borrowing_requests/'):
         bid=int(path.rsplit('/',1)[-1]); r=c.execute("SELECT equipment_id,quantity,status FROM borrowing_requests WHERE id=?",(bid,)).fetchone(); b=json_body(h); action=b.get('action','return')
