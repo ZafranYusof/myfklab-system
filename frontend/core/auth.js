@@ -2,7 +2,8 @@ const USERS={student:{password:'student123',label:'Student',views:['dashboard','
 let currentUser=null;
 function applyRole(user){
  currentUser=user;
-  $('loggedRole').textContent=user.label;
+   if(user.token)sessionStorage.setItem('myfklab_token',user.token);
+   $('loggedRole').textContent=user.label;
   if($('headerName'))$('headerName').textContent=user.full_name||user.label;
   if($('headerAvatar'))$('headerAvatar').textContent=(user.full_name||user.label||'U').slice(0,1).toUpperCase();
  document.querySelectorAll('.nav button').forEach(b=>{const allowed=user.views.includes(b.dataset.view);b.style.display=allowed?'block':'none';});
@@ -24,7 +25,7 @@ function applyRole(user){
  sessionStorage.setItem('myfklab_role',user.key);
  show('dashboard');
 }
-function signOut(){currentUser=null;sessionStorage.removeItem('myfklab_role');$('loginScreen').style.display='grid'}
+function signOut(){currentUser=null;sessionStorage.removeItem('myfklab_role');sessionStorage.removeItem('myfklab_token');$('loginScreen').style.display='grid'}
 function fillLogin(key){const user=USERS[key];$('loginRole').value=key;$('loginUser').value=key;$('loginPass').value=user.password;$('loginError').textContent=''}
 document.querySelectorAll('[data-quick]').forEach(btn=>btn.onclick=()=>{fillLogin(btn.dataset.quick);$('loginForm').requestSubmit()});
 $('loginRole').onchange=e=>fillLogin(e.target.value);

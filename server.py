@@ -6,6 +6,7 @@ from backend.module3_routes import ALIASES as MODULE3_ALIASES, handle as handle_
 from backend.module2_routes import handle as handle_module2
 from backend.module1_routes import handle as handle_module1, _hash
 from backend.module4_routes import handle as handle_module4
+from backend.auth import bearer, verify_token
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DB = os.path.join(ROOT, 'myfklab.db')
@@ -240,6 +241,11 @@ def websocket_loop(conn):
 
 
 def api(h, method, path):
+    if method in ('POST','PATCH','DELETE') and path not in ('/api/auth/login','/api/auth/register'):
+        token=verify_token(bearer(h.headers))
+        if not token:
+            send(h,401,{'error':'Valid login token required.'}); return
+        h._auth_token=token
     # Keep frontend endpoint names stable while DB names match report.
     path = path.replace('/api/venues', '/api/lab_venues').replace('/api/spaces', '/api/lab_spaces').replace('/api/reservations', '/api/slot_bookings').replace('/api/borrowings', '/api/borrowing_requests')
     for alias, target in {**MODULE2_ALIASES, **MODULE3_ALIASES}.items():

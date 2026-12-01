@@ -1,5 +1,9 @@
 """Actual Module 3 route handlers."""
+from backend.auth import bearer, verify_token
 from backend.module4_routes import restricted
+
+def actor_role(h):
+    token=verify_token(bearer(h.headers)); return token.get('role') if token else (h.headers.get('X-Actor') or '')
 MODULE = "Module 3: Manage Hardware Borrowing and Return"
 
 def handle(h, method, path, c, deps):
@@ -20,7 +24,7 @@ def handle(h, method, path, c, deps):
         bid=int(path.rsplit('/',1)[-1]); r=c.execute("SELECT equipment_id,quantity,status FROM borrowing_requests WHERE id=?",(bid,)).fetchone(); b=json_body(h); action=b.get('action','return')
         if not r: send(h,404,{'error':'Borrowing request not found'}); return True
         allowed={'approve':['Pending'],'reject':['Pending'],'return':['Borrowed','Overdue']}
-        actor=h.headers.get('X-Actor','')
+        actor=actor_role(h)
         if action in ('approve','reject') and actor not in ('Lab Administrator','Lab Technical Staff'):
             send(h,403,{'error':'Only Lab Administrator or Lab Technical Staff can approve or reject borrowing requests.'}); return True
         if action not in allowed or r[2] not in allowed[action]: send(h,409,{'error':f'Cannot {action} borrowing while status is {r[2]}.'}); return True

@@ -1,5 +1,6 @@
 """Module 1: login-adjacent user, verification and equipment management APIs."""
 import hashlib, uuid, os, base64
+from backend.auth import issue_token, bearer, verify_token
 
 def _hash(value):
     salt=os.urandom(16)
@@ -23,7 +24,12 @@ def _safe_user(row):
     d=dict(row); d.pop('password_hash',None); return d
 
 def _role(h):
-    return (h.headers.get('X-Actor') or '').strip()
+    token=verify_token(bearer(h.headers))
+    return token.get('role') if token else (h.headers.get('X-Actor') or '').strip()
+def _uid(h):
+    token=verify_token(bearer(h.headers))
+    return str(token.get('uid')) if token else h.headers.get('X-User-ID')
+
 
 def _require_staff(h, send):
     if _role(h) not in STAFF:
@@ -43,9 +49,9 @@ def handle(h, method, path, c, deps):
         b=json_body(h); login=(b.get('username') or b.get('email') or '').strip().lower(); password=b.get('password','')
         row=c.execute('SELECT * FROM users WHERE lower(email)=? OR lower(university_id)=?',(login,login)).fetchone()
         if not row or not _verify(password,row['password_hash']) or row['account_status']!='Approved': send(h,401,{'error':'Invalid credentials or account not approved.'}); return True
-        send(h,200,{'id':row['id'],'full_name':row['full_name'],'email':row['email'],'role':row['role'],'account_status':row['account_status']}); return True
+        token=issue_token(row['id'],row['role']); send(h,200,{'id':row['id'],'full_name':row['full_name'],'email':row['email'],'role':row['role'],'account_status':row['account_status'],'token':token}); return True
     if method == 'GET' and path == '/api/module1/profile':
-        uid=h.headers.get('X-User-ID'); row=c.execute('SELECT * FROM users WHERE id=? AND deleted_at IS NULL',(uid,)).fetchone() if uid else None
+        uid=_uid(h); row=c.execute('SELECT * FROM users WHERE id=? AND deleted_at IS NULL',(uid,)).fetchone() if uid else None
         if not row: send(h,401,{'error':'Authenticated user required.'}); return True
         send(h,200,_safe_user(row)); return True
     if method == 'PATCH' and path == '/api/module1/profile':

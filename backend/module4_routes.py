@@ -1,7 +1,10 @@
 """Module 4: penalty rules, penalties and restriction analytics."""
 import uuid
 from datetime import date, timedelta
+from backend.auth import bearer, verify_token
 STAFF=('Lab Administrator','Lab Technical Staff')
+def role(h):
+    token=verify_token(bearer(h.headers)); return token.get('role') if token else (h.headers.get('X-Actor') or '').strip()
 def refresh_restriction(c,user_id):
     points=c.execute("SELECT COALESCE(SUM(points_assigned),0) FROM penalties WHERE user_id=? AND penalty_status NOT IN ('Cancelled','Resolved')",(user_id,)).fetchone()[0]
     now=date.today()

@@ -1,6 +1,12 @@
 """Actual Module 2 route handlers."""
 import uuid
+from backend.auth import bearer, verify_token
 from backend.module4_routes import restricted
+
+def actor_role(h):
+    token=verify_token(bearer(h.headers)); return token.get('role') if token else (h.headers.get('X-Actor') or '')
+def staff_actor(h):
+    return actor_role(h) in ('Lab Administrator','Lab Technical Staff')
 MODULE = "Module 2: Manage Lab Venue and Slot Reservation"
 
 def handle(h, method, path, c, deps):
@@ -12,14 +18,18 @@ def handle(h, method, path, c, deps):
     if method=='GET' and path=='/api/lab_venues':
         send(h,200,[dict(x) for x in c.execute('SELECT v.*,COUNT(s.id) lab_spaces FROM lab_venues v LEFT JOIN lab_spaces s ON s.venue_id=v.id AND s.status != "Closed" GROUP BY v.id ORDER BY v.id').fetchall()]); return True
     if method=='POST' and path=='/api/lab_venues':
+        if not staff_actor(h): send(h,403,{'error':'Staff access required.'}); return True
         b=json_body(h); c.execute('INSERT INTO lab_venues(name,type,location,capacity) VALUES (?,?,?,?)',(b['name'],b.get('type','General Lab'),b.get('location','To be assigned'),int(b['capacity']))); vid=c.lastrowid; c.execute('INSERT INTO lab_spaces(venue_id,space_number) VALUES (?,?)',(vid,'L-01')); audit(c,h,'Create venue','Venue',vid,b['name']); c.commit(); send(h,201,one('SELECT * FROM lab_venues WHERE id=?',(vid,))); return True
     if method=='PATCH' and path.startswith('/api/lab_venues/'):
+        if not staff_actor(h): send(h,403,{'error':'Staff access required.'}); return True
         vid=int(path.rsplit('/',1)[-1]); c.execute("UPDATE lab_venues SET status=CASE status WHEN 'Available' THEN 'Closed' ELSE 'Available' END WHERE id=?",(vid,)); audit(c,h,'Toggle venue status','Venue',vid); c.commit(); send(h,200,{'ok':True}); return True
     if method=='GET' and path=='/api/lab_spaces':
         send(h,200,[dict(x) for x in c.execute('SELECT s.*,v.name venue_name FROM lab_spaces s JOIN lab_venues v ON v.id=s.venue_id WHERE s.status != "Closed" ORDER BY v.name,s.space_number').fetchall()]); return True
     if method=='POST' and path=='/api/lab_spaces':
+        if not staff_actor(h): send(h,403,{'error':'Staff access required.'}); return True
         b=json_body(h); c.execute('INSERT INTO lab_spaces(venue_id,space_number,space_type) VALUES (?,?,?)',(int(b['venue_id']),b['space_number'],b.get('space_type','Standard'))); sid=c.lastrowid; audit(c,h,'Create lab space','Lab space',sid,b['space_number']); c.commit(); send(h,201,{'ok':True}); return True
     if method=='PATCH' and path.startswith('/api/lab_spaces/'):
+        if not staff_actor(h): send(h,403,{'error':'Staff access required.'}); return True
         sid=int(path.rsplit('/',1)[-1]); b=json_body(h); c.execute('UPDATE lab_spaces SET status=? WHERE id=?',(b.get('status','Available'),sid)); audit(c,h,'Update lab space status','Lab space',sid,b.get('status','Available')); c.commit(); send(h,200,{'ok':True}); return True
     if method=='GET' and path=='/api/slot_bookings':
         send(h,200,[dict(x) for x in c.execute('SELECT r.*,v.name venue_name,s.space_number FROM slot_bookings r JOIN lab_spaces s ON s.id=r.space_id JOIN lab_venues v ON v.id=s.venue_id ORDER BY r.id DESC').fetchall()]); return True
