@@ -24,6 +24,7 @@ function applyRole(user){
  document.querySelector('#reservations .section-head .btn:not(.alt)').textContent=user.key==='admin'?'+ Manage booking':'+ New reservation';
  document.querySelector('#borrowing .section-head .btn').textContent=user.key==='technician'?'+ Record borrowing':'+ New request';
  $('loginScreen').style.display='none';
+ if($('landingScreen'))$('landingScreen').style.display='none';
  sessionStorage.setItem('myfklab_role',user.key);
  show('dashboard');
 }
