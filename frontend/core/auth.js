@@ -2,7 +2,9 @@ const USERS={student:{password:'student123',label:'Student',views:['dashboard','
 let currentUser=null;
 function applyRole(user){
  currentUser=user;
- $('loggedRole').textContent=user.label;
+  $('loggedRole').textContent=user.label;
+  if($('headerName'))$('headerName').textContent=user.full_name||user.label;
+  if($('headerAvatar'))$('headerAvatar').textContent=(user.full_name||user.label||'U').slice(0,1).toUpperCase();
  document.querySelectorAll('.nav button').forEach(b=>{const allowed=user.views.includes(b.dataset.view);b.style.display=allowed?'block':'none';});
  document.querySelectorAll('.role-dashboard').forEach(x=>x.classList.remove('active-role'));
  const dashboardId=user.key==='student'?'studentDashboard':user.key==='admin'?'adminDashboard':'staffDashboard';
