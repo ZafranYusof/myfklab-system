@@ -2,6 +2,8 @@ const USERS={student:{password:'student123',label:'Student',views:['dashboard','
 let currentUser=null;
 function applyRole(user){
  currentUser=user;
+   if(typeof setTimeAwareContext==='function')setTimeAwareContext(user);
+   if(typeof renderRoleContext==='function')renderRoleContext(user);
    if(user.token)sessionStorage.setItem('myfklab_token',user.token);
    $('loggedRole').textContent=user.label;
   if($('headerName'))$('headerName').textContent=user.full_name||user.label;
