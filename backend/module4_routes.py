@@ -56,9 +56,10 @@ def handle(h,method,path,c,deps):
         if not c.execute('SELECT id FROM users WHERE id=?',(user_id,)).fetchone(): send(h,404,{'error':'User not found.'}); return True
         rule=c.execute('SELECT * FROM penalty_rules WHERE id=?',(rule_id,)).fetchone()
         if not rule: send(h,404,{'error':'Penalty rule not found.'}); return True
+        if not rule['is_active']: send(h,400,{'error':'Penalty rule is disabled.'}); return True
         points=int(b.get('points_assigned',rule['default_penalty_points'])); fine=float(b.get('fine_amount',rule['default_fine_amount'])); qr='PN-'+uuid.uuid4().hex[:10].upper()
         actor_user=c.execute('SELECT id FROM users WHERE role=? AND account_status=? ORDER BY id LIMIT 1',(role(h),'Approved')).fetchone(); issued_by=actor_user['id'] if actor_user else b.get('issued_by')
-        cur=c.execute("INSERT INTO penalties(user_id,rule_id,booking_id,request_id,points_assigned,fine_amount,restriction_until,penalty_status,issued_by,qr_code,payment_due_date) VALUES (?,?,?,?,?,?,?,?,?,?,?)",(user_id,rule_id,b.get('booking_id'),b.get('request_id'),points,fine,b.get('restriction_until'),'Open',issued_by,qr,b.get('payment_due_date'))); pid=cur.lastrowid; refresh_restriction(c,user_id); audit(c,h,'Issue penalty','Penalty',pid,rule['violation_type']); c.commit(); send(h,201,{'id':pid,'qr_code':qr,'points_assigned':points,'fine_amount':fine}); return True
+        cur=c.execute("INSERT INTO penalties(user_id,rule_id,booking_id,request_id,points_assigned,fine_amount,restriction_until,penalty_status,issued_by,qr_code,payment_due_date,remarks) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",(user_id,rule_id,b.get('booking_id'),b.get('request_id'),points,fine,b.get('restriction_until'),'Open',issued_by,qr,b.get('payment_due_date'),b.get('remarks','').strip())); pid=cur.lastrowid; refresh_restriction(c,user_id); audit(c,h,'Issue penalty','Penalty',pid,rule['violation_type']); c.commit(); send(h,201,{'id':pid,'qr_code':qr,'points_assigned':points,'fine_amount':fine}); return True
     if method=='PATCH' and path.startswith('/api/module4/penalties/'):
         if not staff(h,send): return True
         pid=int(path.rsplit('/',1)[-1]); b=json_body(h); status=b.get('penalty_status')

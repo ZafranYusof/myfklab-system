@@ -124,6 +124,8 @@ def init_db():
             c.execute(f'ALTER TABLE users ADD COLUMN {column} {definition}')
     if 'is_active' not in {row[1] for row in c.execute('PRAGMA table_info(penalty_rules)').fetchall()}:
         c.execute("ALTER TABLE penalty_rules ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1")
+    if 'remarks' not in {row[1] for row in c.execute('PRAGMA table_info(penalties)').fetchall()}:
+        c.execute("ALTER TABLE penalties ADD COLUMN remarks TEXT NOT NULL DEFAULT ''")
     default_rules=[('Late return','Equipment returned after due date',10,0,180),('Equipment damage','Equipment returned damaged',15,0,180),('Missing equipment','Equipment not returned',20,0,365),('Improper lab conduct','Improper laboratory behaviour',15,0,180)]
     for rule in default_rules:
         c.execute('INSERT OR IGNORE INTO penalty_rules(violation_type,description,default_penalty_points,default_fine_amount,suspension_days) VALUES (?,?,?,?,?)',rule)
