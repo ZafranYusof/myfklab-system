@@ -74,7 +74,49 @@ def init_db():
       action TEXT NOT NULL, entity_type TEXT NOT NULL, entity_ref TEXT NOT NULL DEFAULT '',
       details TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
+    CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      university_id TEXT UNIQUE, full_name TEXT NOT NULL, email TEXT NOT NULL UNIQUE,
+      password_hash TEXT NOT NULL DEFAULT '', role TEXT NOT NULL DEFAULT 'Student',
+      phone_number TEXT DEFAULT '', academic_program TEXT DEFAULT '', study_level TEXT DEFAULT '',
+      emergency_contact_name TEXT DEFAULT '', emergency_contact_phone TEXT DEFAULT '',
+      account_status TEXT NOT NULL DEFAULT 'Pending', profile_image TEXT DEFAULT '',
+      verified_by INTEGER, verified_at TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, deleted_at TEXT,
+      FOREIGN KEY(verified_by) REFERENCES users(id)
+    );
+    CREATE TABLE IF NOT EXISTS borrowing_verifications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL,
+      student_id_document TEXT NOT NULL DEFAULT '', course_enrollment_document TEXT NOT NULL DEFAULT '',
+      verification_status TEXT NOT NULL DEFAULT 'Pending', reviewed_by INTEGER, review_remarks TEXT DEFAULT '',
+      submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, reviewed_at TEXT,
+      FOREIGN KEY(user_id) REFERENCES users(id), FOREIGN KEY(reviewed_by) REFERENCES users(id)
+    );
+    CREATE TABLE IF NOT EXISTS penalty_rules (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, violation_type TEXT NOT NULL UNIQUE,
+      description TEXT NOT NULL DEFAULT '', default_penalty_points INTEGER NOT NULL CHECK(default_penalty_points > 0),
+      default_fine_amount REAL NOT NULL DEFAULT 0 CHECK(default_fine_amount >= 0), suspension_days INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS penalties (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, rule_id INTEGER NOT NULL,
+      booking_id INTEGER, request_id INTEGER, resolved_by INTEGER, points_assigned INTEGER NOT NULL CHECK(points_assigned > 0),
+      fine_amount REAL NOT NULL DEFAULT 0 CHECK(fine_amount >= 0), restriction_until TEXT,
+      penalty_status TEXT NOT NULL DEFAULT 'Open' CHECK(penalty_status IN ('Open','Paid','Resolved','Cancelled')),
+      issued_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, resolved_at TEXT, issued_by INTEGER,
+      qr_code TEXT UNIQUE, payment_due_date TEXT,
+      FOREIGN KEY(user_id) REFERENCES users(id), FOREIGN KEY(rule_id) REFERENCES penalty_rules(id),
+      FOREIGN KEY(booking_id) REFERENCES slot_bookings(id), FOREIGN KEY(request_id) REFERENCES borrowing_requests(id),
+      FOREIGN KEY(resolved_by) REFERENCES users(id), FOREIGN KEY(issued_by) REFERENCES users(id)
+    );
     ''')
+    # Add ERD fields to existing equipment without deleting current catalogue data.
+    equipment_columns = {row[1] for row in c.execute('PRAGMA table_info(equipment)').fetchall()}
+    for column, definition in {
+        'venue_id': 'INTEGER', 'equipment_owner': "TEXT NOT NULL DEFAULT ''",
+        'equipment_qr_code': 'TEXT', 'registered_by': 'INTEGER', 'deleted_at': 'TEXT'
+    }.items():
+        if column not in equipment_columns:
+            c.execute(f'ALTER TABLE equipment ADD COLUMN {column} {definition}')
     # Migrate legacy booking status constraint to approval-aware lifecycle.
     booking_sql = c.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='slot_bookings'").fetchone()[0] or ''
     if "'Pending'" not in booking_sql or "'Rejected'" not in booking_sql or "'Checked-in'" not in booking_sql:
