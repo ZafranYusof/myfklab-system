@@ -67,6 +67,21 @@ def handle(h,method,path,c,deps):
         if not row: send(h,404,{'error':'Penalty not found.'}); return True
         actor_user=c.execute('SELECT id FROM users WHERE role=? AND account_status=? ORDER BY id LIMIT 1',(role(h),'Approved')).fetchone(); resolver=actor_user['id'] if actor_user else b.get('resolved_by')
         c.execute("UPDATE penalties SET penalty_status=?,resolved_by=CASE WHEN ? IN ('Resolved','Cancelled') THEN ? ELSE resolved_by END,resolved_at=CASE WHEN ? IN ('Resolved','Cancelled') THEN CURRENT_TIMESTAMP ELSE resolved_at END WHERE id=?",(status,status,resolver,status,pid)); refresh_restriction(c,row['user_id']); audit(c,h,'Update penalty','Penalty',pid,status); c.commit(); send(h,200,{'ok':True,'status':status}); return True
+    if method=='GET' and path=='/api/module4/restrictions':
+        uid=h.headers.get('X-User-ID')
+        if role(h) not in STAFF and not uid: send(h,401,{'error':'Authenticated user required.'}); return True
+        where=''; args=()
+        if role(h) not in STAFF: where=' WHERE u.id=?'; args=(uid,)
+        rows=c.execute("SELECT u.id,u.full_name,u.email,u.university_id,u.study_restriction,u.borrowing_block_until,u.reservation_block_until,COALESCE(SUM(CASE WHEN p.penalty_status NOT IN ('Cancelled','Resolved') THEN p.points_assigned ELSE 0 END),0) points, GROUP_CONCAT(DISTINCT r.violation_type) reasons FROM users u LEFT JOIN penalties p ON p.user_id=u.id LEFT JOIN penalty_rules r ON r.id=p.rule_id"+where+" GROUP BY u.id ORDER BY points DESC",args).fetchall()
+        result=[]
+        for row in rows:
+            d=dict(row); p=int(d.pop('points') or 0); d['points']=p
+            if d['study_restriction']: d['restriction_type']='Study restriction'
+            elif d['borrowing_block_until'] and d['reservation_block_until']: d['restriction_type']='Borrowing + reservation block'
+            elif d['borrowing_block_until']: d['restriction_type']='Borrowing block'
+            else: d['restriction_type']='No restriction'
+            d['restricted']=d['restriction_type']!='No restriction'; result.append(d)
+        send(h,200,result); return True
     if method=='GET' and path=='/api/module4/analytics':
         total=c.execute('SELECT COUNT(*) FROM penalties').fetchone()[0]; points=c.execute('SELECT COALESCE(SUM(points_assigned),0) FROM penalties WHERE penalty_status != "Cancelled"').fetchone()[0]; fines=c.execute('SELECT COALESCE(SUM(fine_amount),0) FROM penalties WHERE penalty_status="Open"').fetchone()[0]
         by_type=[dict(x) for x in c.execute('SELECT r.violation_type,COUNT(*) total,COALESCE(SUM(p.points_assigned),0) points FROM penalties p JOIN penalty_rules r ON r.id=p.rule_id GROUP BY r.id ORDER BY total DESC').fetchall()]
