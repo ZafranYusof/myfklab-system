@@ -42,3 +42,6 @@ fillLogin('student');
 $('logoutBtn').onclick=signOut;
 const savedRole=sessionStorage.getItem('myfklab_role');if(savedRole&&USERS[savedRole])applyRole({...USERS[savedRole],key:savedRole});
 let data={venues:[],spaces:[],reservations:[],borrowings:[],equipment:[],summary:{}};
+let landingWalkthroughTimer=null;let landingWalkthroughIndex=0;
+function startLandingWalkthrough(){const steps=[...document.querySelectorAll('input[name="walkthrough"]')];if(steps.length<2||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;const advance=()=>{if(document.hidden)return;landingWalkthroughIndex=(steps.findIndex(x=>x.checked)+1)%steps.length;steps[landingWalkthroughIndex].checked=true;steps[landingWalkthroughIndex].dispatchEvent(new Event('change',{bubbles:true}))};const reset=()=>{clearInterval(landingWalkthroughTimer);landingWalkthroughTimer=setInterval(advance,8000)};document.querySelectorAll('.walkthrough-tab').forEach((tab,index)=>tab.addEventListener('click',()=>{landingWalkthroughIndex=index;reset()}));document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInterval(landingWalkthroughTimer);else reset()});reset()}
+startLandingWalkthrough();
