@@ -26,7 +26,7 @@ def handle(h, method, path, c, deps):
             cur=c.execute("INSERT INTO users(university_id,full_name,email,password_hash,role,phone_number,academic_program,study_level,emergency_contact_name,emergency_contact_phone,account_status) VALUES (?,?,?,?,?,?,?,?,?,?,?)",(b.get('university_id',''),name,email,_hash(b.get('password','')),b.get('role','Student'),b.get('phone_number',''),b.get('academic_program',''),b.get('study_level',''),b.get('emergency_contact_name',''),b.get('emergency_contact_phone',''),'Pending'))
             uid=cur.lastrowid; audit(c,h,'Register user','User',uid,email); c.commit(); send(h,201,one('SELECT id,university_id,full_name,email,role,account_status,created_at FROM users WHERE id=?',(uid,))); return True
         except Exception as e:
-            c.rollback(); send(h,409,{'error':'Email or university ID already exists.'}); return True
+            c.rollback(); print('module1 user registration error:', repr(e)); send(h,409,{'error':'Email or university ID already exists.'}); return True
     if method == 'PATCH' and path.startswith('/api/module1/users/'):
         if not _require_staff(h,send): return True
         uid=int(path.rsplit('/',1)[-1]); b=json_body(h); status=b.get('account_status')
