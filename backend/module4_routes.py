@@ -29,6 +29,18 @@ def handle(h,method,path,c,deps):
     json_body,send,one,get_or_create_student,audit=deps
     if method=='GET' and path=='/api/module4/penalty-rules':
         send(h,200,[dict(x) for x in c.execute('SELECT * FROM penalty_rules ORDER BY id').fetchall()]); return True
+    if method=='PATCH' and path.startswith('/api/module4/penalty-rules/'):
+        if not staff(h,send): return True
+        rid=int(path.rsplit('/',1)[-1]); b=json_body(h); row=c.execute('SELECT * FROM penalty_rules WHERE id=?',(rid,)).fetchone()
+        if not row: send(h,404,{'error':'Penalty rule not found.'}); return True
+        fields={k:b[k] for k in ('violation_type','description','default_penalty_points','default_fine_amount','suspension_days','is_active') if k in b}
+        if not fields: send(h,400,{'error':'No rule fields supplied.'}); return True
+        if 'default_penalty_points' in fields and int(fields['default_penalty_points'])<1: send(h,400,{'error':'Penalty points must be at least 1.'}); return True
+        if 'default_fine_amount' in fields and float(fields['default_fine_amount'])<0: send(h,400,{'error':'Fine amount cannot be negative.'}); return True
+        try:
+            sets=', '.join(f'{k}=?' for k in fields); vals=[fields[k] for k in fields]; c.execute(f'UPDATE penalty_rules SET {sets} WHERE id=?',(*vals,rid)); audit(c,h,'Update penalty rule','PenaltyRule',rid); c.commit(); send(h,200,{'ok':True,'id':rid})
+        except Exception: c.rollback(); send(h,409,{'error':'Violation type already exists.'})
+        return True
     if method=='POST' and path=='/api/module4/penalty-rules':
         if not staff(h,send): return True
         b=json_body(h)
