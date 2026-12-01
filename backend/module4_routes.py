@@ -86,7 +86,10 @@ def handle(h,method,path,c,deps):
     if method=='GET' and path=='/api/module4/analytics':
         total=c.execute('SELECT COUNT(*) FROM penalties').fetchone()[0]; points=c.execute('SELECT COALESCE(SUM(points_assigned),0) FROM penalties WHERE penalty_status != "Cancelled"').fetchone()[0]; fines=c.execute('SELECT COALESCE(SUM(fine_amount),0) FROM penalties WHERE penalty_status="Open"').fetchone()[0]
         by_type=[dict(x) for x in c.execute('SELECT r.violation_type,COUNT(*) total,COALESCE(SUM(p.points_assigned),0) points FROM penalties p JOIN penalty_rules r ON r.id=p.rule_id GROUP BY r.id ORDER BY total DESC').fetchall()]
-        send(h,200,{'total_penalties':total,'total_points':points,'outstanding_fines':fines,'by_type':by_type}); return True
+        statuses=[dict(x) for x in c.execute('SELECT penalty_status status,COUNT(*) total,COALESCE(SUM(fine_amount),0) fines FROM penalties GROUP BY penalty_status ORDER BY penalty_status').fetchall()]
+        top_users=[dict(x) for x in c.execute("SELECT u.full_name,u.university_id,COUNT(p.id) penalties,COALESCE(SUM(CASE WHEN p.penalty_status NOT IN ('Cancelled','Resolved') THEN p.points_assigned ELSE 0 END),0) points FROM penalties p JOIN users u ON u.id=p.user_id GROUP BY p.user_id ORDER BY points DESC,penalties DESC LIMIT 10").fetchall()]
+        restricted_count=c.execute("SELECT COUNT(*) FROM users WHERE study_restriction=1 OR borrowing_block_until>=DATE('now') OR reservation_block_until>=DATE('now')").fetchone()[0]
+        send(h,200,{'total_penalties':total,'total_points':points,'outstanding_fines':fines,'by_type':by_type,'statuses':statuses,'top_users':top_users,'restricted_users':restricted_count}); return True
     return False
 ALIASES={}
 ENDPOINTS={'rules':'/api/module4/penalty-rules','penalties':'/api/module4/penalties','analytics':'/api/module4/analytics'}
