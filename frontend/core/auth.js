@@ -27,7 +27,8 @@ function applyRole(user){
  sessionStorage.setItem('myfklab_role',user.key);
  show('dashboard');
 }
-function signOut(){currentUser=null;sessionStorage.removeItem('myfklab_role');sessionStorage.removeItem('myfklab_token');$('loginScreen').style.display='grid'}
+function openLogin(){const landing=$('landingScreen'),login=$('loginScreen');if(landing)landing.style.display='none';if(login)login.style.display='grid';setTimeout(()=>$('loginUser')?.focus(),80)}
+function signOut(){currentUser=null;sessionStorage.removeItem('myfklab_role');sessionStorage.removeItem('myfklab_token');if($('landingScreen'))$('landingScreen').style.display='grid';if($('loginScreen'))$('loginScreen').style.display='none'}
 function fillLogin(key){const user=USERS[key];$('loginRole').value=key;$('loginUser').value=key;$('loginPass').value=user.password;$('loginError').textContent=''}
 document.querySelectorAll('[data-quick]').forEach(btn=>btn.onclick=()=>{fillLogin(btn.dataset.quick);$('loginForm').requestSubmit()});
 $('loginRole').onchange=e=>fillLogin(e.target.value);
