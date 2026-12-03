@@ -71,7 +71,7 @@ startLandingWalkthrough();
  targets.forEach(x=>x.classList.add('scroll-reveal'));
  const progress=document.createElement('div');progress.className='landing-scroll-progress';landing.appendChild(progress);
  const update=()=>{const max=document.documentElement.scrollHeight-innerHeight;progress.style.height=(max>0?Math.min(100,scrollY/max*100):0)+'%'};
- window.addEventListener('scroll',update,{passive:true});update();
+ const syncModel=()=>{const panel=document.querySelector('.landing-asset-panel'),view=document.querySelector('.landing-model-view');if(panel&&view){const r=panel.getBoundingClientRect();view.classList.toggle('model-active',r.top<innerHeight*.82&&r.bottom>innerHeight*.18)}};window.addEventListener('scroll',()=>{update();syncModel()},{passive:true});update();syncModel();
  if(reduced){targets.forEach(x=>x.classList.add('is-visible'));return}
  const io=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('is-visible');if(entry.target.classList.contains('landing-asset-panel'))document.querySelector('.landing-model-view')?.classList.add('model-active')}}),{threshold:.16,rootMargin:'0px 0px -8% 0px'});
  targets.forEach(x=>io.observe(x));
