@@ -6,6 +6,9 @@ def actor_role(h):
     token=verify_token(bearer(h.headers)); return token.get('role') if token else (h.headers.get('X-Actor') or '')
 def actor_uid(h):
     token=verify_token(bearer(h.headers)); return str(token.get('uid')) if token else h.headers.get('X-User-ID')
+def realtime_broadcast(c, kind, entity_id):
+    """Typed realtime broadcast hook; server.py wires the real broadcasters (safe no-op until then)."""
+    pass
 MODULE = "Module 3: Manage Hardware Borrowing and Return"
 
 def handle(h, method, path, c, deps):
@@ -27,7 +30,7 @@ def handle(h, method, path, c, deps):
         if changed != 1: send(h,409,{'error':'Equipment availability changed. Retry.'}); return True
         sid=get_or_create_student(c,b['student']); user=c.execute('SELECT id FROM users WHERE full_name=? OR email=? LIMIT 1',(b['student'],b['student'])).fetchone()
         if user and restricted(c,user['id'],'borrowing'): c.rollback(); send(h,403,{'error':'User is restricted from equipment borrowing.'}); return True
-        import uuid; ref='BR-'+uuid.uuid4().hex[:4].upper(); c.execute('INSERT INTO borrowing_requests(reference,student_id,student,equipment_id,quantity,expected_return,status) VALUES (?,?,?,?,?,?,'"'"'Pending'"'"')',(ref,sid,b['student'],b['equipment_id'],q,b['expected_return'])); c.commit(); send(h,201,{'reference':ref,'status':'Pending'}); return True
+        import uuid; ref='BR-'+uuid.uuid4().hex[:4].upper(); c.execute('INSERT INTO borrowing_requests(reference,student_id,student,equipment_id,quantity,expected_return,status) VALUES (?,?,?,?,?,?,'"'"'Pending'"'"')',(ref,sid,b['student'],b['equipment_id'],q,b['expected_return'])); bid=c.execute('SELECT id FROM borrowing_requests WHERE reference=?',(ref,)).fetchone()['id']; c.commit(); realtime_broadcast(c,'borrowing',bid); send(h,201,{'reference':ref,'status':'Pending'}); return True
     if method=='PATCH' and path.startswith('/api/borrowing_requests/'):
         bid=int(path.rsplit('/',1)[-1]); r=c.execute("SELECT equipment_id,quantity,status FROM borrowing_requests WHERE id=?",(bid,)).fetchone(); b=json_body(h); action=b.get('action','return')
         if not r: send(h,404,{'error':'Borrowing request not found'}); return True
@@ -39,11 +42,11 @@ def handle(h, method, path, c, deps):
         if action in ('approve','reject') and actor not in ('Lab Administrator','Lab Technical Staff'):
             send(h,403,{'error':'Only Lab Administrator or Lab Technical Staff can approve or reject borrowing requests.'}); return True
         if action not in allowed or r[2] not in allowed[action]: send(h,409,{'error':f'Cannot {action} borrowing while status is {r[2]}.'}); return True
-        if action=='approve': c.execute("UPDATE borrowing_requests SET status='Approved' WHERE id=?",(bid,)); audit(c,h,'Approve borrowing','Borrowing',bid); c.commit(); send(h,200,{'ok':True,'status':'Approved'}); return True
-        if action=='reject': c.execute("UPDATE borrowing_requests SET status='Rejected' WHERE id=?",(bid,)); audit(c,h,'Reject borrowing','Borrowing',bid); c.commit(); send(h,200,{'ok':True,'status':'Rejected'}); return True
+        if action=='approve': c.execute("UPDATE borrowing_requests SET status='Approved' WHERE id=?",(bid,)); audit(c,h,'Approve borrowing','Borrowing',bid); c.commit(); realtime_broadcast(c,'borrowing',bid); send(h,200,{'ok':True,'status':'Approved'}); return True
+        if action=='reject': c.execute("UPDATE borrowing_requests SET status='Rejected' WHERE id=?",(bid,)); audit(c,h,'Reject borrowing','Borrowing',bid); c.commit(); realtime_broadcast(c,'borrowing',bid); send(h,200,{'ok':True,'status':'Rejected'}); return True
         condition=b.get('condition','Good'); notes=b.get('return_notes','Processed by Lab Technical Staff'); c.execute("INSERT INTO equipment_returns(borrowing_request_id,condition,return_notes) VALUES (?,?,?)",(bid,condition,notes)); c.execute("UPDATE borrowing_requests SET status='Returned',returned_at=CURRENT_TIMESTAMP,condition=?,return_notes=? WHERE id=?",(condition,notes,bid)); c.execute('UPDATE equipment SET available_quantity=available_quantity+?,status=? WHERE id=?',(r[1],'Under Repair' if condition!='Good' else 'Available',r[0]));
         if condition!='Good': c.execute("INSERT INTO violations(borrowing_request_id,violation_type,description) VALUES (?,?,?)",(bid,condition,notes))
-        audit(c,h,'Return equipment','Borrowing',bid,condition+' · '+notes); c.commit(); send(h,200,{'ok':True,'status':'Returned'}); return True
+        audit(c,h,'Return equipment','Borrowing',bid,condition+' · '+notes); c.commit(); realtime_broadcast(c,'borrowing',bid); realtime_broadcast(c,'equipment',r[0]); send(h,200,{'ok':True,'status':'Returned'}); return True
     if method=='GET' and path=='/api/violations':
         send(h,200,[dict(x) for x in c.execute("SELECT v.*,b.reference,b.student FROM violations v JOIN borrowing_requests b ON b.id=v.borrowing_request_id ORDER BY v.id DESC").fetchall()]); return True
     return False

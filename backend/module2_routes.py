@@ -9,6 +9,9 @@ def actor_uid(h):
     token=verify_token(bearer(h.headers)); return str(token.get('uid')) if token else h.headers.get('X-User-ID')
 def staff_actor(h):
     return actor_role(h) in ('Lab Administrator','Lab Technical Staff')
+def realtime_broadcast(c, kind, entity_id):
+    """Typed realtime broadcast hook; server.py wires the real broadcasters (safe no-op until then)."""
+    pass
 MODULE = "Module 2: Manage Lab Venue and Slot Reservation"
 
 def handle(h, method, path, c, deps):
@@ -63,7 +66,7 @@ def handle(h, method, path, c, deps):
         elif action=='checkin': c.execute("UPDATE slot_bookings SET checkin_at=CURRENT_TIMESTAMP,status='Checked-in' WHERE id=?",(rid,)); c.execute("UPDATE lab_spaces SET status='Occupied' WHERE id=(SELECT space_id FROM slot_bookings WHERE id=?)",(rid,))
         elif action=='checkout': c.execute("UPDATE slot_bookings SET checkout_at=CURRENT_TIMESTAMP,status='Completed' WHERE id=?",(rid,)); c.execute("UPDATE lab_spaces SET status='Available' WHERE id=(SELECT space_id FROM slot_bookings WHERE id=?)",(rid,))
         else: c.execute("UPDATE slot_bookings SET status='Cancelled' WHERE id=?",(rid,))
-        audit(c,h,action.title()+' reservation','Booking',rid,current+' -> '+action); c.commit(); send(h,200,{'ok':True,'status':c.execute('SELECT status FROM slot_bookings WHERE id=?',(rid,)).fetchone()['status']}); return True
+        audit(c,h,action.title()+' reservation','Booking',rid,current+' -> '+action); c.commit(); realtime_broadcast(c,'booking',rid); send(h,200,{'ok':True,'status':c.execute('SELECT status FROM slot_bookings WHERE id=?',(rid,)).fetchone()['status']}); return True
     if method=='GET' and (path=='/api/analytics' or path.startswith('/api/analytics/')):
         raw=path.rsplit('/',1)[-1] if path.startswith('/api/analytics/') else 'all'
         days=int(raw) if raw.isdigit() and int(raw) in (7,30,90) else None

@@ -216,6 +216,30 @@ def broadcast_ws(event):
         with WS_LOCK:
             for conn in dead: WS_CLIENTS.discard(conn)
 
+def broadcast_booking_status(c, booking_id):
+    row=c.execute('SELECT id,status,space_id,reference,student_id FROM slot_bookings WHERE id=?',(booking_id,)).fetchone()
+    if row: broadcast_ws({'type':'booking_status','id':row['id'],'status':row['status'],'space_id':row['space_id'],'reference':row['reference'],'student_id':row['student_id']})
+
+def broadcast_borrowing_status(c, borrowing_id):
+    row=c.execute('SELECT id,status,student_id FROM borrowing_requests WHERE id=?',(borrowing_id,)).fetchone()
+    if row: broadcast_ws({'type':'borrowing_status','id':row['id'],'status':row['status'],'student_id':row['student_id']})
+
+def broadcast_equipment_stock(c, equipment_id):
+    row=c.execute('SELECT id,available_quantity FROM equipment WHERE id=?',(equipment_id,)).fetchone()
+    if row: broadcast_ws({'type':'equipment_stock','equipment_id':row['id'],'available':row['available_quantity']})
+
+def dispatch_realtime(c, kind, entity_id):
+    if kind=='booking': broadcast_booking_status(c, entity_id)
+    elif kind=='borrowing': broadcast_borrowing_status(c, entity_id)
+    elif kind=='equipment': broadcast_equipment_stock(c, entity_id)
+
+# Wire typed realtime broadcasts into the module routers (additive; modules ship a safe no-op default).
+try:
+    from backend import module2_routes as _module2_realtime, module3_routes as _module3_realtime
+    _module2_realtime.realtime_broadcast=dispatch_realtime
+    _module3_realtime.realtime_broadcast=dispatch_realtime
+except ImportError: pass
+
 def websocket_loop(conn):
     try:
         conn.settimeout(90)
@@ -289,7 +313,7 @@ def api(h, method, path):
                 c.execute("UPDATE lab_spaces SET status='Available' WHERE id=(SELECT space_id FROM slot_bookings WHERE id=?)",(rid,))
             else:
                 c.execute("UPDATE slot_bookings SET status='Cancelled' WHERE id=?",(rid))
-            c.commit(); send(h,200,{'ok':True}); return
+            c.commit(); broadcast_booking_status(c,rid); send(h,200,{'ok':True}); return
         if method=='GET' and path=='/api/equipment':
             send(h,200,[dict(x) for x in c.execute('SELECT * FROM equipment ORDER BY name').fetchall()]); return
         if method=='GET' and path=='/api/borrowing_requests':
@@ -297,11 +321,11 @@ def api(h, method, path):
         if method=='POST' and path=='/api/borrowing_requests':
             b=json_body(h); q=int(b['quantity']); eq=c.execute('SELECT available_quantity FROM equipment WHERE id=?',(b['equipment_id'],)).fetchone()
             if not eq or q>eq[0]: send(h,409,{'error':'Quantity exceeds current availability.'}); return
-            sid=get_or_create_student(c,b['student']); ref='BR-'+uuid.uuid4().hex[:4].upper(); c.execute('INSERT INTO borrowing_requests(reference,student_id,student,equipment_id,quantity,expected_return,status,pickup_at) VALUES (?,?,?,?,?,?,"Borrowed",CURRENT_TIMESTAMP)',(ref,sid,b['student'],b['equipment_id'],q,b['expected_return'])); c.execute('UPDATE equipment SET available_quantity=available_quantity-? WHERE id=?',(q,b['equipment_id'])); c.commit(); send(h,201,{'reference':ref}); return
+            sid=get_or_create_student(c,b['student']); ref='BR-'+uuid.uuid4().hex[:4].upper(); c.execute('INSERT INTO borrowing_requests(reference,student_id,student,equipment_id,quantity,expected_return,status,pickup_at) VALUES (?,?,?,?,?,?,"Borrowed",CURRENT_TIMESTAMP)',(ref,sid,b['student'],b['equipment_id'],q,b['expected_return'])); bid=c.execute('SELECT id FROM borrowing_requests WHERE reference=?',(ref,)).fetchone()['id']; c.execute('UPDATE equipment SET available_quantity=available_quantity-? WHERE id=?',(q,b['equipment_id'])); c.commit(); broadcast_equipment_stock(c,b['equipment_id']); broadcast_borrowing_status(c,bid); send(h,201,{'reference':ref}); return
         if method=='PATCH' and path.startswith('/api/borrowing_requests/'):
             bid=int(path.split('/')[-1]); r=c.execute("SELECT equipment_id,quantity,status FROM borrowing_requests WHERE id=?",(bid,)).fetchone()
             if not r or r[2]!='Borrowed': send(h,400,{'error':'Borrowing is not active.'}); return
-            b=json_body(h); condition=b.get('condition','Good'); notes=b.get('return_notes','Processed by Lab Technical Staff'); c.execute("INSERT INTO equipment_returns(borrowing_request_id,condition,return_notes) VALUES (?,?,?)",(bid,condition,notes)); c.execute("UPDATE borrowing_requests SET status='Returned',returned_at=CURRENT_TIMESTAMP,condition=?,return_notes=? WHERE id=?",(condition,notes,bid)); c.execute('UPDATE equipment SET available_quantity=available_quantity+?,status=? WHERE id=?',(r[1],'Under Repair' if condition != 'Good' else 'Available',r[0])); c.commit(); send(h,200,{'ok':True}); return
+            b=json_body(h); condition=b.get('condition','Good'); notes=b.get('return_notes','Processed by Lab Technical Staff'); c.execute("INSERT INTO equipment_returns(borrowing_request_id,condition,return_notes) VALUES (?,?,?)",(bid,condition,notes)); c.execute("UPDATE borrowing_requests SET status='Returned',returned_at=CURRENT_TIMESTAMP,condition=?,return_notes=? WHERE id=?",(condition,notes,bid)); c.execute('UPDATE equipment SET available_quantity=available_quantity+?,status=? WHERE id=?',(r[1],'Under Repair' if condition != 'Good' else 'Available',r[0])); c.commit(); broadcast_borrowing_status(c,bid); broadcast_equipment_stock(c,r[0]); send(h,200,{'ok':True}); return
         if method=='GET' and path=='/api/analytics':
             refresh_overdue(c)
             venues=[dict(x) for x in c.execute("SELECT v.name,COUNT(s.id) spaces,COALESCE(SUM(CASE WHEN s.status='Available' THEN 1 ELSE 0 END),0) available_spaces,COALESCE(SUM(CASE WHEN s.status='Occupied' THEN 1 ELSE 0 END),0) occupied_spaces FROM lab_venues v LEFT JOIN lab_spaces s ON s.venue_id=v.id GROUP BY v.id ORDER BY v.name").fetchall()]
@@ -322,19 +346,19 @@ def api(h, method, path):
                 if action=='checkin': c.execute("UPDATE slot_bookings SET checkin_at=CURRENT_TIMESTAMP WHERE id=? AND status='Confirmed'",(row['id'],)); c.execute("UPDATE lab_spaces SET status='Occupied' WHERE id=?",(row['space_id'],))
                 elif action=='checkout': c.execute("UPDATE slot_bookings SET checkout_at=CURRENT_TIMESTAMP,status='Completed' WHERE id=?",(row['id'],)); c.execute("UPDATE lab_spaces SET status='Available' WHERE id=?",(row['space_id'],))
                 else: send(h,400,{'error':'Unsupported booking QR action'}); return
-                c.commit(); send(h,200,{'ok':True,'kind':'booking','reference':ref,'action':action}); return
+                c.commit(); broadcast_booking_status(c,row['id']); send(h,200,{'ok':True,'kind':'booking','reference':ref,'action':action}); return
             row=c.execute("SELECT id,status,equipment_id,quantity FROM borrowing_requests WHERE reference=?",(ref,)).fetchone()
             if row:
                 if action=='checkout':
                     if row['status']!='Approved': send(h,409,{'error':f'Cannot checkout borrowing while status is {row["status"]}'}); return
                     available=c.execute('SELECT available_quantity FROM equipment WHERE id=?',(row['equipment_id'],)).fetchone()
                     if not available or available['available_quantity']<row['quantity']: send(h,409,{'error':'Equipment quantity is no longer available'}); return
-                    c.execute("UPDATE borrowing_requests SET status='Borrowed',pickup_at=CURRENT_TIMESTAMP WHERE id=?",(row['id'],)); c.execute('UPDATE equipment SET available_quantity=available_quantity-? WHERE id=?',(row['quantity'],row['equipment_id'])); c.commit(); send(h,200,{'ok':True,'kind':'borrowing','reference':ref,'action':action,'status':'Borrowed'}); return
+                    c.execute("UPDATE borrowing_requests SET status='Borrowed',pickup_at=CURRENT_TIMESTAMP WHERE id=?",(row['id'],)); c.execute('UPDATE equipment SET available_quantity=available_quantity-? WHERE id=?',(row['quantity'],row['equipment_id'])); c.commit(); broadcast_borrowing_status(c,row['id']); broadcast_equipment_stock(c,row['equipment_id']); send(h,200,{'ok':True,'kind':'borrowing','reference':ref,'action':action,'status':'Borrowed'}); return
                 if action!='return': send(h,400,{'error':'Use checkout or return for borrowing QR'}); return
                 if row['status'] not in ('Borrowed','Overdue'): send(h,409,{'error':f'Cannot return borrowing while status is {row["status"]}'}); return
                 condition=b.get('condition','Good'); notes=b.get('return_notes','Processed by Lab Technical Staff'); c.execute("INSERT INTO equipment_returns(borrowing_request_id,condition,return_notes) VALUES (?,?,?)",(row['id'],condition,notes)); c.execute("UPDATE borrowing_requests SET status='Returned',returned_at=CURRENT_TIMESTAMP,condition=?,return_notes=? WHERE id=?",(condition,notes,row['id'])); c.execute("UPDATE equipment SET available_quantity=available_quantity+?,status=? WHERE id=?",(row['quantity'],'Under Repair' if condition!='Good' else 'Available',row['equipment_id']));
                 if condition!='Good': c.execute("INSERT INTO violations(borrowing_request_id,violation_type,description) VALUES (?,?,?)",(row['id'],condition,notes))
-                c.commit(); send(h,200,{'ok':True,'kind':'borrowing','reference':ref,'action':'return','condition':condition,'status':'Returned'}); return
+                c.commit(); broadcast_borrowing_status(c,row['id']); broadcast_equipment_stock(c,row['equipment_id']); send(h,200,{'ok':True,'kind':'borrowing','reference':ref,'action':'return','condition':condition,'status':'Returned'}); return
             send(h,404,{'error':'QR reference not found'}); return
         if method=='POST' and path=='/api/lab_spaces':
             b=json_body(h); c.execute('INSERT INTO lab_spaces(venue_id,space_number,space_type) VALUES (?,?,?)',(int(b['venue_id']),b['space_number'],b.get('space_type','Standard'))); c.commit(); send(h,201,{'ok':True}); return

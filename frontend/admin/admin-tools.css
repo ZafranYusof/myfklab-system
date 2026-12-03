@@ -1,0 +1,56 @@
+/* Admin power tools: approval queue, utilization heatmap, conflict strip.
+   Follows the existing visual language: warm cream, charcoal, rust-red,
+   muted gold, thin rules, solid colors only. */
+.admin-power-tools{display:grid;gap:18px;margin-top:22px}
+
+/* Conflict pre-check strip */
+.apt-conflicts{border:1px solid var(--line,#d8d0c2);border-left:3px solid var(--green,#2f6b4f);background:var(--card,#fffdf8);border-radius:10px;padding:12px 16px;font-size:.92rem;color:var(--muted,#6e6a63)}
+.apt-conflicts.has-conflicts{border-left-color:var(--red,#a53c2f)}
+.apt-conflicts strong{display:block;color:var(--ink,#161616);margin-bottom:2px}
+.apt-conflict-sub{font-size:.85rem}
+.apt-conflict-list{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.apt-conflict-list li{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;color:var(--ink,#161616);font-size:.86rem}
+
+/* Shared panel bits */
+.apt-panel-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.apt-panel-head h3{margin:0}
+.apt-count{font-size:.82rem;color:var(--muted,#6e6a63)}
+.apt-note{font-size:.8rem;color:var(--muted,#6e6a63);margin:10px 0 0}
+.apt-error{color:var(--red,#a53c2f);font-size:.86rem;margin:0 0 8px}
+
+/* Approval queue */
+.apt-bulkbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.apt-select-all{display:flex;align-items:center;gap:6px;font-size:.85rem;color:var(--muted,#6e6a63);cursor:pointer}
+.apt-list{display:grid;border-top:1px solid var(--line,#d8d0c2)}
+.apt-row{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line,#d8d0c2)}
+.apt-row-check{padding-top:3px}
+.apt-row-title{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--ink,#161616)}
+.apt-row-meta{font-size:.84rem;color:var(--muted,#6e6a63);margin-top:3px}
+.apt-row-actions{display:flex;gap:8px}
+.apt-btn{border:1px solid var(--line,#d8d0c2);background:var(--paper,#f5f1e8);color:var(--ink,#161616);border-radius:8px;padding:6px 14px;font:inherit;font-size:.82rem;cursor:pointer;transition:border-color .15s ease}
+.apt-btn:hover{border-color:var(--ink,#161616)}
+.apt-btn.approve{border-color:var(--green,#2f6b4f);color:var(--green,#2f6b4f)}
+.apt-btn.approve:hover{background:var(--green,#2f6b4f);color:var(--card,#fffdf8)}
+.apt-btn.reject{border-color:var(--red,#a53c2f);color:var(--red,#a53c2f)}
+.apt-btn.reject:hover{background:var(--red,#a53c2f);color:var(--card,#fffdf8)}
+.apt-btn:disabled{opacity:.45;cursor:not-allowed}
+.apt-reason-row{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding:10px 12px;background:var(--paper,#f5f1e8);border:1px dashed var(--line,#d8d0c2);border-radius:8px}
+.apt-reason-row input{flex:1;min-width:200px;padding:7px 10px;border:1px solid var(--line,#d8d0c2);border-radius:8px;background:var(--card,#fffdf8);color:var(--ink,#161616);font:inherit}
+.apt-reason-row input:focus{outline:2px solid var(--amber,#b47a25);outline-offset:1px}
+.apt-empty{padding:26px 12px;text-align:center;color:var(--muted,#6e6a63);font-size:.92rem}
+.apt-empty strong{display:block;color:var(--ink,#161616);margin-bottom:4px}
+
+/* Utilization heatmap */
+.apt-heat-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.apt-heatmap{border-collapse:collapse;min-width:640px;width:100%}
+.apt-heatmap th,.apt-heatmap td{border:1px solid var(--line,#d8d0c2);padding:8px 10px;font-size:.82rem;text-align:center}
+.apt-heatmap thead th{background:var(--paper,#f5f1e8);color:var(--muted,#6e6a63);font-weight:600;white-space:nowrap}
+.apt-heatmap tbody th{background:var(--paper,#f5f1e8);color:var(--ink,#161616);text-align:left;white-space:nowrap}
+.apt-heatmap td{width:76px;height:34px;color:var(--ink,#161616);font-variant-numeric:tabular-nums}
+.apt-legend{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:.78rem;color:var(--muted,#6e6a63)}
+.apt-legend-swatch{width:22px;height:12px;border:1px solid var(--line,#d8d0c2)}
+
+@media (max-width:700px){
+  .apt-row{grid-template-columns:auto 1fr}
+  .apt-row-actions{grid-column:2;justify-content:flex-start}
+}
