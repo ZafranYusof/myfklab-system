@@ -125,6 +125,10 @@ def init_db():
     if 'entity_ref' not in notification_columns: c.execute("ALTER TABLE notifications ADD COLUMN entity_ref TEXT DEFAULT ''")
     if 'read_at' in notification_columns: c.execute('UPDATE notifications SET is_read=CASE WHEN read_at IS NULL THEN 0 ELSE 1 END')
     c.execute('CREATE INDEX IF NOT EXISTS idx_notifications_user_read ON notifications(user_id,is_read,created_at)')
+    equipment_columns={row[1] for row in c.execute('PRAGMA table_info(equipment)').fetchall()}
+    if 'lifecycle_state' not in equipment_columns: c.execute("ALTER TABLE equipment ADD COLUMN lifecycle_state TEXT NOT NULL DEFAULT 'available'")
+    c.execute('''CREATE TABLE IF NOT EXISTS equipment_events (id INTEGER PRIMARY KEY AUTOINCREMENT,equipment_id INTEGER NOT NULL,event_type TEXT NOT NULL,condition TEXT,notes TEXT NOT NULL DEFAULT '',actor_id INTEGER,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(equipment_id) REFERENCES equipment(id))''')
+    c.execute('''CREATE TABLE IF NOT EXISTS equipment_maintenance (id INTEGER PRIMARY KEY AUTOINCREMENT,equipment_id INTEGER NOT NULL,reason TEXT NOT NULL,scheduled_date TEXT,completed_at TEXT,notes TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'Open',created_by INTEGER,FOREIGN KEY(equipment_id) REFERENCES equipment(id))''')
     # Add ERD fields to existing equipment without deleting current catalogue data.
     equipment_columns = {row[1] for row in c.execute('PRAGMA table_info(equipment)').fetchall()}
     for column, definition in {

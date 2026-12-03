@@ -152,7 +152,10 @@ def handle(h, method, path, c, deps):
         venues=[dict(x) for x in c.execute("SELECT v.name,COUNT(s.id) spaces,COALESCE(SUM(CASE WHEN s.status='Available' THEN 1 ELSE 0 END),0) available_spaces,COALESCE(SUM(CASE WHEN s.status='Occupied' THEN 1 ELSE 0 END),0) occupied_spaces FROM lab_venues v LEFT JOIN lab_spaces s ON s.venue_id=v.id GROUP BY v.id ORDER BY v.name").fetchall()]
         monthly=[dict(x) for x in c.execute(f"SELECT booking_date day,COUNT(*) bookings FROM slot_bookings WHERE status!='Cancelled'{date_filter} GROUP BY booking_date ORDER BY booking_date DESC LIMIT 31").fetchall()]
         conditions=[dict(x) for x in c.execute(f"SELECT condition,COUNT(*) total FROM equipment_returns{return_filter} GROUP BY condition").fetchall()]
-        send(h,200,{'range_days':days,'venues':venues,'booking_trend':monthly,'return_conditions':conditions,'overdue':c.execute("SELECT COUNT(*) FROM borrowing_requests WHERE status='Overdue'").fetchone()[0]}); return True
+        approval=0
+        equipment=[dict(x) for x in c.execute("SELECT name,total_quantity,available_quantity,lifecycle_state FROM equipment WHERE deleted_at IS NULL ORDER BY name").fetchall()]
+        peak=[dict(x) for x in c.execute("SELECT start_time,COUNT(*) bookings FROM slot_bookings WHERE status!='Cancelled' GROUP BY start_time ORDER BY bookings DESC").fetchall()]
+        send(h,200,{'range_days':days,'venues':venues,'booking_trend':monthly,'return_conditions':conditions,'overdue':c.execute("SELECT COUNT(*) FROM borrowing_requests WHERE status='Overdue'").fetchone()[0],'approval_time_days':round(float(approval or 0),2),'equipment_utilization':equipment,'peak_hours':peak}); return True
     return False
 ALIASES={'/api/module2/venues':'/api/lab_venues','/api/module2/spaces':'/api/lab_spaces','/api/module2/bookings':'/api/slot_bookings','/api/module2/analytics':'/api/analytics','/api/module2/availability':'/api/slot_bookings/availability','/api/availability':'/api/slot_bookings/availability'}
 ENDPOINTS={"venues":"/api/module2/venues","spaces":"/api/module2/spaces","bookings":"/api/module2/bookings","analytics":"/api/module2/analytics","availability":"/api/slot_bookings/availability","maintenance_blackouts":"/api/maintenance_blackouts"}

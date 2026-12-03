@@ -55,7 +55,7 @@ def handle(h, method, path, c, deps):
         if not row: send(h,401,{'error':'Authenticated user required.'}); return True
         send(h,200,_safe_user(row)); return True
     if method == 'PATCH' and path == '/api/module1/profile':
-        uid=actor_uid(h); b=json_body(h)
+        uid=_uid(h); b=json_body(h)
         if not uid or not c.execute('SELECT id FROM users WHERE id=?',(uid,)).fetchone(): send(h,401,{'error':'Authenticated user required.'}); return True
         fields=('phone_number','academic_program','study_level','emergency_contact_name','emergency_contact_phone','profile_image'); vals=[b.get(x,'') for x in fields]
         c.execute('UPDATE users SET phone_number=?,academic_program=?,study_level=?,emergency_contact_name=?,emergency_contact_phone=?,profile_image=?,updated_at=CURRENT_TIMESTAMP WHERE id=?',(*vals,uid)); c.commit(); send(h,200,{'ok':True}); return True
@@ -78,7 +78,7 @@ def handle(h, method, path, c, deps):
         reviewer=c.execute("SELECT id FROM users WHERE role=? AND account_status='Approved' ORDER BY id LIMIT 1",(_role(h),)).fetchone()
         c.execute("UPDATE users SET account_status=?,verified_by=?,verified_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=?",(status,reviewer['id'] if reviewer else None,uid)); audit(c,h,'Update user verification','User',uid,status); c.commit(); send(h,200,{'ok':True,'status':status}); return True
     if method == 'GET' and path == '/api/module1/verifications':
-        uid=actor_uid(h)
+        uid=_uid(h)
         if _role(h) not in STAFF and not uid: send(h,401,{'error':'Authenticated user required.'}); return True
         query="SELECT v.*,u.full_name,u.email FROM borrowing_verifications v JOIN users u ON u.id=v.user_id"
         args=()
@@ -95,6 +95,24 @@ def handle(h, method, path, c, deps):
         existing=c.execute("SELECT id FROM borrowing_verifications WHERE user_id=? AND verification_status='Pending'",(uid,)).fetchone()
         if existing: send(h,409,{'error':'A verification submission is already pending.'}); return True
         cur=c.execute("INSERT INTO borrowing_verifications(user_id,student_id_document,course_enrollment_document) VALUES (?,?,?)",(uid,b.get('student_id_document',''),b.get('course_enrollment_document',''))); vid=cur.lastrowid; c.commit(); send(h,201,{'id':vid,'status':'Pending'}); return True
+    if method=='GET' and path.startswith('/api/module1/equipment/qr/'):
+        qr=path.rsplit('/',1)[-1]; row=c.execute('SELECT e.*,v.name venue_name FROM equipment e LEFT JOIN lab_venues v ON v.id=e.venue_id WHERE e.equipment_qr_code=? AND e.deleted_at IS NULL',(qr,)).fetchone()
+        if not row: send(h,404,{'error':'Equipment QR not found.'}); return True
+        events=[dict(x) for x in c.execute('SELECT * FROM equipment_events WHERE equipment_id=? ORDER BY id DESC LIMIT 20',(row['id'],)).fetchall()]
+        maintenance=[dict(x) for x in c.execute('SELECT * FROM equipment_maintenance WHERE equipment_id=? ORDER BY id DESC LIMIT 20',(row['id'],)).fetchall()]
+        send(h,200,{'equipment':dict(row),'events':events,'maintenance':maintenance}); return True
+    if method=='PATCH' and path.startswith('/api/module1/equipment/'):
+        if not _require_staff(h,send): return True
+        eid=int(path.rsplit('/',1)[-1]); b=json_body(h); state=b.get('lifecycle_state')
+        allowed={'available','reserved','checked-out','inspection','maintenance','retired'}
+        if state not in allowed: send(h,400,{'error':'Invalid lifecycle_state.'}); return True
+        c.execute('UPDATE equipment SET lifecycle_state=?,status=? WHERE id=? AND deleted_at IS NULL',(state,state.title(),eid)); c.execute('INSERT INTO equipment_events(equipment_id,event_type,condition,notes,actor_id) VALUES (?,?,?,?,?)',(eid,'lifecycle',b.get('condition'),b.get('notes',''),_uid(h))); audit(c,h,'Update equipment lifecycle','Equipment',eid,state); c.commit(); send(h,200,{'ok':True,'lifecycle_state':state}); return True
+    if method=='POST' and path.startswith('/api/module1/equipment/') and path.endswith('/maintenance'):
+        if not _require_staff(h,send): return True
+        parts=path.split('/'); eid=int(parts[-2]); b=json_body(h); cur=c.execute('INSERT INTO equipment_maintenance(equipment_id,reason,scheduled_date,notes,created_by) VALUES (?,?,?,?,?)',(eid,b.get('reason','Scheduled maintenance'),b.get('scheduled_date'),b.get('notes',''),_uid(h))); c.execute("UPDATE equipment SET lifecycle_state='maintenance',status='Maintenance' WHERE id=?",(eid,)); audit(c,h,'Schedule equipment maintenance','Equipment',eid,b.get('reason','')); c.commit(); send(h,201,{'id':cur.lastrowid}); return True
+    if method=='POST' and path.startswith('/api/module1/equipment/') and path.endswith('/events'):
+        if not _require_staff(h,send): return True
+        parts=path.split('/'); eid=int(parts[-2]); b=json_body(h); cur=c.execute('INSERT INTO equipment_events(equipment_id,event_type,condition,notes,actor_id) VALUES (?,?,?,?,?)',(eid,b.get('event_type','inspection'),b.get('condition'),b.get('notes',''),_uid(h))); audit(c,h,'Record equipment condition','Equipment',eid,b.get('condition','')); c.commit(); send(h,201,{'id':cur.lastrowid}); return True
     if method == 'GET' and path == '/api/module1/equipment':
         send(h,200,[dict(x) for x in c.execute("SELECT e.*,v.name venue_name FROM equipment e LEFT JOIN lab_venues v ON v.id=e.venue_id WHERE e.deleted_at IS NULL ORDER BY e.name").fetchall()]); return True
     if method == 'POST' and path == '/api/module1/equipment':
