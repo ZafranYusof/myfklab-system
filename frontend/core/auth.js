@@ -66,6 +66,7 @@ startLandingWalkthrough();
 /* Landing scroll motion: reveal sections once and focus interactive model. */
 (function initLandingScrollMotion(){
  const landing=document.getElementById('landingScreen'); if(!landing)return;
+ const nav=document.querySelector('.landing-nav'); window.addEventListener('scroll',()=>nav?.classList.toggle('is-scrolled',scrollY>24),{passive:true});
  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
  const targets=[document.querySelector('.landing-asset-panel'),document.querySelector('.landing-walkthrough'),document.querySelector('.landing-features'),...document.querySelectorAll('.feature-grid article')].filter(Boolean);
  targets.forEach(x=>x.classList.add('scroll-reveal'));
@@ -76,3 +77,5 @@ startLandingWalkthrough();
  const io=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('is-visible');if(entry.target.classList.contains('landing-asset-panel'))document.querySelector('.landing-model-view')?.classList.add('model-active')}}),{threshold:.16,rootMargin:'0px 0px -8% 0px'});
  targets.forEach(x=>io.observe(x));
 })();
+
+function switchLandingRole(role){const copy={student:{desc:'Find a space, submit a request and keep your equipment return visible.',cta:'Student'},faculty:{desc:'Plan teaching sessions with clear availability, timing and booking status.',cta:'Faculty'},admin:{desc:'Review approvals, conflicts and laboratory operations from one console.',cta:'Admin'},technician:{desc:'Process check-outs, returns and equipment condition records without loose ends.',cta:'Technician'}}[role]||{};const d=document.getElementById('roleDescription'),c=document.getElementById('roleCta');if(d)d.textContent=copy.desc;if(c)c.textContent=copy.cta;document.querySelectorAll('.role-switch').forEach(x=>x.classList.toggle('active',x.dataset.roleView===role));}
