@@ -124,3 +124,12 @@ body:not(.authenticated)>.app{display:none}.landing-screen{min-height:100vh;back
 .penalty-rules-footnote{display:block;color:var(--muted);font-size:11px;margin-top:10px}
 @media(max-width:850px){.bw-heading{display:block}.bw-stepper{margin-top:14px}.bw-step{flex:1;min-width:0}.bw-step-panel{grid-template-columns:1fr}.bw-slot-grid{grid-template-columns:1fr 1fr}.bw-summary{grid-template-columns:1fr}.penalty-rules-heading,.penalty-rule-row{grid-template-columns:1fr 60px 80px;gap:8px}.timeline-item{flex-direction:column}.timeline-dot{margin:0 0 8px}}
 @media(max-width:420px){.bw-slot-grid{grid-template-columns:1fr}}
+
+/* Mobile overflow control */
+@media(max-width:850px){
+.mobile-nav{max-width:100vw;overflow:hidden}
+.mobile-nav button{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.mobile-nav button span{overflow:hidden;text-overflow:ellipsis}
+.panel table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.panel table td,.panel table th{white-space:nowrap}
+}
