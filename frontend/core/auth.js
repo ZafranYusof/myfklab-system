@@ -46,3 +46,18 @@ let data={venues:[],spaces:[],reservations:[],borrowings:[],equipment:[],summary
 let landingWalkthroughTimer=null;let landingWalkthroughIndex=0;
 function startLandingWalkthrough(){const steps=[...document.querySelectorAll('input[name="walkthrough"]')];if(steps.length<2||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;const advance=()=>{if(document.hidden)return;landingWalkthroughIndex=(steps.findIndex(x=>x.checked)+1)%steps.length;steps[landingWalkthroughIndex].checked=true;steps[landingWalkthroughIndex].dispatchEvent(new Event('change',{bubbles:true}))};const reset=()=>{clearInterval(landingWalkthroughTimer);landingWalkthroughTimer=setInterval(advance,8000)};document.querySelectorAll('.walkthrough-tab').forEach((tab,index)=>tab.addEventListener('click',()=>{landingWalkthroughIndex=index;reset()}));document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInterval(landingWalkthroughTimer);else reset()});reset()}
 startLandingWalkthrough();
+
+/* Auth polish: role cards, password toggles and inline validation. */
+(function initAuthPolish(){
+ const roleSelect=$('loginRole');
+ document.querySelectorAll('.role-card').forEach(card=>card.addEventListener('click',()=>{const key=card.dataset.role;if(roleSelect)roleSelect.value=key;fillLogin(key);document.querySelectorAll('.role-card').forEach(x=>{const active=x===card;x.classList.toggle('is-selected',active);x.setAttribute('aria-checked',String(active))})}));
+ document.querySelectorAll('.password-toggle').forEach(btn=>btn.addEventListener('click',()=>{const input=$(btn.dataset.passwordTarget);if(!input)return;const visible=input.type==='text';input.type=visible?'password':'text';btn.textContent=visible?'Show':'Hide';btn.setAttribute('aria-label',visible?'Show password':'Hide password')}));
+ function setFieldError(id,message){const input=$(id),error=$(id+'Error');if(!input)return;input.classList.toggle('has-error',!!message);if(error)error.textContent=message||''}
+ function validateLogin(){let ok=true;const user=$('loginUser')?.value.trim()||'',pass=$('loginPass')?.value||'';if(!user){setFieldError('loginUser','Username is required.');ok=false}else setFieldError('loginUser','');if(!pass){setFieldError('loginPass','Password is required.');ok=false}else setFieldError('loginPass','');return ok}
+ $('loginUser')?.addEventListener('blur',validateLogin);$('loginPass')?.addEventListener('blur',validateLogin);
+ const originalLoginForm=$('loginForm');originalLoginForm?.addEventListener('submit',e=>{if(!validateLogin()){e.preventDefault();$('loginUser')?.focus()}} ,true);
+ function syncPassword(){const p=$('registerPassword')?.value||'',h=$('passwordHint');if(h){h.textContent=p.length>=8?'Password strength: '+(p.length>=12?'strong':'acceptable'):'Minimum 8 characters';h.className='password-hint '+(p.length>=8?'is-valid':'')}const c=$('registerConfirm')?.value||'';setFieldError('registerConfirm',c&&p!==c?'Passwords do not match.':'')}
+ $('registerPassword')?.addEventListener('input',syncPassword);$('registerConfirm')?.addEventListener('input',syncPassword);$('registerName')?.addEventListener('blur',()=>setFieldError('registerName',$('registerName').value.trim()?'':'Full name is required.'));$('registerEmail')?.addEventListener('blur',()=>setFieldError('registerEmail',$('registerEmail').validity.valid?'':'Enter a valid email.'));
+ const originalRegister=$('registerForm');originalRegister?.addEventListener('submit',e=>{syncPassword();const name=$('registerName')?.value.trim(),email=$('registerEmail');if(!name||!email?.validity.valid||$('registerPassword').value.length<8||$('registerPassword').value!==$('registerConfirm').value)e.preventDefault()},true);
+ window.authPolishReady=true;
+})();

@@ -182,3 +182,24 @@ table tbody tr:hover{background:rgba(202,163,102,.10)}
 .bw-space-option[aria-checked="true"]{border-color:var(--gold);background:rgba(202,163,102,.12);box-shadow:0 6px 16px rgba(202,163,102,.22);transform:translateY(-2px)}
 .bw-space-option:disabled{opacity:.5;cursor:not-allowed}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
+
+/* ===== Auth polish ===== */
+.login-screen{scrollbar-width:none;animation:auth-screen-in .35s ease both}
+.login-screen::-webkit-scrollbar{width:0;height:0}
+.login-box{overflow:hidden;animation:auth-box-in .5s cubic-bezier(.22,.61,.36,1) both}
+.login-form-panel{position:relative;overflow:hidden}
+.login-form-panel::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(202,163,102,.16),transparent);width:35%;transform:translateX(-180%);animation:auth-scan 9s ease-in-out infinite;opacity:.45}
+.role-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:7px}
+.role-card{min-height:56px;text-align:left;padding:9px 10px;background:#1d1d1b;color:#d9d2c7;border:1px solid #514b40;transition:border-color .2s ease,background .2s ease,transform .16s ease,box-shadow .2s ease}
+.role-card strong,.role-card small{display:block}.role-card strong{font-size:11px}.role-card small{margin-top:4px;color:#958d81;font-size:10px}.role-card:hover{border-color:#caa366;transform:translateY(-1px)}.role-card.is-selected{border-color:#caa366;background:rgba(202,163,102,.14);box-shadow:inset 3px 0 #caa366}.role-card.is-selected small{color:#d8b979}
+.visually-hidden-select{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
+.login-box input,.login-box select{transition:border-color .2s ease,box-shadow .2s ease,background .2s ease}.login-box input:hover{border-color:#827766}.login-box input:focus{background:#1d1d1b;box-shadow:0 0 0 4px rgba(202,163,102,.12)}
+.password-wrap{position:relative}.password-wrap input{padding-right:62px}.password-toggle{position:absolute;right:7px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:#caa366;font:10px var(--mono);text-transform:uppercase;letter-spacing:.08em;padding:8px 5px}.password-toggle:hover{color:#f0ce8c}
+.field-error{display:block;min-height:0;color:#e88b7e;font-size:11px;line-height:1.35;margin-top:5px}.field-error:not(:empty){min-height:15px;animation:error-shake .24s ease both}.login-box input.has-error{border-color:#c86b5d;box-shadow:0 0 0 3px rgba(200,107,93,.12)}
+.password-hint{display:block;color:#958d81;font-size:10px;margin-top:5px}.password-hint.is-valid{color:#8fc79b}
+.login-submit{display:flex;align-items:center;justify-content:center;gap:12px}.login-submit b{font-size:18px;font-weight:400;transition:transform .2s ease}.login-submit:hover b{transform:translateX(4px)}
+.demo-accounts{display:block}.demo-accounts summary{cursor:pointer;color:#caa366;font:11px var(--mono);text-transform:uppercase;letter-spacing:.08em;list-style:none}.demo-accounts summary::-webkit-details-marker{display:none}.demo-accounts summary::before{content:'+';display:inline-block;width:18px;font-size:15px}.demo-accounts[open] summary::before{content:'−'}.demo-copy{color:#958d81;font-size:11px;margin:10px 0 7px}
+.auth-form-title{font:25px Georgia,serif;color:#f5f1e8;margin:0 52px 6px}.auth-form-help{color:#aaa296;font-size:12px;line-height:1.5;margin:0 52px 6px}.register-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.register-grid>div{min-width:0}.register-full{grid-column:1/-1}
+@keyframes auth-screen-in{from{opacity:0}to{opacity:1}}@keyframes auth-box-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}@keyframes auth-scan{0%,25%{transform:translateX(-180%)}60%,100%{transform:translateX(420%)}}
+@media(max-width:650px){.role-cards{gap:6px}.role-card{min-height:52px}.auth-form-title,.auth-form-help{margin-left:22px;margin-right:22px}.register-grid{display:block}.register-grid>div{margin-bottom:0}.login-form-panel::after{display:none}}
+@media(prefers-reduced-motion:reduce){.login-screen,.login-box,.login-form-panel::after{animation:none!important}.role-card,.login-submit b{transition:none!important}}
