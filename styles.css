@@ -130,6 +130,6 @@ body:not(.authenticated)>.app{display:none}.landing-screen{min-height:100vh;back
 .mobile-nav{max-width:100vw;overflow:hidden}
 .mobile-nav button{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .mobile-nav button span{overflow:hidden;text-overflow:ellipsis}
-.panel table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
-.panel table td,.panel table th{white-space:nowrap}
+.tablewrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tablewrap table td,.tablewrap table th{white-space:nowrap}
 }
