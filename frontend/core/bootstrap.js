@@ -10,4 +10,5 @@
     var script=document.createElement('script');script.id='adminPowerToolsScript';script.src=jsSrc;document.head.appendChild(script);
   }
 })();
-load().catch(e=>toast('Database connection failed: '+e.message));
+// Public landing must not call protected API endpoints before authentication.
+if(sessionStorage.getItem('myfklab_token'))load().catch(()=>{});

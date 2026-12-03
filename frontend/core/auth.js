@@ -29,6 +29,7 @@ function applyRole(user){
  if($('landingScreen'))$('landingScreen').style.display='none';
  sessionStorage.setItem('myfklab_role',user.key);
  show('dashboard');
+ if(typeof load==='function')load().catch(()=>{});
 }
 function openLogin(){const landing=$('landingScreen'),login=$('loginScreen');if(landing)landing.style.display='none';if(login)login.style.display='grid';setTimeout(()=>$('loginUser')?.focus(),80)}
 function signOut(){currentUser=null;document.body.classList.remove('authenticated');sessionStorage.removeItem('myfklab_role');sessionStorage.removeItem('myfklab_token');if($('landingScreen'))$('landingScreen').style.display='grid';if($('loginScreen'))$('loginScreen').style.display='none'}
