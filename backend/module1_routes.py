@@ -25,10 +25,10 @@ def _safe_user(row):
 
 def _role(h):
     token=verify_token(bearer(h.headers))
-    return token.get('role') if token else (h.headers.get('X-Actor') or '').strip()
+    return token.get('role') if token else ''
 def _uid(h):
     token=verify_token(bearer(h.headers))
-    return str(token.get('uid')) if token else h.headers.get('X-User-ID')
+    return str(token.get('uid')) if token else ''
 
 
 def _require_staff(h, send):
@@ -55,7 +55,7 @@ def handle(h, method, path, c, deps):
         if not row: send(h,401,{'error':'Authenticated user required.'}); return True
         send(h,200,_safe_user(row)); return True
     if method == 'PATCH' and path == '/api/module1/profile':
-        uid=h.headers.get('X-User-ID'); b=json_body(h)
+        uid=actor_uid(h); b=json_body(h)
         if not uid or not c.execute('SELECT id FROM users WHERE id=?',(uid,)).fetchone(): send(h,401,{'error':'Authenticated user required.'}); return True
         fields=('phone_number','academic_program','study_level','emergency_contact_name','emergency_contact_phone','profile_image'); vals=[b.get(x,'') for x in fields]
         c.execute('UPDATE users SET phone_number=?,academic_program=?,study_level=?,emergency_contact_name=?,emergency_contact_phone=?,profile_image=?,updated_at=CURRENT_TIMESTAMP WHERE id=?',(*vals,uid)); c.commit(); send(h,200,{'ok':True}); return True
@@ -78,7 +78,7 @@ def handle(h, method, path, c, deps):
         reviewer=c.execute("SELECT id FROM users WHERE role=? AND account_status='Approved' ORDER BY id LIMIT 1",(_role(h),)).fetchone()
         c.execute("UPDATE users SET account_status=?,verified_by=?,verified_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=?",(status,reviewer['id'] if reviewer else None,uid)); audit(c,h,'Update user verification','User',uid,status); c.commit(); send(h,200,{'ok':True,'status':status}); return True
     if method == 'GET' and path == '/api/module1/verifications':
-        uid=h.headers.get('X-User-ID')
+        uid=actor_uid(h)
         if _role(h) not in STAFF and not uid: send(h,401,{'error':'Authenticated user required.'}); return True
         query="SELECT v.*,u.full_name,u.email FROM borrowing_verifications v JOIN users u ON u.id=v.user_id"
         args=()

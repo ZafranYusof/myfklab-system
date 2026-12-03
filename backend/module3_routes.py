@@ -3,9 +3,9 @@ from backend.auth import bearer, verify_token
 from backend.module4_routes import restricted
 
 def actor_role(h):
-    token=verify_token(bearer(h.headers)); return token.get('role') if token else (h.headers.get('X-Actor') or '')
+    token=verify_token(bearer(h.headers)); return token.get('role') if token else ''
 def actor_uid(h):
-    token=verify_token(bearer(h.headers)); return str(token.get('uid')) if token else h.headers.get('X-User-ID')
+    token=verify_token(bearer(h.headers)); return str(token.get('uid')) if token else ''
 def realtime_broadcast(c, kind, entity_id):
     """Typed realtime broadcast hook; server.py wires the real broadcasters (safe no-op until then)."""
     pass

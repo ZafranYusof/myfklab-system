@@ -191,7 +191,7 @@ def refresh_overdue(c):
     c.execute("UPDATE borrowing_requests SET status='Overdue' WHERE status='Borrowed' AND expected_return < date('now')")
 
 def audit(c, h, action, entity_type, entity_ref='', details=''):
-    actor=h.headers.get('X-Actor','System') or 'System'
+    actor=getattr(h,'_auth_role','System') or 'System'
     c.execute('INSERT INTO audit_logs(actor,action,entity_type,entity_ref,details) VALUES (?,?,?,?,?)',(actor,action,entity_type,str(entity_ref),details))
     broadcast_ws({'type':'audit','actor':actor,'action':action,'entity_type':entity_type,'entity_ref':str(entity_ref),'details':details})
 
@@ -265,11 +265,13 @@ def websocket_loop(conn):
 
 
 def api(h, method, path):
-    if method in ('POST','PATCH','DELETE') and path not in ('/api/auth/login','/api/auth/register'):
+    if path not in ('/api/auth/login','/api/auth/register'):
         token=verify_token(bearer(h.headers))
         if not token:
             send(h,401,{'error':'Valid login token required.'}); return
         h._auth_token=token
+        h._auth_user_id=str(token.get('uid'))
+        h._auth_role=str(token.get('role') or '')
     # Keep frontend endpoint names stable while DB names match report.
     path = path.replace('/api/venues', '/api/lab_venues').replace('/api/spaces', '/api/lab_spaces').replace('/api/reservations', '/api/slot_bookings').replace('/api/borrowings', '/api/borrowing_requests')
     for alias, target in {**MODULE2_ALIASES, **MODULE3_ALIASES}.items():

@@ -4,7 +4,7 @@ from datetime import date, timedelta
 from backend.auth import bearer, verify_token
 STAFF=('Lab Administrator','Lab Technical Staff')
 def role(h):
-    token=verify_token(bearer(h.headers)); return token.get('role') if token else (h.headers.get('X-Actor') or '').strip()
+    token=verify_token(bearer(h.headers)); return token.get('role') if token else ''
 def refresh_restriction(c,user_id):
     points=c.execute("SELECT COALESCE(SUM(points_assigned),0) FROM penalties WHERE user_id=? AND penalty_status NOT IN ('Cancelled','Resolved')",(user_id,)).fetchone()[0]
     now=date.today()
@@ -24,7 +24,8 @@ def restricted(c,user_id,kind):
     if r['study_restriction']: return True
     return bool(r[f'{kind}_block_until'] and r[f'{kind}_block_until'] >= date.today().isoformat())
 
-def role(h): return (h.headers.get('X-Actor') or '').strip()
+def role(h):
+    token=verify_token(bearer(h.headers)); return token.get('role') if token else ''
 def staff(h,send):
     if role(h) not in STAFF: send(h,403,{'error':'Only laboratory staff can manage penalties.'}); return False
     return True
@@ -72,7 +73,7 @@ def handle(h,method,path,c,deps):
         actor_user=c.execute('SELECT id FROM users WHERE role=? AND account_status=? ORDER BY id LIMIT 1',(role(h),'Approved')).fetchone(); resolver=actor_user['id'] if actor_user else b.get('resolved_by')
         c.execute("UPDATE penalties SET penalty_status=?,resolved_by=CASE WHEN ? IN ('Resolved','Cancelled') THEN ? ELSE resolved_by END,resolved_at=CASE WHEN ? IN ('Resolved','Cancelled') THEN CURRENT_TIMESTAMP ELSE resolved_at END WHERE id=?",(status,status,resolver,status,pid)); refresh_restriction(c,row['user_id']); audit(c,h,'Update penalty','Penalty',pid,status); c.commit(); send(h,200,{'ok':True,'status':status}); return True
     if method=='GET' and path=='/api/module4/restrictions':
-        uid=h.headers.get('X-User-ID')
+        uid=actor_uid(h)
         if role(h) not in STAFF and not uid: send(h,401,{'error':'Authenticated user required.'}); return True
         where=''; args=()
         if role(h) not in STAFF: where=' WHERE u.id=?'; args=(uid,)
