@@ -25,6 +25,13 @@ def db():
 def init_db():
     c = db()
     c.executescript('''
+    CREATE TABLE IF NOT EXISTS notifications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL,
+      type TEXT NOT NULL DEFAULT 'system', title TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '',
+      target_view TEXT NOT NULL DEFAULT 'dashboard', entity_ref TEXT DEFAULT '',
+      is_read INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
     CREATE TABLE IF NOT EXISTS lab_venues (
       id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE,
       type TEXT NOT NULL, location TEXT NOT NULL, capacity INTEGER NOT NULL CHECK(capacity > 0),
@@ -112,6 +119,12 @@ def init_db():
       FOREIGN KEY(resolved_by) REFERENCES users(id), FOREIGN KEY(issued_by) REFERENCES users(id)
     );
     ''')
+    notification_columns={row[1] for row in c.execute('PRAGMA table_info(notifications)').fetchall()}
+    if 'is_read' not in notification_columns: c.execute('ALTER TABLE notifications ADD COLUMN is_read INTEGER NOT NULL DEFAULT 0')
+    if 'target_view' not in notification_columns: c.execute("ALTER TABLE notifications ADD COLUMN target_view TEXT NOT NULL DEFAULT 'dashboard'")
+    if 'entity_ref' not in notification_columns: c.execute("ALTER TABLE notifications ADD COLUMN entity_ref TEXT DEFAULT ''")
+    if 'read_at' in notification_columns: c.execute('UPDATE notifications SET is_read=CASE WHEN read_at IS NULL THEN 0 ELSE 1 END')
+    c.execute('CREATE INDEX IF NOT EXISTS idx_notifications_user_read ON notifications(user_id,is_read,created_at)')
     # Add ERD fields to existing equipment without deleting current catalogue data.
     equipment_columns = {row[1] for row in c.execute('PRAGMA table_info(equipment)').fetchall()}
     for column, definition in {
@@ -306,6 +319,16 @@ def api(h, method, path):
     try:
         refresh_overdue(c)
         route_deps=(json_body, send, one, get_or_create_student, audit)
+        if method=='GET' and path=='/api/notifications':
+            limit=min(int(parse_qs(parsed.query).get('limit',['30'])[0] or 30),100)
+            rows=[dict(x) for x in c.execute('SELECT * FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT ?', (int(h._auth_user_id),limit)).fetchall()]
+            send(h,200,rows); return
+        if method=='PATCH' and path.startswith('/api/notifications/'):
+            nid=int(path.rsplit('/',1)[-1]); c.execute('UPDATE notifications SET is_read=1 WHERE id=? AND user_id=?',(nid,int(h._auth_user_id))); c.commit(); send(h,200,{'ok':True}); return
+        if method=='POST' and path=='/api/notifications/read-all':
+            c.execute('UPDATE notifications SET is_read=1 WHERE user_id=?',(int(h._auth_user_id),)); c.commit(); send(h,200,{'ok':True}); return
+        if method=='GET' and path=='/api/health':
+            send(h,200,{'status':'ok','integrity_check':c.execute('PRAGMA integrity_check').fetchone()[0]}); return
         if handle_module1(h, method, path + query_string, c, route_deps): return
         if handle_module2(h, method, path + query_string, c, route_deps): return
         if handle_module3(h, method, path + query_string, c, route_deps): return
