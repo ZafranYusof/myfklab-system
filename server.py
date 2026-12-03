@@ -150,6 +150,27 @@ def init_db():
     booking_columns = {row[1] for row in c.execute('PRAGMA table_info(slot_bookings)').fetchall()}
     if 'student_id' not in booking_columns:
         c.execute('ALTER TABLE slot_bookings ADD COLUMN student_id INTEGER')
+    # Additive Module 2 calendar migration; preserve existing booking rows.
+    booking_columns = {row[1] for row in c.execute('PRAGMA table_info(slot_bookings)').fetchall()}
+    for column, definition in {
+        'recurrence_group_id': 'TEXT',
+        'recurrence_index': 'INTEGER',
+        'recurrence_rule': "TEXT NOT NULL DEFAULT 'none'",
+        'recurrence_end_date': 'TEXT'
+    }.items():
+        if column not in booking_columns:
+            c.execute(f'ALTER TABLE slot_bookings ADD COLUMN {column} {definition}')
+    c.execute('''CREATE TABLE IF NOT EXISTS maintenance_blackouts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, space_id INTEGER, venue_id INTEGER,
+      start_date TEXT NOT NULL, end_date TEXT NOT NULL, start_time TEXT, end_time TEXT,
+      reason TEXT NOT NULL DEFAULT 'Maintenance', created_by INTEGER,
+      active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY(space_id) REFERENCES lab_spaces(id), FOREIGN KEY(venue_id) REFERENCES lab_venues(id),
+      FOREIGN KEY(created_by) REFERENCES users(id)
+    )''')
+    c.execute('CREATE INDEX IF NOT EXISTS idx_slot_bookings_calendar ON slot_bookings(space_id,booking_date,start_time,end_time)')
+    c.execute('CREATE INDEX IF NOT EXISTS idx_maintenance_blackouts_dates ON maintenance_blackouts(start_date,end_date,active)')
+    c.execute("UPDATE slot_bookings SET recurrence_rule='none' WHERE recurrence_rule IS NULL OR recurrence_rule=''")
     if c.execute('SELECT COUNT(*) FROM lab_venues').fetchone()[0] == 0:
         cur=c.execute("INSERT INTO lab_venues(name,type,location,capacity) VALUES (?,?,?,?)", ('Computer Laboratory 1','Computer Lab','Block A · Level 2',30))
         v1=cur.lastrowid
@@ -265,6 +286,9 @@ def websocket_loop(conn):
 
 
 def api(h, method, path):
+    parsed = urlparse(path)
+    path = parsed.path
+    query_string = ('?' + parsed.query) if parsed.query else ''
     if path not in ('/api/auth/login','/api/auth/register'):
         token=verify_token(bearer(h.headers))
         if not token:
@@ -282,10 +306,10 @@ def api(h, method, path):
     try:
         refresh_overdue(c)
         route_deps=(json_body, send, one, get_or_create_student, audit)
-        if handle_module1(h, method, path, c, route_deps): return
-        if handle_module2(h, method, path, c, route_deps): return
-        if handle_module3(h, method, path, c, route_deps): return
-        if handle_module4(h, method, path, c, route_deps): return
+        if handle_module1(h, method, path + query_string, c, route_deps): return
+        if handle_module2(h, method, path + query_string, c, route_deps): return
+        if handle_module3(h, method, path + query_string, c, route_deps): return
+        if handle_module4(h, method, path + query_string, c, route_deps): return
         if method=='GET' and path=='/api/summary':
             send(h,200,{'venues':c.execute("SELECT COUNT(*) FROM lab_venues WHERE status='Available'").fetchone()[0],'spaces':c.execute("SELECT COUNT(*) FROM lab_spaces WHERE status='Available'").fetchone()[0],'reservations':c.execute("SELECT COUNT(*) FROM slot_bookings WHERE status='Confirmed'").fetchone()[0],'borrowings':c.execute("SELECT COUNT(*) FROM borrowing_requests WHERE status='Borrowed'").fetchone()[0]}); return
         if method=='GET' and path=='/api/lab_venues':
@@ -381,7 +405,7 @@ class Handler(SimpleHTTPRequestHandler):
             with WS_LOCK: WS_CLIENTS.add(self.connection)
             self.connection.sendall(ws_frame({'type':'connected','clients':len(WS_CLIENTS)}))
             threading.Thread(target=websocket_loop,args=(self.connection,),daemon=True).start(); return
-        if path.startswith('/api/'): api(self,'GET',path)
+        if path.startswith('/api/'): api(self,'GET',self.path)
         else: super().do_GET()
     def do_POST(self): api(self,'POST',urlparse(self.path).path) if self.path.startswith('/api/') else send(self,404,{'error':'Not found'})
     def do_PATCH(self): api(self,'PATCH',urlparse(self.path).path) if self.path.startswith('/api/') else send(self,404,{'error':'Not found'})

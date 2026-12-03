@@ -16,7 +16,9 @@ const bookingWizard = {
   built: false, open: false, step: 1,
   venues: [], spaces: [], bookings: [],
   venueId: null, spaceId: null, date: null, slot: null,
-  slotDataConfirmed: false, submitting: false
+  slotDataConfirmed: false, availabilitySource: 'reservations',
+  availabilitySlots: [], availabilityBlackouts: [], availabilityConflicts: [],
+  recurrence: 'none', recurrenceEndDate: '', submitting: false
 };
 
 function bookingWizardToday() {
@@ -62,9 +64,11 @@ function initBookingWizard() {
     '<div class="bw-step-panel" data-bw-panel="2" hidden>' +
     '<h4 class="bw-panel-title" id="bwPanel2Title" tabindex="-1">Pick a date and a two-hour slot</h4>' +
     '<div class="field"><label for="bwDate">Date</label><input id="bwDate" type="date"></div>' +
+    '<div class="field"><label for="bwRecurrence">Repeat reservation</label><select id="bwRecurrence"><option value="none">None</option><option value="daily">Daily</option><option value="weekly">Weekly</option></select></div>' +
+    '<div class="field" id="bwRecurrenceEndWrap" hidden><label for="bwRecurrenceEnd">Repeat until</label><input id="bwRecurrenceEnd" type="date"><div class="bw-field-note">End date is inclusive.</div></div>' +
     '<div class="field"><label id="bwSlotLabel">Time slot (two-hour blocks)</label>' +
     '<div class="bw-slot-grid" id="bwSlotGrid" role="radiogroup" aria-labelledby="bwSlotLabel" aria-live="polite"></div>' +
-    '<div class="bw-field-note" id="bwSlotNote"></div></div>' +
+    '<div class="bw-field-note" id="bwSlotNote"></div><div class="bw-availability-notice" id="bwAvailabilityNotice" aria-live="polite"></div></div>' +
     '<p class="bw-error" id="bwError2" role="alert"></p></div>' +
     '<div class="bw-step-panel" data-bw-panel="3" hidden>' +
     '<h4 class="bw-panel-title" id="bwPanel3Title" tabindex="-1">Purpose and confirmation</h4>' +
@@ -82,6 +86,8 @@ function initBookingWizard() {
   $('bwClose').addEventListener('click', closeBookingWizard);
   $('bwVenue').addEventListener('change', onWizardVenueChange);
   $('bwDate').addEventListener('change', onWizardDateChange);
+  $('bwRecurrence').addEventListener('change', onWizardRecurrenceChange);
+  $('bwRecurrenceEnd').addEventListener('change', onWizardRecurrenceEndChange);
   $('bwNext').addEventListener('click', nextWizardStep);
   $('bwBack').addEventListener('click', previousWizardStep);
   $('bookingWizardForm').addEventListener('submit', function (event) {
@@ -144,12 +150,21 @@ async function openBookingWizard(preselectSpaceId) {
   bookingWizard.venueId = null;
   bookingWizard.spaceId = null;
   bookingWizard.slot = null;
+  bookingWizard.recurrence = 'none';
+  bookingWizard.recurrenceEndDate = '';
+  bookingWizard.availabilitySlots = [];
+  bookingWizard.availabilityBlackouts = [];
+  bookingWizard.availabilityConflicts = [];
   bookingWizard.submitting = false;
   const today = bookingWizardToday();
   bookingWizard.date = today;
   const dateField = $('bwDate');
   dateField.min = today;
   dateField.value = today;
+  $('bwRecurrence').value = 'none';
+  $('bwRecurrenceEnd').value = '';
+  $('bwRecurrenceEnd').min = today;
+  updateWizardRecurrenceControls();
   const requester = (typeof currentUser !== 'undefined' && currentUser && (currentUser.full_name || '').trim()) ||
     ($('reqName') && $('reqName').value.trim()) || '';
   $('bwRequester').value = requester;
@@ -298,6 +313,41 @@ function onWizardDateChange() {
   refreshWizardSlotAvailability();
 }
 
+function updateWizardRecurrenceControls() {
+  const recurrence = $('bwRecurrence');
+  const end = $('bwRecurrenceEnd');
+  const wrap = $('bwRecurrenceEndWrap');
+  const repeated = recurrence && recurrence.value !== 'none';
+  if (wrap) wrap.hidden = !repeated;
+  if (end) end.required = Boolean(repeated);
+}
+
+function onWizardRecurrenceChange() {
+  bookingWizard.recurrence = $('bwRecurrence').value || 'none';
+  if (bookingWizard.recurrence === 'none') bookingWizard.recurrenceEndDate = '';
+  updateWizardRecurrenceControls();
+  renderWizardSummary();
+}
+
+function onWizardRecurrenceEndChange() {
+  bookingWizard.recurrenceEndDate = $('bwRecurrenceEnd').value || '';
+  renderWizardSummary();
+}
+
+function wizardRecurrenceDates() {
+  const dates = [];
+  const start = new Date(String(bookingWizard.date) + 'T00:00:00');
+  const end = bookingWizard.recurrence === 'none' ? start : new Date(String(bookingWizard.recurrenceEndDate) + 'T00:00:00');
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) return dates;
+  const cursor = new Date(start);
+  while (cursor <= end && dates.length < 370) {
+    dates.push(cursor.toISOString().slice(0, 10));
+    cursor.setDate(cursor.getDate() + (bookingWizard.recurrence === 'weekly' ? 7 : 1));
+  }
+  return dates;
+}
+
+
 function wizardSlotTaken(slot) {
   const active = bookingWizard.bookings.filter(function (booking) {
     return Number(booking.space_id) === Number(bookingWizard.spaceId) &&
@@ -309,6 +359,76 @@ function wizardSlotTaken(slot) {
     const endsAfterStart = bookingWizardMinutes(booking.end_time) > bookingWizardMinutes(slot[0]);
     return startsBeforeEnd && endsAfterStart;
   });
+}
+
+function wizardAvailabilitySlot(slot) {
+  return bookingWizard.availabilitySlots.find(function (item) {
+    return bookingWizardMinutes(item.start_time || item.start || item.from) === bookingWizardMinutes(slot[0]) &&
+      bookingWizardMinutes(item.end_time || item.end || item.to) === bookingWizardMinutes(slot[1]);
+  });
+}
+
+function wizardAvailabilityReason(item) {
+  if (!item) return '';
+  return String(item.reason || item.message || item.conflict_reason || item.blackout_reason ||
+    (item.maintenance ? 'Maintenance blackout' : item.available === false ? 'Unavailable' : '')).trim();
+}
+
+function wizardAvailabilityBlocksSlot(slot) {
+  const item = wizardAvailabilitySlot(slot);
+  if (item && (item.available === false || item.unavailable === true || item.blocked === true || item.conflict === true)) return true;
+  return bookingWizard.availabilityBlackouts.some(function (blackout) {
+    const startsBeforeEnd = bookingWizardMinutes(blackout.start_time || blackout.start || blackout.from) < bookingWizardMinutes(slot[1]);
+    const endsAfterStart = bookingWizardMinutes(blackout.end_time || blackout.end || blackout.to) > bookingWizardMinutes(slot[0]);
+    return startsBeforeEnd && endsAfterStart;
+  });
+}
+
+function wizardAvailabilityLabel(slot) {
+  const item = wizardAvailabilitySlot(slot);
+  if (item) return wizardAvailabilityReason(item);
+  const blackout = bookingWizard.availabilityBlackouts.find(function (entry) {
+    const startsBeforeEnd = bookingWizardMinutes(entry.start_time || entry.start || entry.from) < bookingWizardMinutes(slot[1]);
+    const endsAfterStart = bookingWizardMinutes(entry.end_time || entry.end || entry.to) > bookingWizardMinutes(slot[0]);
+    return startsBeforeEnd && endsAfterStart;
+  });
+  return blackout ? wizardAvailabilityReason(blackout) || 'Maintenance blackout' : '';
+}
+
+function wizardAvailabilityItems(value, keys) {
+  if (Array.isArray(value)) return value;
+  for (let i = 0; i < keys.length; i++) if (Array.isArray(value && value[keys[i]])) return value[keys[i]];
+  return [];
+}
+
+function applyWizardAvailability(payload) {
+  const response = payload && payload.data ? payload.data : (payload || {});
+  const slots = wizardAvailabilityItems(response, ['slots', 'availability', 'time_slots']);
+  const unavailable = wizardAvailabilityItems(response, ['unavailable_slots', 'unavailable', 'blocked_slots']);
+  bookingWizard.availabilitySlots = slots.concat(unavailable).filter(function (item) {
+    return item && (item.start_time || item.start || item.from);
+  });
+  bookingWizard.availabilityBlackouts = wizardAvailabilityItems(response, ['blackouts', 'maintenance', 'maintenance_blackouts', 'blackout_periods']);
+  bookingWizard.availabilityConflicts = wizardAvailabilityItems(response, ['conflicts', 'overlaps']);
+  bookingWizard.availabilitySlots = bookingWizard.availabilitySlots.concat(bookingWizard.availabilityConflicts);
+}
+
+async function loadWizardAvailability() {
+  const query = '?space_id=' + encodeURIComponent(bookingWizard.spaceId) + '&booking_date=' + encodeURIComponent(bookingWizard.date);
+  const endpoints = ['/api/module2/availability' + query, '/api/availability' + query];
+  for (let i = 0; i < endpoints.length; i++) {
+    try {
+      const payload = await request(endpoints[i]);
+      applyWizardAvailability(payload);
+      bookingWizard.availabilitySource = 'availability';
+      return true;
+    } catch (error) { /* optional endpoint; legacy reservations remain fallback */ }
+  }
+  bookingWizard.availabilitySource = 'reservations';
+  bookingWizard.availabilitySlots = [];
+  bookingWizard.availabilityBlackouts = [];
+  bookingWizard.availabilityConflicts = [];
+  return false;
 }
 
 function wizardSlotPast(slot) {
@@ -323,12 +443,13 @@ async function refreshWizardSlotAvailability() {
   if (!grid || !bookingWizard.spaceId) return;
   bookingWizard.bookings = [];
   bookingWizard.slotDataConfirmed = false;
+  const availabilityLoaded = await loadWizardAvailability();
   try {
     const bookings = await request('/api/reservations');
     bookingWizard.bookings = Array.isArray(bookings) ? bookings : [];
     bookingWizard.slotDataConfirmed = true;
   } catch (error) {
-    bookingWizard.slotDataConfirmed = false;
+    bookingWizard.slotDataConfirmed = availabilityLoaded;
   }
   renderWizardSlots();
 }
@@ -341,21 +462,24 @@ function renderWizardSlots() {
   let takenCount = 0;
   BOOKING_SLOTS.forEach(function (slot) {
     const taken = bookingWizard.slotDataConfirmed && wizardSlotTaken(slot);
+    const unavailable = bookingWizard.availabilitySource === 'availability' && wizardAvailabilityBlocksSlot(slot);
     const past = wizardSlotPast(slot);
-    if (taken) takenCount++;
+    const blockedReason = wizardAvailabilityLabel(slot);
+    if (taken || unavailable) takenCount++;
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'bw-slot' + (taken ? ' is-taken' : '') + (past ? ' is-past' : '');
+    button.className = 'bw-slot' + (taken ? ' is-taken' : '') + (unavailable ? ' is-unavailable' : '') + (past ? ' is-past' : '');
     button.setAttribute('role', 'radio');
     const time = document.createElement('b');
     time.textContent = slot[2];
     button.appendChild(time);
     const state = document.createElement('small');
     if (taken) state.textContent = 'Already taken';
+    else if (unavailable) state.textContent = blockedReason || 'Unavailable';
     else if (past) state.textContent = 'Already passed';
     else state.textContent = 'Available';
     button.appendChild(state);
-    button.disabled = taken || past;
+    button.disabled = taken || unavailable || past;
     const selected = bookingWizard.slot && bookingWizard.slot[0] === slot[0] && bookingWizard.slot[1] === slot[1];
     button.setAttribute('aria-checked', String(selected));
     if (selected) button.classList.add('is-selected');
@@ -365,10 +489,19 @@ function renderWizardSlots() {
   if (note) {
     if (!bookingWizard.slotDataConfirmed) {
       note.textContent = 'Slot availability could not be confirmed right now. Overlapping requests are still rejected when the reservation is submitted.';
+    } else if (bookingWizard.availabilitySource === 'availability' && bookingWizard.availabilityBlackouts.length) {
+      note.textContent = takenCount + ' blocked slot(s) shown. Maintenance blackout or conflict details appear on each unavailable slot.';
     } else if (String(bookingWizard.date) === bookingWizardToday()) {
-      note.textContent = takenCount + ' of 6 slots already taken on this date. Slots that already passed today are disabled.';
+      note.textContent = takenCount + ' of 6 slots unavailable on this date. Slots that already passed today are disabled.';
     } else {
-      note.textContent = takenCount + ' of 6 slots already taken on this date for the selected lab space.';
+      note.textContent = takenCount + ' of 6 slots unavailable on this date for selected lab space.';
+    }
+    const notice = $('bwAvailabilityNotice');
+    if (notice) {
+      notice.textContent = bookingWizard.availabilitySource === 'availability' && bookingWizard.availabilityConflicts.length
+        ? bookingWizard.availabilityConflicts.length + ' availability conflict(s) returned by schedule service.'
+        : bookingWizard.availabilitySource === 'availability' && bookingWizard.availabilityBlackouts.length
+          ? 'Maintenance blackout information loaded for selected date.' : '';
     }
   }
 }
@@ -391,6 +524,7 @@ function renderWizardSummary() {
     ['Lab space', space ? (space.venue_name ? space.venue_name + ' - ' : '') + (space.space_number || '') : 'Not selected'],
     ['Date', bookingWizard.date || 'Not selected'],
     ['Time slot', slotLabel],
+    ['Repeat', bookingWizard.recurrence === 'none' ? 'None' : bookingWizard.recurrence + ' until ' + (bookingWizard.recurrenceEndDate || 'not set')],
     ['Requester', $('bwRequester') ? $('bwRequester').value.trim() || 'Not set' : 'Not set'],
     ['Purpose', $('bwPurpose') ? $('bwPurpose').value.trim() || 'Not set' : 'Not set']
   ];
@@ -421,6 +555,11 @@ function nextWizardStep() {
     if (date < bookingWizardToday()) { setWizardStepError(2, 'Booking date cannot be in the past.'); return; }
     if (!bookingWizard.slot) { setWizardStepError(2, 'Choose one of the six two-hour slots.'); return; }
     bookingWizard.date = date;
+    bookingWizard.recurrence = $('bwRecurrence').value || 'none';
+    bookingWizard.recurrenceEndDate = $('bwRecurrenceEnd').value || '';
+    if (bookingWizard.recurrence !== 'none' && (!bookingWizard.recurrenceEndDate || bookingWizard.recurrenceEndDate < date)) {
+      setWizardStepError(2, 'Choose repeat-until date on or after reservation date.'); return;
+    }
     setWizardStep(3);
     return;
   }
@@ -442,19 +581,21 @@ async function submitWizardBooking() {
   const submit = $('bwSubmit');
   if (submit) { submit.disabled = true; submit.classList.add('is-loading'); submit.textContent = 'Submitting...'; }
   try {
-    const result = await request('/api/reservations', {
-      method: 'POST',
-      body: JSON.stringify({
-        requester: requester,
-        space_id: Number(bookingWizard.spaceId),
-        booking_date: bookingWizard.date,
-        start_time: bookingWizard.slot[0],
-        end_time: bookingWizard.slot[1],
-        purpose: purpose
-      })
-    });
+    const dates = wizardRecurrenceDates();
+    if (!dates.length) throw Error('Choose a valid recurrence end date.');
+    const payload = {
+      requester: requester,
+      space_id: Number(bookingWizard.spaceId),
+      booking_date: bookingWizard.date,
+      start_time: bookingWizard.slot[0],
+      end_time: bookingWizard.slot[1],
+      purpose: purpose,
+      recurrence_rule: bookingWizard.recurrence,
+      recurrence_end_date: bookingWizard.recurrence === 'none' ? null : bookingWizard.recurrenceEndDate
+    };
+    const result = await request('/api/reservations', { method: 'POST', body: JSON.stringify(payload) });
     closeBookingWizard();
-    toast('Reservation created. Reference: ' + (result && result.reference ? result.reference : 'saved'), 'success');
+    toast((dates.length > 1 ? dates.length + ' reservations' : 'Reservation') + ' created. Reference: ' + (result && result.reference ? result.reference : 'saved'), 'success');
     await load();
   } catch (error) {
     const message = error && error.message ? error.message : 'Reservation could not be created.';

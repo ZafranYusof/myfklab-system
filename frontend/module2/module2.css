@@ -1,1 +1,6 @@
 /* Module 2: venue, spaces, slot reservations and booking analytics. */
+/* Reservation calendar availability states. */
+.bw-slot.is-unavailable { border-color: #b56b5d; background: #f7e8e3; color: #7d2e24; }
+.bw-slot.is-unavailable small { color: #8f493e; }
+.bw-availability-notice { margin-top: 8px; color: #8f493e; font-size: 11px; line-height: 1.4; }
+#bwRecurrenceEndWrap[hidden] { display: none; }
