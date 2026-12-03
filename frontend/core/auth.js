@@ -62,3 +62,17 @@ startLandingWalkthrough();
  const originalRegister=$('registerForm');originalRegister?.addEventListener('submit',e=>{syncPassword();const name=$('registerName')?.value.trim(),email=$('registerEmail');if(!name||!email?.validity.valid||$('registerPassword').value.length<8||$('registerPassword').value!==$('registerConfirm').value)e.preventDefault()},true);
  window.authPolishReady=true;
 })();
+
+/* Landing scroll motion: reveal sections once and focus interactive model. */
+(function initLandingScrollMotion(){
+ const landing=document.getElementById('landingScreen'); if(!landing)return;
+ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const targets=[document.querySelector('.landing-asset-panel'),document.querySelector('.landing-walkthrough'),document.querySelector('.landing-features'),...document.querySelectorAll('.feature-grid article')].filter(Boolean);
+ targets.forEach(x=>x.classList.add('scroll-reveal'));
+ const progress=document.createElement('div');progress.className='landing-scroll-progress';landing.appendChild(progress);
+ const update=()=>{const max=document.documentElement.scrollHeight-innerHeight;progress.style.height=(max>0?Math.min(100,scrollY/max*100):0)+'%'};
+ window.addEventListener('scroll',update,{passive:true});update();
+ if(reduced){targets.forEach(x=>x.classList.add('is-visible'));return}
+ const io=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('is-visible');if(entry.target.classList.contains('landing-asset-panel'))document.querySelector('.landing-model-view')?.classList.add('model-active')}}),{threshold:.16,rootMargin:'0px 0px -8% 0px'});
+ targets.forEach(x=>io.observe(x));
+})();
