@@ -361,6 +361,7 @@
       list.appendChild(row);
     });
     body.appendChild(list);
+    applyStagger(list);
     if (!canReviewBookings() && items.some(function (it) { return it.kind === 'booking'; })) {
       body.appendChild(el('p', 'apt-note', 'Slot bookings can only be approved or rejected by the Lab Administrator; borrowing requests may be reviewed by technical staff.'));
     }

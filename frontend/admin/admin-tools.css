@@ -54,3 +54,13 @@
   .apt-row{grid-template-columns:auto 1fr}
   .apt-row-actions{grid-column:2;justify-content:flex-start}
 }
+
+/* Mobile containment for admin power tools */
+@media(max-width:850px){
+.admin-power-tools,.admin-power-tools .panel,.apt-panel-head,.apt-queue-body,.apt-bulkbar,.apt-list,.apt-row,.apt-row-main,.apt-row-actions,.apt-conflicts,.apt-conflict-list,.apt-heatmap,.apt-heat-scroll{max-width:100%;min-width:0}
+.admin-power-tools .panel{padding:14px}
+.apt-conflicts,.apt-heat-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.apt-row{flex-wrap:wrap;row-gap:8px}
+.apt-row-actions{width:100%;justify-content:flex-start}
+.apt-queue-body{padding:10px}
+}
