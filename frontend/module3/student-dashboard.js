@@ -59,3 +59,7 @@ function openLabMode(){const o=$('labModeOverlay');if(!o)return;const spaces=(ty
 function closeLabMode(){const o=$('labModeOverlay');if(o)o.hidden=true;document.body.style.overflow=''}
 
 window.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('labModeOverlay')?.hidden)closeLabMode()});
+
+function toggleAccessibilityTools(){const l=$('accessibilityLauncher');if(!l)return;const open=l.classList.toggle('open');const b=l.querySelector('.accessibility-trigger');if(b)b.setAttribute('aria-expanded',String(open))}
+function closeAccessibilityTools(){const l=$('accessibilityLauncher');if(!l)return;l.classList.remove('open');l.querySelector('.accessibility-trigger')?.setAttribute('aria-expanded','false')}
+document.addEventListener('click',function(e){const l=$('accessibilityLauncher');if(l&&l.classList.contains('open')&&!l.contains(e.target))closeAccessibilityTools()});
