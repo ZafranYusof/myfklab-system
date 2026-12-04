@@ -26,7 +26,6 @@ function renderStudentDashboard(){
  const spaces=data.spaces||[],reservations=data.reservations||[],borrowings=data.borrowings||[],venues=data.venues||[];
  const ownBookings=reservations.filter(x=>x.requester==='Student');
  renderStudentFloorplan(venues,spaces,reservations);
- renderStudentTools(venues,spaces,reservations,borrowings);
  renderStudentConflictVisualizer(reservations);
  const ownBorrowings=borrowings.filter(x=>x.student==='Student');
  const orderedBookings=sortByRoleUrgency(ownBookings,'student');
@@ -49,11 +48,6 @@ function renderStudentDashboard(){
 }
 
 function renderStudentConflictVisualizer(reservations){const el=$('studentConflictVisualizer');if(!el)return;const rows=(reservations||[]).filter(function(x){return x.status==='Pending'||x.status==='Confirmed'}).slice(0,4);el.innerHTML=rows.length?rows.map(function(x,i){return '<div class="conflict-line"><strong>'+esc(x.venue_name||'Lab request')+'</strong><div class="conflict-track"><i style="width:'+(38+i*13)+'%"></i></div><small>'+esc(x.booking_date||'DATE PENDING')+'</small></div>';}).join(''):'<div class="conflict-empty">No overlapping reservations detected. New requests will be checked against existing bookings.</div>';}
-function renderStudentTools(venues, spaces, reservations, borrowings) {
- const tl = $('studentReservationTimeline'); const passport = $('studentPassport');
- if (tl) { const latest = (reservations || []).slice(0, 4); tl.innerHTML = latest.length ? latest.map(function(x) { return '<div class="timeline-step"><strong>' + esc(x.reference || 'Reservation request') + '</strong><small>' + esc(x.status || 'Pending') + ' · ' + esc(x.booking_date || 'Date pending') + '</small></div>'; }).join('') : '<div class="empty">No reservation history yet.</div>'; }
- if (passport) { const active = (borrowings || []).filter(function(x) { return ['Borrowed', 'Overdue'].includes(x.status); }).length; passport.innerHTML = '<div class="passport-cell"><strong>' + esc((reservations || []).length) + '</strong><span>Reservations</span></div><div class="passport-cell"><strong>' + esc((borrowings || []).length) + '</strong><span>Equipment records</span></div><div class="passport-cell"><strong>' + esc(active) + '</strong><span>Active items</span></div><div class="passport-cell"><strong>0</strong><span>Overdue returns</span></div>'; }
-}
 function toggleFocusMode(){document.body.classList.toggle('focus-mode');const b=document.querySelector('.focus-panel .btn');if(b)b.textContent=document.body.classList.contains('focus-mode')?'Exit focus mode':'Enter focus mode'}
 function openLabMode(){const o=$('labModeOverlay');if(!o)return;const spaces=(typeof data!=='undefined'&&data.spaces)||[],reservations=(typeof data!=='undefined'&&data.reservations)||[],borrowings=(typeof data!=='undefined'&&data.borrowings)||[];setText('labModeRooms',spaces.filter(function(x){return x.status==='Available'}).length);setText('labModeRequests',reservations.filter(function(x){return x.status==='Pending'}).length);setText('labModeReturns',borrowings.filter(function(x){return x.status==='Overdue'}).length);const strip=$('labModeRoomStrip');if(strip)strip.innerHTML=spaces.slice(0,8).map(function(x){return '<div class="lab-mode-room"><strong>'+esc(x.space_number||'Lab space')+'</strong><span><i></i>'+esc(x.status||'Available')+'</span></div>';}).join('');o.hidden=false;document.body.style.overflow='hidden'}
 function closeLabMode(){const o=$('labModeOverlay');if(o)o.hidden=true;document.body.style.overflow=''}
