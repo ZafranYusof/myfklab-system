@@ -128,11 +128,12 @@ def handle(h, method, path, c, deps):
             block=blackout_clash(c,b['space_id'],day,b['start_time'],b['end_time'])
             if block: send(h,409,{'error':'This slot overlaps a maintenance blackout.','date':day,'blackout_id':block['id'],'reason':block['reason']}); return True
         sid=get_or_create_student(c,b['requester']); user=c.execute('SELECT user_id FROM users WHERE full_name=? OR email=? LIMIT 1',(b['requester'],b['requester'])).fetchone()
-        if user and restricted(c,user['id'],'reservation'): send(h,403,{'error':'User is restricted from lab reservations.'}); return True
+        if user and restricted(c,user['user_id'],'reservation'): send(h,403,{'error':'User is restricted from lab reservations.'}); return True
+        actor=actor_uid(h); owner=user['user_id'] if user else (int(actor) if actor.isdigit() else sid)
         group='RC-'+uuid.uuid4().hex[:10].upper() if rule!='none' else None; refs=[]
         for i,d in enumerate(dates):
             ref='BK-'+uuid.uuid4().hex[:4].upper(); refs.append(ref)
-            c.execute('INSERT INTO slot_bookings(reference,user_id,requester,space_id,booking_date,start_time,end_time,purpose,recurrence_group_id,recurrence_index,recurrence_rule,recurrence_end_date) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',(ref,sid,b['requester'],b['space_id'],d.isoformat(),b['start_time'],b['end_time'],b['purpose'],group,i,rule,last.isoformat() if last else None))
+            c.execute('INSERT INTO slot_bookings(reference,user_id,requester,space_id,booking_date,start_time,end_time,purpose,recurrence_group_id,recurrence_index,recurrence_rule,recurrence_end_date) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',(ref,owner,b['requester'],b['space_id'],d.isoformat(),b['start_time'],b['end_time'],b['purpose'],group,i,rule,last.isoformat() if last else None))
         audit(c,h,'Create reservation','Booking',refs[0],b['purpose']); c.commit(); result={'reference':refs[0]}
         if rule!='none': result.update({'recurrence_group_id':group,'occurrence_count':len(refs),'references':refs})
         send(h,201,result); return True

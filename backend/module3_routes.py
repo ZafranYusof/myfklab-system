@@ -29,8 +29,12 @@ def handle(h, method, path, c, deps):
         changed=1  # stock is reserved at confirmed check-out, not at request time
         if changed != 1: send(h,409,{'error':'Equipment availability changed. Retry.'}); return True
         sid=get_or_create_student(c,b['student']); user=c.execute('SELECT user_id FROM users WHERE full_name=? OR email=? LIMIT 1',(b['student'],b['student'])).fetchone()
-        if user and restricted(c,user['id'],'borrowing'): c.rollback(); send(h,403,{'error':'User is restricted from equipment borrowing.'}); return True
-        import uuid; ref='BR-'+uuid.uuid4().hex[:4].upper(); c.execute('INSERT INTO borrowing_requests(reference,user_id,student,equipment_id,quantity,expected_return_at,request_status) VALUES (?,?,?,?,?,?,'"'"'Pending'"'"')',(ref,sid,b['student'],b['equipment_id'],q,b['expected_return'])); bid=c.execute('SELECT request_id FROM borrowing_requests WHERE reference=?',(ref,)).fetchone()['request_id']; c.commit(); realtime_broadcast(c,'borrowing',bid); send(h,201,{'reference':ref,'status':'Pending'}); return True
+        if user and restricted(c,user['user_id'],'borrowing'): c.rollback(); send(h,403,{'error':'User is restricted from equipment borrowing.'}); return True
+        # user_id must reference users (the list endpoint filters on it); students is only a name helper.
+        # If the typed borrower name matches no account, attribute the request to the signed-in user
+        # so it still appears in their history instead of becoming an orphan row.
+        actor=actor_uid(h); owner=user['user_id'] if user else (int(actor) if actor.isdigit() else sid)
+        import uuid; ref='BR-'+uuid.uuid4().hex[:4].upper(); c.execute('INSERT INTO borrowing_requests(reference,user_id,student,equipment_id,quantity,expected_return_at,request_status) VALUES (?,?,?,?,?,?,'"'"'Pending'"'"')',(ref,owner,b['student'],b['equipment_id'],q,b['expected_return'])); bid=c.execute('SELECT request_id FROM borrowing_requests WHERE reference=?',(ref,)).fetchone()['request_id']; c.commit(); realtime_broadcast(c,'borrowing',bid); send(h,201,{'reference':ref,'status':'Pending'}); return True
     if method=='PATCH' and path.startswith('/api/borrowing_requests/'):
         bid=int(path.rsplit('/',1)[-1]); r=c.execute("SELECT equipment_id,quantity,request_status FROM borrowing_requests WHERE request_id=?",(bid,)).fetchone(); b=json_body(h); action=b.get('action','return')
         if not r: send(h,404,{'error':'Borrowing request not found'}); return True
