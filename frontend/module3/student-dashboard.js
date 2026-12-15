@@ -35,10 +35,10 @@ function renderStudentDashboard(){
  renderRoleDashboardPolish();
  if(role!=='student')return;
  const spaces=data.spaces||[],reservations=data.reservations||[],borrowings=data.borrowings||[],venues=data.venues||[];
- const ownBookings=reservations.filter(x=>x.requester==='Student');
+ const ownBookings=reservations.filter(x=>(x.requester||'').toLowerCase()===(currentUser?.full_name||'').toLowerCase()||x.requester==='Student');
  renderStudentFloorplan(venues,spaces,reservations);
  renderStudentConflictVisualizer(reservations);
- const ownBorrowings=borrowings.filter(x=>x.student==='Student');
+ const ownBorrowings=borrowings.filter(x=>(x.student||'').toLowerCase()===(currentUser?.full_name||'').toLowerCase()||x.student==='Student');
  const orderedBookings=sortByRoleUrgency(ownBookings,'student');
  const orderedBorrowings=sortByRoleUrgency(ownBorrowings,'student');
  const activeBorrowings=orderedBorrowings.filter(x=>['Borrowed','Overdue'].includes(x.status));
