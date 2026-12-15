@@ -45,7 +45,10 @@ def handle(h, method, path, c, deps):
         if action=='approve': c.execute("UPDATE borrowing_requests SET request_status='Approved' WHERE request_id=?",(bid,)); audit(c,h,'Approve borrowing','Borrowing',bid); c.commit(); realtime_broadcast(c,'borrowing',bid); send(h,200,{'ok':True,'status':'Approved'}); return True
         if action=='reject': c.execute("UPDATE borrowing_requests SET request_status='Rejected' WHERE request_id=?",(bid,)); audit(c,h,'Reject borrowing','Borrowing',bid); c.commit(); realtime_broadcast(c,'borrowing',bid); send(h,200,{'ok':True,'status':'Rejected'}); return True
         condition=b.get('condition','Good'); notes=b.get('return_notes','Processed by Lab Technical Staff'); c.execute("INSERT INTO equipment_returns(request_id,equipment_condition,return_note) VALUES (?,?,?)",(bid,condition,notes)); c.execute("UPDATE borrowing_requests SET request_status='Returned',returned_at=CURRENT_TIMESTAMP,condition=?,return_notes=? WHERE request_id=?",(condition,notes,bid)); c.execute('UPDATE equipment SET available_quantity=available_quantity+?,equipment_availability_status=? WHERE equipment_id=?',(r[1],'Under Repair' if condition!='Good' else 'Available',r[0]));
-        if condition!='Good': c.execute("INSERT INTO violations(borrowing_request_id,violation_type,description) VALUES (?,?,?)",(bid,condition,notes))
+        if condition!='Good':
+            c.execute("INSERT INTO violations(borrowing_request_id,violation_type,description) VALUES (?,?,?)",(bid,condition,notes))
+            from backend.module4_routes import record_violation_penalty
+            record_violation_penalty(c,bid,condition,notes,h)
         audit(c,h,'Return equipment','Borrowing',bid,condition+' · '+notes); c.commit(); realtime_broadcast(c,'borrowing',bid); realtime_broadcast(c,'equipment',r[0]); send(h,200,{'ok':True,'status':'Returned'}); return True
     if method=='GET' and path=='/api/violations':
         send(h,200,[dict(x) for x in c.execute("SELECT v.*,b.reference,b.student FROM violations v JOIN borrowing_requests b ON b.request_id=v.borrowing_request_id ORDER BY v.id DESC").fetchall()]); return True

@@ -31,6 +31,28 @@ def role(h):
 def staff(h,send):
     if role(h) not in STAFF: send(h,403,{'error':'Only laboratory staff can manage penalties.'}); return False
     return True
+def record_violation_penalty(c,request_id,condition,notes,h=None):
+    """Turn a damaged/missing return into a Module 4 penalty with points.
+
+    Module 3 logs the violation; Module 4 owns demerit points and the
+    restriction thresholds, so the two stay in one place.
+    """
+    row=c.execute("SELECT user_id,student,reference FROM borrowing_requests WHERE request_id=?",(request_id,)).fetchone()
+    if not row: return None
+    # borrowing_requests.user_id references the students helper table, not users,
+    # so resolve the real account by the stored borrower name/email first.
+    owner=c.execute("SELECT user_id FROM users WHERE full_name=? OR lower(email)=lower(?) LIMIT 1",(row['student'],row['student'])).fetchone()
+    if not owner: owner=c.execute("SELECT user_id FROM users WHERE user_id=?",(row['user_id'],)).fetchone()
+    if not owner: return None
+    user_id=owner['user_id']
+    severity={'Minor Damage':'Hardware damage','Severe Damage':'Hardware damage','Missing':'Equipment loss'}.get(condition,'Hardware damage')
+    rule=c.execute("SELECT rule_id,default_penalty_points,default_fine_amount FROM penalty_rules WHERE violation_type=? ORDER BY rule_id LIMIT 1",(severity,)).fetchone()
+    if not rule: return None
+    qr='PN-'+uuid.uuid4().hex[:10].upper()
+    cur=c.execute("INSERT INTO penalties(user_id,rule_id,request_id,points_assigned,fine_amount,penalty_status,qr_code,remarks) VALUES (?,?,?,?,?,'Open',?,?)",(user_id,rule['rule_id'],request_id,rule['default_penalty_points'],rule['default_fine_amount'],qr,(condition+': '+notes)[:180]))
+    refresh_restriction(c,user_id)
+    return cur.lastrowid
+
 def handle(h,method,path,c,deps):
     json_body,send,one,get_or_create_student,audit=deps
     if method=='GET' and path=='/api/module4/penalty-rules':

@@ -201,7 +201,7 @@ def init_db():
         c.execute("ALTER TABLE penalty_rules ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1")
     if 'remarks' not in {row[1] for row in c.execute('PRAGMA table_info(penalties)').fetchall()}:
         c.execute("ALTER TABLE penalties ADD COLUMN remarks TEXT NOT NULL DEFAULT ''")
-    default_rules=[('Late return','Equipment returned after due date',10,0,180),('Equipment damage','Equipment returned damaged',15,0,180),('Missing equipment','Equipment not returned',20,0,365),('Improper lab conduct','Improper laboratory behaviour',15,0,180)]
+    default_rules=[('Late return','Equipment returned after due date',10,0,180),('Minor policy breach','Minor laboratory policy breach',15,0,180),('Hardware damage','Hardware returned damaged',20,0,180),('Equipment loss','Hardware or equipment not returned',20,0,365)]
     for rule in default_rules:
         c.execute('INSERT OR IGNORE INTO penalty_rules(violation_type,description,default_penalty_points,default_fine_amount,suspension_days) VALUES (?,?,?,?,?)',rule)
     # Slot lifecycle constraint comes from the current schema.
@@ -442,7 +442,10 @@ def api(h, method, path):
                 if action!='return': send(h,400,{'error':'Use checkout or return for borrowing QR'}); return
                 if row['status'] not in ('Borrowed','Overdue'): send(h,409,{'error':f'Cannot return borrowing while status is {row["status"]}'}); return
                 condition=b.get('condition','Good'); notes=b.get('return_notes','Processed by Lab Technical Staff'); c.execute("INSERT INTO equipment_returns(request_id,equipment_condition,return_note) VALUES (?,?,?)",(row['id'],condition,notes)); c.execute("UPDATE borrowing_requests SET request_status='Returned',returned_at=CURRENT_TIMESTAMP,condition=?,return_notes=? WHERE request_id=?",(condition,notes,row['id'])); c.execute("UPDATE equipment SET available_quantity=available_quantity+?,equipment_availability_status=? WHERE equipment_id=?",(row['quantity'],'Under Repair' if condition!='Good' else 'Available',row['equipment_id']));
-                if condition!='Good': c.execute("INSERT INTO violations(borrowing_request_id,violation_type,description) VALUES (?,?,?)",(row['id'],condition,notes))
+                if condition!='Good':
+                    c.execute("INSERT INTO violations(borrowing_request_id,violation_type,description) VALUES (?,?,?)",(row['id'],condition,notes))
+                    from backend.module4_routes import record_violation_penalty
+                    record_violation_penalty(c,row['id'],condition,notes,h)
                 c.commit(); broadcast_borrowing_status(c,row['id']); broadcast_equipment_stock(c,row['equipment_id']); send(h,200,{'ok':True,'kind':'borrowing','reference':ref,'action':'return','condition':condition,'status':'Returned'}); return
             send(h,404,{'error':'QR reference not found'}); return
         if method=='POST' and path=='/api/lab_spaces':
