@@ -34,6 +34,7 @@ function renderTechnicalDashboard(){
 }
 function render(){
  populateEquipmentSelect();
+ if(typeof renderEquipmentCatalog==='function')renderEquipmentCatalog();
  renderTechnicalDashboard();
  setAnimatedNumber('venueCount',data.summary.venues||0);
  setAnimatedNumber('spaceCount',data.summary.spaces||0);

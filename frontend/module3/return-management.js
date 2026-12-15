@@ -6,6 +6,6 @@ async function addSpace(){try{await request('/api/spaces',{method:'POST',body:JS
 
 let scannerStream=null;let scannerTimer=null;
 async function startScanner(){const video=$('scanVideo');if(!('BarcodeDetector' in window)){ $('qrStatus').textContent='Camera QR scan unsupported here. Enter reference manually.';return}try{scannerStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});video.srcObject=scannerStream;video.classList.add('active');const detector=new BarcodeDetector({formats:['qr_code']});scannerTimer=setInterval(async()=>{try{const codes=await detector.detect(video);if(codes.length){$('qrReference').value=codes[0].rawValue;stopScanner();await lookupQR()}}catch(e){}},500)}catch(e){$('qrStatus').textContent='Camera permission denied. Enter reference manually.'}}
-function stopScanner(){if(scannerTimer)clearInterval(scannerTimer);if(scannerStream)scannerStream.getTracks().forEach(t=>t.stop());$('scanVideo').classList.remove('active');scannerStream=null}
+function stopScanner(){if(scannerTimer)clearInterval(scannerTimer);scannerTimer=null;if(scannerStream)scannerStream.getTracks().forEach(t=>t.stop());const video=$('scanVideo');if(video)video.classList.remove('active');scannerStream=null}
 const oldCloseQR=closeQR;closeQR=function(){stopScanner();oldCloseQR()};
 
