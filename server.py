@@ -210,6 +210,12 @@ def init_db():
     booking_columns = {row[1] for row in c.execute('PRAGMA table_info(slot_bookings)').fetchall()}
     if 'user_id' not in booking_columns:
         c.execute('ALTER TABLE slot_bookings ADD COLUMN user_id INTEGER')
+    # Columns the booking INSERTs use. Older databases predate them, and the
+    # ERD does not list them, so add them only when missing.
+    for column, definition in {'qr_code': 'TEXT', 'recurrence_group_id': 'TEXT', 'recurrence_index': 'INTEGER',
+                               'recurrence_rule': "TEXT NOT NULL DEFAULT 'none'", 'recurrence_end_date': 'TEXT'}.items():
+        if column not in booking_columns:
+            c.execute(f'ALTER TABLE slot_bookings ADD COLUMN {column} {definition}')
     c.execute('''CREATE TABLE IF NOT EXISTS maintenance_blackouts (
       id INTEGER PRIMARY KEY AUTOINCREMENT, space_id INTEGER, venue_id INTEGER,
       start_date TEXT NOT NULL, end_date TEXT NOT NULL, start_time TEXT, end_time TEXT,
@@ -453,8 +459,14 @@ def api(h, method, path):
         if method=='PATCH' and path.startswith('/api/lab_spaces/'):
             sid=int(path.rsplit('/',1)[-1]); b=json_body(h); status=b.get('status','Available'); c.execute('UPDATE lab_spaces SET space_status=? WHERE space_id=?',(status,sid)); c.commit(); send(h,200,{'ok':True}); return
         send(h,404,{'error':'Not found'})
-    except (KeyError, ValueError, sqlite3.IntegrityError) as e:
-        c.rollback(); send(h,400,{'error':str(e)})
+    except (KeyError, ValueError, sqlite3.IntegrityError, sqlite3.OperationalError) as e:
+        c.rollback()
+        try: send(h,400,{'error':str(e)})
+        except OSError: pass
+    except Exception:
+        c.rollback()
+        try: send(h,500,{'error':'Internal server error.'})
+        except OSError: pass
     finally: c.close()
 
 class Handler(SimpleHTTPRequestHandler):

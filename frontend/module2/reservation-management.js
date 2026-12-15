@@ -89,6 +89,10 @@ function initBookingWizard() {
   $('bwRecurrence').addEventListener('change', onWizardRecurrenceChange);
   $('bwRecurrenceEnd').addEventListener('change', onWizardRecurrenceEndChange);
   $('bwNext').addEventListener('click', nextWizardStep);
+  ['bwRequester','bwPurpose'].forEach(function (id) {
+    const field = $(id);
+    if (field) field.addEventListener('input', renderWizardSummary);
+  });
   $('bwBack').addEventListener('click', previousWizardStep);
   $('bookingWizardForm').addEventListener('submit', function (event) {
     event.preventDefault();
@@ -525,8 +529,8 @@ function renderWizardSummary() {
     ['Date', bookingWizard.date || 'Not selected'],
     ['Time slot', slotLabel],
     ['Repeat', bookingWizard.recurrence === 'none' ? 'None' : bookingWizard.recurrence + ' until ' + (bookingWizard.recurrenceEndDate || 'not set')],
-    ['Requester', $('bwRequester') ? $('bwRequester').value.trim() || 'Not set' : 'Not set'],
-    ['Purpose', $('bwPurpose') ? $('bwPurpose').value.trim() || 'Not set' : 'Not set']
+    ['Requester', ($('bwRequester') && $('bwRequester').value.trim()) || bookingWizard.requester || 'Not set'],
+    ['Purpose', ($('bwPurpose') && $('bwPurpose').value.trim()) || bookingWizard.purpose || 'Not set']
   ];
   rows.forEach(function (row) {
     const term = document.createElement('dt');
@@ -575,6 +579,7 @@ async function submitWizardBooking() {
   if (bookingWizard.submitting) return;
   const requester = $('bwRequester') ? $('bwRequester').value.trim() : '';
   const purpose = $('bwPurpose') ? $('bwPurpose').value.trim() : '';
+  bookingWizard.requester = requester; bookingWizard.purpose = purpose;
   if (!requester) { setWizardStepError(3, 'Requester name is required.'); return; }
   if (!purpose) { setWizardStepError(3, 'Describe the purpose of this reservation before confirming.'); return; }
   bookingWizard.submitting = true;
