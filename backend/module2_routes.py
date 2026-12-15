@@ -23,25 +23,25 @@ def recurrence_dates(first, rule, last):
     return out
 
 def booking_clash(c, space_id, day, start, end):
-    return c.execute("SELECT id,reference FROM slot_bookings WHERE space_id=? AND booking_date=? AND status IN ('Pending','Approved','Confirmed','Checked-in') AND NOT(end_time<=? OR start_time>=?) LIMIT 1",(space_id,day,start,end)).fetchone()
+    return c.execute("SELECT booking_id,reference FROM slot_bookings WHERE space_id=? AND booking_date=? AND booking_status IN ('Pending','Approved','Confirmed','Checked-in') AND NOT(end_time<=? OR start_time>=?) LIMIT 1",(space_id,day,start,end)).fetchone()
 
 def blackout_clash(c, space_id, day, start, end):
-    return c.execute("SELECT m.id,m.reason FROM maintenance_blackouts m JOIN lab_spaces s ON s.id=? WHERE COALESCE(m.active,1)=1 AND m.start_date<=? AND m.end_date>=? AND (m.space_id=? OR (m.space_id IS NULL AND (m.venue_id IS NULL OR m.venue_id=s.venue_id))) AND (m.start_time IS NULL OR m.end_time IS NULL OR NOT(m.end_time<=? OR m.start_time>=?)) LIMIT 1",(space_id,day,day,space_id,start,end)).fetchone()
+    return c.execute("SELECT m.id,m.reason FROM maintenance_blackouts m JOIN lab_spaces s ON s.space_id=? WHERE COALESCE(m.active,1)=1 AND m.start_date<=? AND m.end_date>=? AND (m.space_id=? OR (m.space_id IS NULL AND (m.venue_id IS NULL OR m.venue_id=s.venue_id))) AND (m.start_time IS NULL OR m.end_time IS NULL OR NOT(m.end_time<=? OR m.start_time>=?)) LIMIT 1",(space_id,day,day,space_id,start,end)).fetchone()
 
 def availability(c, query):
     space=query.get('space_id',[None])[0]; day=query.get('booking_date',[None])[0]
     start=as_date(day or query.get('start_date',[None])[0] or datetime.date.today().isoformat())
     end=as_date(day or query.get('end_date',[None])[0] or start.isoformat()) if start else None
     if not start or not end or end < start: return None
-    sf=' WHERE s.id=?' if space else ''; sa=(space,) if space else ()
-    spaces=[dict(x) for x in c.execute('SELECT s.*,v.name venue_name FROM lab_spaces s JOIN lab_venues v ON v.id=s.venue_id'+sf+' ORDER BY v.name,s.space_number',sa).fetchall()]
+    sf=' WHERE s.space_id=?' if space else ''; sa=(space,) if space else ()
+    spaces=[dict(x) for x in c.execute('SELECT s.*,v.venue_name venue_name FROM lab_spaces s JOIN lab_venues v ON v.venue_id=s.venue_id'+sf+' ORDER BY v.venue_name,s.space_number',sa).fetchall()]
     bf=' AND r.space_id=?' if space else ''; ba=(start.isoformat(),end.isoformat())+((space,) if space else ())
-    bookings=[dict(x) for x in c.execute('SELECT r.*,v.name venue_name,s.space_number FROM slot_bookings r JOIN lab_spaces s ON s.id=r.space_id JOIN lab_venues v ON v.id=s.venue_id WHERE r.booking_date BETWEEN ? AND ?'+bf+' ORDER BY r.booking_date,r.start_time,r.id',ba).fetchall()]
+    bookings=[dict(x) for x in c.execute('SELECT r.*,v.venue_name venue_name,s.space_number FROM slot_bookings r JOIN lab_spaces s ON s.space_id=r.space_id JOIN lab_venues v ON v.venue_id=s.venue_id WHERE r.booking_date BETWEEN ? AND ?'+bf+' ORDER BY r.booking_date,r.start_time,r.booking_id',ba).fetchall()]
     mf=' AND (m.space_id=? OR m.space_id IS NULL)' if space else ''; ma=(end.isoformat(),start.isoformat())+((space,) if space else ())
-    blackouts=[dict(x) for x in c.execute('SELECT m.*,s.space_number,v.name venue_name FROM maintenance_blackouts m LEFT JOIN lab_spaces s ON s.id=m.space_id LEFT JOIN lab_venues v ON v.id=COALESCE(s.venue_id,m.venue_id) WHERE COALESCE(m.active,1)=1 AND m.start_date<=? AND m.end_date>=?'+mf+' ORDER BY m.start_date,m.start_time,m.id',ma).fetchall()]
+    blackouts=[dict(x) for x in c.execute('SELECT m.*,s.space_number,v.venue_name venue_name FROM maintenance_blackouts m LEFT JOIN lab_spaces s ON s.space_id=m.space_id LEFT JOIN lab_venues v ON v.venue_id=COALESCE(s.venue_id,m.venue_id) WHERE COALESCE(m.active,1)=1 AND m.start_date<=? AND m.end_date>=?'+mf+' ORDER BY m.start_date,m.start_time,m.id',ma).fetchall()]
     slots=[]
     for st,et in SLOTS:
-        booked=any(x['status'] in ACTIVE_STATUSES and x['start_time']<et and x['end_time']>st for x in bookings)
+        booked=any(x.get('booking_status', x.get('status')) in ACTIVE_STATUSES and x['start_time']<et and x['end_time']>st for x in bookings)
         blocked=any(not x['start_time'] or not x['end_time'] or not(x['end_time']<=st or x['start_time']>=et) for x in blackouts)
         slots.append({'start_time':st,'end_time':et,'status':'unavailable' if booked or blocked else 'available','reason':'maintenance blackout' if blocked else 'existing booking' if booked else None})
     return {'spaces':spaces,'slots':slots,'bookings':bookings,'blackouts':blackouts,'status':'available' if any(x['status']=='available' for x in slots) else 'unavailable','space_id':int(space) if str(space or '').isdigit() else space,'booking_date':day,'start_date':start.isoformat(),'end_date':end.isoformat()}
@@ -65,27 +65,27 @@ def handle(h, method, path, c, deps):
     if method=='GET' and path=='/api/audit_logs':
         send(h,200,[dict(x) for x in c.execute('SELECT * FROM audit_logs ORDER BY id DESC LIMIT 200').fetchall()]); return True
     if method=='GET' and path=='/api/lab_venues':
-        send(h,200,[dict(x) for x in c.execute('SELECT v.*,COUNT(s.id) lab_spaces FROM lab_venues v LEFT JOIN lab_spaces s ON s.venue_id=v.id AND s.status != "Closed" GROUP BY v.id ORDER BY v.id').fetchall()]); return True
+        send(h,200,[dict(x) for x in c.execute('SELECT v.*,COUNT(s.space_id) lab_spaces FROM lab_venues v LEFT JOIN lab_spaces s ON s.venue_id=v.venue_id AND s.space_status != "Closed" GROUP BY v.venue_id ORDER BY v.venue_id').fetchall()]); return True
     if method=='POST' and path=='/api/lab_venues':
         if not staff_actor(h): send(h,403,{'error':'Staff access required.'}); return True
-        b=json_body(h); c.execute('INSERT INTO lab_venues(name,type,location,capacity) VALUES (?,?,?,?)',(b['name'],b.get('type','General Lab'),b.get('location','To be assigned'),int(b['capacity']))); vid=c.lastrowid; c.execute('INSERT INTO lab_spaces(venue_id,space_number) VALUES (?,?)',(vid,'L-01')); audit(c,h,'Create venue','Venue',vid,b['name']); c.commit(); send(h,201,one('SELECT * FROM lab_venues WHERE id=?',(vid,))); return True
+        b=json_body(h); c.execute('INSERT INTO lab_venues(venue_name,venue_type,venue_location,venue_capacity) VALUES (?,?,?,?)',(b['name'],b.get('type','General Lab'),b.get('location','To be assigned'),int(b['capacity']))); vid=c.lastrowid; c.execute('INSERT INTO lab_spaces(venue_id,space_number) VALUES (?,?)',(vid,'L-01')); audit(c,h,'Create venue','Venue',vid,b['name']); c.commit(); send(h,201,one('SELECT * FROM lab_venues WHERE venue_id=?',(vid,))); return True
     if method=='PATCH' and path.startswith('/api/lab_venues/'):
         if not staff_actor(h): send(h,403,{'error':'Staff access required.'}); return True
-        vid=int(path.rsplit('/',1)[-1]); c.execute("UPDATE lab_venues SET status=CASE status WHEN 'Available' THEN 'Closed' ELSE 'Available' END WHERE id=?",(vid,)); audit(c,h,'Toggle venue status','Venue',vid); c.commit(); send(h,200,{'ok':True}); return True
+        vid=int(path.rsplit('/',1)[-1]); c.execute("UPDATE lab_venues SET venue_status=CASE venue_status WHEN 'Available' THEN 'Closed' ELSE 'Available' END WHERE venue_id=?",(vid,)); audit(c,h,'Toggle venue status','Venue',vid); c.commit(); send(h,200,{'ok':True}); return True
     if method=='GET' and path=='/api/lab_spaces':
-        send(h,200,[dict(x) for x in c.execute('SELECT s.*,v.name venue_name FROM lab_spaces s JOIN lab_venues v ON v.id=s.venue_id WHERE s.status != "Closed" ORDER BY v.name,s.space_number').fetchall()]); return True
+        send(h,200,[dict(x) for x in c.execute('SELECT s.*,v.venue_name venue_name FROM lab_spaces s JOIN lab_venues v ON v.venue_id=s.venue_id WHERE s.space_status != "Closed" ORDER BY v.venue_name,s.space_number').fetchall()]); return True
     if method=='POST' and path=='/api/lab_spaces':
         if not staff_actor(h): send(h,403,{'error':'Staff access required.'}); return True
         b=json_body(h); c.execute('INSERT INTO lab_spaces(venue_id,space_number,space_type) VALUES (?,?,?)',(int(b['venue_id']),b['space_number'],b.get('space_type','Standard'))); sid=c.lastrowid; audit(c,h,'Create lab space','Lab space',sid,b['space_number']); c.commit(); send(h,201,{'ok':True}); return True
     if method=='PATCH' and path.startswith('/api/lab_spaces/'):
         if not staff_actor(h): send(h,403,{'error':'Staff access required.'}); return True
-        sid=int(path.rsplit('/',1)[-1]); b=json_body(h); c.execute('UPDATE lab_spaces SET status=? WHERE id=?',(b.get('status','Available'),sid)); audit(c,h,'Update lab space status','Lab space',sid,b.get('status','Available')); c.commit(); send(h,200,{'ok':True}); return True
+        sid=int(path.rsplit('/',1)[-1]); b=json_body(h); c.execute('UPDATE lab_spaces SET space_status=? WHERE space_id=?',(b.get('status','Available'),sid)); audit(c,h,'Update lab space status','Lab space',sid,b.get('status','Available')); c.commit(); send(h,200,{'ok':True}); return True
     if method=='GET' and path in ('/api/slot_bookings/availability','/api/availability'):
         result=availability(c,query)
         send(h,200,result) if result else send(h,400,{'error':'Valid booking_date or start_date/end_date required.'})
         return True
     if method=='GET' and path=='/api/maintenance_blackouts':
-        send(h,200,[dict(x) for x in c.execute('SELECT m.*,s.space_number,v.name venue_name FROM maintenance_blackouts m LEFT JOIN lab_spaces s ON s.id=m.space_id LEFT JOIN lab_venues v ON v.id=COALESCE(s.venue_id,m.venue_id) ORDER BY m.start_date,m.start_time,m.id DESC').fetchall()]); return True
+        send(h,200,[dict(x) for x in c.execute('SELECT m.*,s.space_number,v.venue_name venue_name FROM maintenance_blackouts m LEFT JOIN lab_spaces s ON s.space_id=m.space_id LEFT JOIN lab_venues v ON v.venue_id=COALESCE(s.venue_id,m.venue_id) ORDER BY m.start_date,m.start_time,m.id DESC').fetchall()]); return True
     if method=='POST' and path=='/api/maintenance_blackouts':
         if not staff_actor(h): send(h,403,{'error':'Staff access required.'}); return True
         b=json_body(h); start=b.get('start_date') or b.get('booking_date'); end=b.get('end_date') or start
@@ -102,9 +102,9 @@ def handle(h, method, path, c, deps):
         if not as_date(merged.get('start_date')) or not as_date(merged.get('end_date')) or merged['start_date']>merged['end_date']: send(h,400,{'error':'Valid blackout date range required.'}); return True
         c.execute('UPDATE maintenance_blackouts SET '+','.join(k+'=?' for k in fields)+' WHERE id=?',[merged[k] for k in fields]+[bid]); audit(c,h,'Update maintenance blackout','Maintenance blackout',bid); c.commit(); send(h,200,one('SELECT * FROM maintenance_blackouts WHERE id=?',(bid,))); return True
     if method=='GET' and path=='/api/slot_bookings':
-        sql='SELECT r.*,v.name venue_name,s.space_number FROM slot_bookings r JOIN lab_spaces s ON s.id=r.space_id JOIN lab_venues v ON v.id=s.venue_id'; args=()
+        sql='SELECT r.*,v.venue_name venue_name,s.space_number FROM slot_bookings r JOIN lab_spaces s ON s.space_id=r.space_id JOIN lab_venues v ON v.venue_id=s.venue_id'; args=()
         if actor_role(h) not in ('Lab Administrator','Lab Technical Staff'): sql+=' WHERE r.student_id=?'; args=(actor_uid(h),)
-        sql+=' ORDER BY r.id DESC'; send(h,200,[dict(x) for x in c.execute(sql,args).fetchall()]); return True
+        sql+=' ORDER BY r.booking_id DESC'; send(h,200,[dict(x) for x in c.execute(sql,args).fetchall()]); return True
     if method=='POST' and path=='/api/slot_bookings':
         b=json_body(h); first=as_date(b.get('booking_date')); rule=str(b.get('recurrence_rule') or b.get('recurrence') or 'none').lower(); slot=(b.get('start_time'),b.get('end_time'))
         if slot not in SLOTS: send(h,400,{'error':'Invalid reservation time slot.'}); return True
@@ -112,24 +112,24 @@ def handle(h, method, path, c, deps):
         if rule not in ('none','daily','weekly'): send(h,400,{'error':'recurrence_rule must be none, daily, or weekly.'}); return True
         last=as_date(b.get('recurrence_end_date')) if rule!='none' else None; dates=recurrence_dates(first,rule,last)
         if dates is None: send(h,400,{'error':'Valid recurrence_end_date required; recurrence limited to 370 occurrences.'}); return True
-        if not c.execute('SELECT id FROM lab_spaces WHERE id=? AND status != "Closed"',(b.get('space_id'),)).fetchone(): send(h,404,{'error':'Lab space not found or closed.'}); return True
+        if not c.execute('SELECT space_id FROM lab_spaces WHERE space_id=? AND space_status != "Closed"',(b.get('space_id'),)).fetchone(): send(h,404,{'error':'Lab space not found or closed.'}); return True
         for d in dates:
             day=d.isoformat(); clash=booking_clash(c,b['space_id'],day,b['start_time'],b['end_time'])
             if clash: send(h,409,{'error':'This slot overlaps an existing confirmed reservation.','date':day,'conflict_reference':clash['reference']}); return True
             block=blackout_clash(c,b['space_id'],day,b['start_time'],b['end_time'])
             if block: send(h,409,{'error':'This slot overlaps a maintenance blackout.','date':day,'blackout_id':block['id'],'reason':block['reason']}); return True
-        sid=get_or_create_student(c,b['requester']); user=c.execute('SELECT id FROM users WHERE full_name=? OR email=? LIMIT 1',(b['requester'],b['requester'])).fetchone()
+        sid=get_or_create_student(c,b['requester']); user=c.execute('SELECT user_id FROM users WHERE full_name=? OR email=? LIMIT 1',(b['requester'],b['requester'])).fetchone()
         if user and restricted(c,user['id'],'reservation'): send(h,403,{'error':'User is restricted from lab reservations.'}); return True
         group='RC-'+uuid.uuid4().hex[:10].upper() if rule!='none' else None; refs=[]
         for i,d in enumerate(dates):
             ref='BK-'+uuid.uuid4().hex[:4].upper(); refs.append(ref)
-            c.execute('INSERT INTO slot_bookings(reference,student_id,requester,space_id,booking_date,start_time,end_time,purpose,recurrence_group_id,recurrence_index,recurrence_rule,recurrence_end_date) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',(ref,sid,b['requester'],b['space_id'],d.isoformat(),b['start_time'],b['end_time'],b['purpose'],group,i,rule,last.isoformat() if last else None))
+            c.execute('INSERT INTO slot_bookings(reference,user_id,requester,space_id,booking_date,start_time,end_time,purpose,recurrence_group_id,recurrence_index,recurrence_rule,recurrence_end_date) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',(ref,sid,b['requester'],b['space_id'],d.isoformat(),b['start_time'],b['end_time'],b['purpose'],group,i,rule,last.isoformat() if last else None))
         audit(c,h,'Create reservation','Booking',refs[0],b['purpose']); c.commit(); result={'reference':refs[0]}
         if rule!='none': result.update({'recurrence_group_id':group,'occurrence_count':len(refs),'references':refs})
         send(h,201,result); return True
     if method=='PATCH' and path.startswith('/api/slot_bookings/'):
         rid=int(path.rsplit('/',1)[-1]); action=json_body(h).get('action','cancel')
-        row=c.execute('SELECT status FROM slot_bookings WHERE id=?',(rid,)).fetchone()
+        row=c.execute('SELECT booking_status FROM slot_bookings WHERE booking_id=?',(rid,)).fetchone()
         if not row: send(h,404,{'error':'Reservation not found'}); return True
         current=row['status']
         action_actor=actor_role(h)
@@ -138,24 +138,24 @@ def handle(h, method, path, c, deps):
         allowed={'approve':['Pending'],'reject':['Pending'],'checkin':['Approved','Confirmed'],'checkout':['Checked-in'],'cancel':['Pending','Approved','Confirmed']}
         if action not in allowed or current not in allowed[action]:
             send(h,409,{'error':f'Cannot {action} reservation while status is {current}.'}); return True
-        if action=='approve': c.execute("UPDATE slot_bookings SET status='Approved' WHERE id=?",(rid,))
-        elif action=='reject': c.execute("UPDATE slot_bookings SET status='Rejected' WHERE id=?",(rid,))
-        elif action=='checkin': c.execute("UPDATE slot_bookings SET checkin_at=CURRENT_TIMESTAMP,status='Checked-in' WHERE id=?",(rid,)); c.execute("UPDATE lab_spaces SET status='Occupied' WHERE id=(SELECT space_id FROM slot_bookings WHERE id=?)",(rid,))
-        elif action=='checkout': c.execute("UPDATE slot_bookings SET checkout_at=CURRENT_TIMESTAMP,status='Completed' WHERE id=?",(rid,)); c.execute("UPDATE lab_spaces SET status='Available' WHERE id=(SELECT space_id FROM slot_bookings WHERE id=?)",(rid,))
-        else: c.execute("UPDATE slot_bookings SET status='Cancelled' WHERE id=?",(rid,))
-        audit(c,h,action.title()+' reservation','Booking',rid,current+' -> '+action); c.commit(); realtime_broadcast(c,'booking',rid); send(h,200,{'ok':True,'status':c.execute('SELECT status FROM slot_bookings WHERE id=?',(rid,)).fetchone()['status']}); return True
+        if action=='approve': c.execute("UPDATE slot_bookings SET booking_status='Approved' WHERE booking_id=?",(rid,))
+        elif action=='reject': c.execute("UPDATE slot_bookings SET booking_status='Rejected' WHERE booking_id=?",(rid,))
+        elif action=='checkin': c.execute("UPDATE slot_bookings SET checkedin_at=CURRENT_TIMESTAMP,booking_status='Checked-in' WHERE booking_id=?",(rid,)); c.execute("UPDATE lab_spaces SET space_status='Occupied' WHERE space_id=(SELECT space_id FROM slot_bookings WHERE space_id=?)",(rid,))
+        elif action=='checkout': c.execute("UPDATE slot_bookings SET checkout_at=CURRENT_TIMESTAMP,booking_status='Completed' WHERE booking_id=?",(rid,)); c.execute("UPDATE lab_spaces SET space_status='Available' WHERE space_id=(SELECT space_id FROM slot_bookings WHERE space_id=?)",(rid,))
+        else: c.execute("UPDATE slot_bookings SET booking_status='Cancelled' WHERE booking_id=?",(rid,))
+        audit(c,h,action.title()+' reservation','Booking',rid,current+' -> '+action); c.commit(); realtime_broadcast(c,'booking',rid); send(h,200,{'ok':True,'status':c.execute('SELECT booking_status FROM slot_bookings WHERE booking_id=?',(rid,)).fetchone()['status']}); return True
     if method=='GET' and (path=='/api/analytics' or path.startswith('/api/analytics/')):
         raw=path.rsplit('/',1)[-1] if path.startswith('/api/analytics/') else 'all'
         days=int(raw) if raw.isdigit() and int(raw) in (7,30,90) else None
         date_filter=f" AND booking_date >= date('now','-{days} day')" if days else ''
         return_filter=f" WHERE return_timestamp >= datetime('now','-{days} day')" if days else ''
-        venues=[dict(x) for x in c.execute("SELECT v.name,COUNT(s.id) spaces,COALESCE(SUM(CASE WHEN s.status='Available' THEN 1 ELSE 0 END),0) available_spaces,COALESCE(SUM(CASE WHEN s.status='Occupied' THEN 1 ELSE 0 END),0) occupied_spaces FROM lab_venues v LEFT JOIN lab_spaces s ON s.venue_id=v.id GROUP BY v.id ORDER BY v.name").fetchall()]
-        monthly=[dict(x) for x in c.execute(f"SELECT booking_date day,COUNT(*) bookings FROM slot_bookings WHERE status!='Cancelled'{date_filter} GROUP BY booking_date ORDER BY booking_date DESC LIMIT 31").fetchall()]
-        conditions=[dict(x) for x in c.execute(f"SELECT condition,COUNT(*) total FROM equipment_returns{return_filter} GROUP BY condition").fetchall()]
+        venues=[dict(x) for x in c.execute("SELECT v.venue_name,COUNT(s.space_id) spaces,COALESCE(SUM(CASE WHEN s.space_status='Available' THEN 1 ELSE 0 END),0) available_spaces,COALESCE(SUM(CASE WHEN s.space_status='Occupied' THEN 1 ELSE 0 END),0) occupied_spaces FROM lab_venues v LEFT JOIN lab_spaces s ON s.venue_id=v.venue_id GROUP BY v.venue_id ORDER BY v.venue_name").fetchall()]
+        monthly=[dict(x) for x in c.execute(f"SELECT booking_date day,COUNT(*) bookings FROM slot_bookings WHERE booking_status!='Cancelled'{date_filter} GROUP BY booking_date ORDER BY booking_date DESC LIMIT 31").fetchall()]
+        conditions=[dict(x) for x in c.execute(f"SELECT equipment_condition,COUNT(*) total FROM equipment_returns{return_filter} GROUP BY equipment_condition").fetchall()]
         approval=0
-        equipment=[dict(x) for x in c.execute("SELECT name,total_quantity,available_quantity,lifecycle_state FROM equipment WHERE deleted_at IS NULL ORDER BY name").fetchall()]
-        peak=[dict(x) for x in c.execute("SELECT start_time,COUNT(*) bookings FROM slot_bookings WHERE status!='Cancelled' GROUP BY start_time ORDER BY bookings DESC").fetchall()]
-        send(h,200,{'range_days':days,'venues':venues,'booking_trend':monthly,'return_conditions':conditions,'overdue':c.execute("SELECT COUNT(*) FROM borrowing_requests WHERE status='Overdue'").fetchone()[0],'approval_time_days':round(float(approval or 0),2),'equipment_utilization':equipment,'peak_hours':peak}); return True
+        equipment=[dict(x) for x in c.execute("SELECT equipment_name,total_quantity,available_quantity,lifecycle_state FROM equipment WHERE deleted_at IS NULL ORDER BY equipment_name").fetchall()]
+        peak=[dict(x) for x in c.execute("SELECT start_time,COUNT(*) bookings FROM slot_bookings WHERE booking_status!='Cancelled' GROUP BY start_time ORDER BY bookings DESC").fetchall()]
+        send(h,200,{'range_days':days,'venues':venues,'booking_trend':monthly,'return_conditions':conditions,'overdue':c.execute("SELECT COUNT(*) FROM borrowing_requests WHERE request_status='Overdue'").fetchone()[0],'approval_time_days':round(float(approval or 0),2),'equipment_utilization':equipment,'peak_hours':peak}); return True
     return False
 ALIASES={'/api/module2/venues':'/api/lab_venues','/api/module2/spaces':'/api/lab_spaces','/api/module2/bookings':'/api/slot_bookings','/api/module2/analytics':'/api/analytics','/api/module2/availability':'/api/slot_bookings/availability','/api/availability':'/api/slot_bookings/availability'}
 ENDPOINTS={"venues":"/api/module2/venues","spaces":"/api/module2/spaces","bookings":"/api/module2/bookings","analytics":"/api/module2/analytics","availability":"/api/slot_bookings/availability","maintenance_blackouts":"/api/maintenance_blackouts"}

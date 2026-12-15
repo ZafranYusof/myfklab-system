@@ -17,9 +17,60 @@ WS_LOCK=threading.Lock()
 
 def db():
     c = sqlite3.connect(DB)
-    c.row_factory = sqlite3.Row
+    c.row_factory = CompatRow
     c.execute('PRAGMA foreign_keys = ON')
     return c
+
+
+class CompatRow(sqlite3.Row):
+    """sqlite3.Row that also answers the pre-ERD column names.
+
+    The ERD renames each table's primary key (id -> venue_id, booking_id, ...)
+    and a few other columns. Call sites still read row['id'] and row['status'];
+    this alias lookup keeps them working without touching every reader.
+    """
+
+    _PK = {
+        'venue_id', 'space_id', 'booking_id', 'verification_id', 'equipment_id',
+        'user_id', 'request_id', 'return_id', 'penalty_id', 'rule_id',
+    }
+    _STATUS = {
+        'venue_status', 'space_status', 'booking_status', 'equipment_availability_status',
+        'request_status', 'penalty_status', 'account_status', 'verification_status',
+    }
+    _COL = {
+        'student_id': 'user_id', 'password_hash': 'password',
+        'checkin_at': 'checkedin_at', 'expected_return': 'expected_return_at',
+    }
+
+    def _resolve(self, key):
+        cols = super().keys()
+        if key == 'id':
+            for k in cols:
+                if k in self._PK:
+                    return k
+        elif key == 'status':
+            for k in cols:
+                if k in self._STATUS:
+                    return k
+        elif key in self._COL:
+            alt = self._COL[key]
+            if alt in cols:
+                return alt
+        return None
+
+    def __getitem__(self, key):
+        if isinstance(key, str) and key not in super().keys():
+            alt = self._resolve(key)
+            if alt:
+                return super().__getitem__(alt)
+        return super().__getitem__(key)
+
+    def get(self, key, default=None):
+        try:
+            return self[key]
+        except (KeyError, IndexError):
+            return default
 
 
 def init_db():
@@ -30,49 +81,49 @@ def init_db():
       type TEXT NOT NULL DEFAULT 'system', title TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '',
       target_view TEXT NOT NULL DEFAULT 'dashboard', entity_ref TEXT DEFAULT '',
       is_read INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+      FOREIGN KEY(user_id) REFERENCES users(user_id) ON DELETE CASCADE
     );
     CREATE TABLE IF NOT EXISTS lab_venues (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE,
-      type TEXT NOT NULL, location TEXT NOT NULL, capacity INTEGER NOT NULL CHECK(capacity > 0),
-      status TEXT NOT NULL DEFAULT 'Available' CHECK(status IN ('Available','Closed'))
+      venue_id INTEGER PRIMARY KEY AUTOINCREMENT, venue_name TEXT NOT NULL UNIQUE,
+      venue_type TEXT NOT NULL, venue_location TEXT NOT NULL, venue_capacity INTEGER NOT NULL CHECK(venue_capacity > 0),
+      venue_status TEXT NOT NULL DEFAULT 'Available' CHECK(venue_status IN ('Available','Closed'))
     );
     CREATE TABLE IF NOT EXISTS lab_spaces (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, venue_id INTEGER NOT NULL,
+      space_id INTEGER PRIMARY KEY AUTOINCREMENT, venue_id INTEGER NOT NULL,
       space_number TEXT NOT NULL, space_type TEXT NOT NULL DEFAULT 'Standard',
-      status TEXT NOT NULL DEFAULT 'Available' CHECK(status IN ('Available','Occupied','Closed')),
-      UNIQUE(venue_id, space_number), FOREIGN KEY(venue_id) REFERENCES lab_venues(id) ON DELETE RESTRICT
+      space_status TEXT NOT NULL DEFAULT 'Available' CHECK(space_status IN ('Available','Occupied','Closed')),
+      UNIQUE(venue_id, space_number), FOREIGN KEY(venue_id) REFERENCES lab_venues(venue_id) ON DELETE RESTRICT
     );
     CREATE TABLE IF NOT EXISTS slot_bookings (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, reference TEXT NOT NULL UNIQUE,
+      booking_id INTEGER PRIMARY KEY AUTOINCREMENT, reference TEXT NOT NULL UNIQUE,
       requester TEXT NOT NULL, space_id INTEGER NOT NULL, booking_date TEXT NOT NULL,
       start_time TEXT NOT NULL, end_time TEXT NOT NULL, purpose TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'Pending' CHECK(status IN ('Pending','Approved','Confirmed','Rejected','Checked-in','Cancelled','Completed')),
-      checkin_at TEXT, checkout_at TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY(space_id) REFERENCES lab_spaces(id)
+      booking_status TEXT NOT NULL DEFAULT 'Pending' CHECK(booking_status IN ('Pending','Approved','Confirmed','Rejected','Checked-in','Cancelled','Completed')),
+      checkedin_at TEXT, checkout_at TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY(space_id) REFERENCES lab_spaces(space_id)
     );
     CREATE TABLE IF NOT EXISTS equipment (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, category TEXT NOT NULL,
-      specifications TEXT NOT NULL DEFAULT '', total_quantity INTEGER NOT NULL CHECK(total_quantity >= 0),
-      available_quantity INTEGER NOT NULL CHECK(available_quantity >= 0), status TEXT NOT NULL DEFAULT 'Available'
+      equipment_id INTEGER PRIMARY KEY AUTOINCREMENT, equipment_name TEXT NOT NULL UNIQUE, category TEXT NOT NULL,
+      equipment_specifications TEXT NOT NULL DEFAULT '', total_quantity INTEGER NOT NULL CHECK(total_quantity >= 0),
+      available_quantity INTEGER NOT NULL CHECK(available_quantity >= 0), equipment_availability_status TEXT NOT NULL DEFAULT 'Available'
     );
     CREATE TABLE IF NOT EXISTS borrowing_requests (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, reference TEXT NOT NULL UNIQUE,
-      student_id INTEGER, student TEXT NOT NULL, equipment_id INTEGER NOT NULL, quantity INTEGER NOT NULL CHECK(quantity > 0),
-      expected_return TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Pending'
-        CHECK(status IN ('Pending','Approved','Borrowed','Returned','Overdue','Rejected')),
+      request_id INTEGER PRIMARY KEY AUTOINCREMENT, reference TEXT NOT NULL UNIQUE,
+      user_id INTEGER, student TEXT NOT NULL, equipment_id INTEGER NOT NULL, quantity INTEGER NOT NULL CHECK(quantity > 0),
+      expected_return_at TEXT NOT NULL, request_status TEXT NOT NULL DEFAULT 'Pending'
+        CHECK(request_status IN ('Pending','Approved','Borrowed','Returned','Overdue','Rejected')),
       pickup_at TEXT, returned_at TEXT, condition TEXT, return_notes TEXT,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY(equipment_id) REFERENCES equipment(id)
+      FOREIGN KEY(equipment_id) REFERENCES equipment(equipment_id)
     );
     CREATE TABLE IF NOT EXISTS students (
       id INTEGER PRIMARY KEY AUTOINCREMENT, student_id TEXT UNIQUE,
       name TEXT NOT NULL, email TEXT UNIQUE, status TEXT NOT NULL DEFAULT 'Active'
     );
     CREATE TABLE IF NOT EXISTS equipment_returns (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, borrowing_request_id INTEGER NOT NULL,
-      return_timestamp TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      condition TEXT NOT NULL DEFAULT 'Good', return_notes TEXT NOT NULL DEFAULT ''
+      return_id INTEGER PRIMARY KEY AUTOINCREMENT, request_id INTEGER NOT NULL,
+      returned_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      equipment_condition TEXT NOT NULL DEFAULT 'Good', return_note TEXT NOT NULL DEFAULT ''
     );
     CREATE TABLE IF NOT EXISTS violations (
       id INTEGER PRIMARY KEY AUTOINCREMENT, borrowing_request_id INTEGER NOT NULL,
@@ -85,38 +136,38 @@ def init_db():
       details TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
     CREATE TABLE IF NOT EXISTS users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER PRIMARY KEY AUTOINCREMENT,
       university_id TEXT UNIQUE, full_name TEXT NOT NULL, email TEXT NOT NULL UNIQUE,
-      password_hash TEXT NOT NULL DEFAULT '', role TEXT NOT NULL DEFAULT 'Student',
+      password TEXT NOT NULL DEFAULT '', role TEXT NOT NULL DEFAULT 'Student',
       phone_number TEXT DEFAULT '', academic_program TEXT DEFAULT '', study_level TEXT DEFAULT '',
       emergency_contact_name TEXT DEFAULT '', emergency_contact_phone TEXT DEFAULT '',
       account_status TEXT NOT NULL DEFAULT 'Pending', profile_image TEXT DEFAULT '',
       verified_by INTEGER, verified_at TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, deleted_at TEXT,
-      FOREIGN KEY(verified_by) REFERENCES users(id)
+      FOREIGN KEY(verified_by) REFERENCES users(user_id)
     );
     CREATE TABLE IF NOT EXISTS borrowing_verifications (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL,
+      verification_id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL,
       student_id_document TEXT NOT NULL DEFAULT '', course_enrollment_document TEXT NOT NULL DEFAULT '',
       verification_status TEXT NOT NULL DEFAULT 'Pending', reviewed_by INTEGER, review_remarks TEXT DEFAULT '',
       submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, reviewed_at TEXT,
-      FOREIGN KEY(user_id) REFERENCES users(id), FOREIGN KEY(reviewed_by) REFERENCES users(id)
+      FOREIGN KEY(user_id) REFERENCES users(user_id), FOREIGN KEY(reviewed_by) REFERENCES users(user_id)
     );
     CREATE TABLE IF NOT EXISTS penalty_rules (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, violation_type TEXT NOT NULL UNIQUE,
+      rule_id INTEGER PRIMARY KEY AUTOINCREMENT, violation_type TEXT NOT NULL UNIQUE,
       description TEXT NOT NULL DEFAULT '', default_penalty_points INTEGER NOT NULL CHECK(default_penalty_points > 0),
       default_fine_amount REAL NOT NULL DEFAULT 0 CHECK(default_fine_amount >= 0), suspension_days INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS penalties (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, rule_id INTEGER NOT NULL,
+      penalty_id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, rule_id INTEGER NOT NULL,
       booking_id INTEGER, request_id INTEGER, resolved_by INTEGER, points_assigned INTEGER NOT NULL CHECK(points_assigned > 0),
       fine_amount REAL NOT NULL DEFAULT 0 CHECK(fine_amount >= 0), restriction_until TEXT,
       penalty_status TEXT NOT NULL DEFAULT 'Open' CHECK(penalty_status IN ('Open','Paid','Resolved','Cancelled')),
       issued_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, resolved_at TEXT, issued_by INTEGER,
       qr_code TEXT UNIQUE, payment_due_date TEXT,
-      FOREIGN KEY(user_id) REFERENCES users(id), FOREIGN KEY(rule_id) REFERENCES penalty_rules(id),
-      FOREIGN KEY(booking_id) REFERENCES slot_bookings(id), FOREIGN KEY(request_id) REFERENCES borrowing_requests(id),
-      FOREIGN KEY(resolved_by) REFERENCES users(id), FOREIGN KEY(issued_by) REFERENCES users(id)
+      FOREIGN KEY(user_id) REFERENCES users(user_id), FOREIGN KEY(rule_id) REFERENCES penalty_rules(rule_id),
+      FOREIGN KEY(booking_id) REFERENCES slot_bookings(booking_id), FOREIGN KEY(request_id) REFERENCES borrowing_requests(request_id),
+      FOREIGN KEY(resolved_by) REFERENCES users(user_id), FOREIGN KEY(issued_by) REFERENCES users(user_id)
     );
     ''')
     notification_columns={row[1] for row in c.execute('PRAGMA table_info(notifications)').fetchall()}
@@ -127,8 +178,8 @@ def init_db():
     c.execute('CREATE INDEX IF NOT EXISTS idx_notifications_user_read ON notifications(user_id,is_read,created_at)')
     equipment_columns={row[1] for row in c.execute('PRAGMA table_info(equipment)').fetchall()}
     if 'lifecycle_state' not in equipment_columns: c.execute("ALTER TABLE equipment ADD COLUMN lifecycle_state TEXT NOT NULL DEFAULT 'available'")
-    c.execute('''CREATE TABLE IF NOT EXISTS equipment_events (id INTEGER PRIMARY KEY AUTOINCREMENT,equipment_id INTEGER NOT NULL,event_type TEXT NOT NULL,condition TEXT,notes TEXT NOT NULL DEFAULT '',actor_id INTEGER,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(equipment_id) REFERENCES equipment(id))''')
-    c.execute('''CREATE TABLE IF NOT EXISTS equipment_maintenance (id INTEGER PRIMARY KEY AUTOINCREMENT,equipment_id INTEGER NOT NULL,reason TEXT NOT NULL,scheduled_date TEXT,completed_at TEXT,notes TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'Open',created_by INTEGER,FOREIGN KEY(equipment_id) REFERENCES equipment(id))''')
+    c.execute('''CREATE TABLE IF NOT EXISTS equipment_events (id INTEGER PRIMARY KEY AUTOINCREMENT,equipment_id INTEGER NOT NULL,event_type TEXT NOT NULL,condition TEXT,notes TEXT NOT NULL DEFAULT '',actor_id INTEGER,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(equipment_id) REFERENCES equipment(equipment_id))''')
+    c.execute('''CREATE TABLE IF NOT EXISTS equipment_maintenance (id INTEGER PRIMARY KEY AUTOINCREMENT,equipment_id INTEGER NOT NULL,reason TEXT NOT NULL,scheduled_date TEXT,completed_at TEXT,notes TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'Open',created_by INTEGER,FOREIGN KEY(equipment_id) REFERENCES equipment(equipment_id))''')
     # Add ERD fields to existing equipment without deleting current catalogue data.
     equipment_columns = {row[1] for row in c.execute('PRAGMA table_info(equipment)').fetchall()}
     for column, definition in {
@@ -147,64 +198,39 @@ def init_db():
     default_rules=[('Late return','Equipment returned after due date',10,0,180),('Equipment damage','Equipment returned damaged',15,0,180),('Missing equipment','Equipment not returned',20,0,365),('Improper lab conduct','Improper laboratory behaviour',15,0,180)]
     for rule in default_rules:
         c.execute('INSERT OR IGNORE INTO penalty_rules(violation_type,description,default_penalty_points,default_fine_amount,suspension_days) VALUES (?,?,?,?,?)',rule)
-    # Migrate legacy booking status constraint to approval-aware lifecycle.
-    booking_sql = c.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='slot_bookings'").fetchone()[0] or ''
-    if "'Pending'" not in booking_sql or "'Rejected'" not in booking_sql or "'Checked-in'" not in booking_sql:
-        c.execute('ALTER TABLE slot_bookings RENAME TO slot_bookings_legacy')
-        c.execute('''CREATE TABLE slot_bookings (
-          id INTEGER PRIMARY KEY AUTOINCREMENT, reference TEXT NOT NULL UNIQUE,
-          requester TEXT NOT NULL, space_id INTEGER NOT NULL, booking_date TEXT NOT NULL,
-          start_time TEXT NOT NULL, end_time TEXT NOT NULL, purpose TEXT NOT NULL,
-          status TEXT NOT NULL DEFAULT 'Pending' CHECK(status IN ('Pending','Approved','Confirmed','Rejected','Checked-in','Cancelled','Completed')),
-          checkin_at TEXT, checkout_at TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-          student_id INTEGER, FOREIGN KEY(space_id) REFERENCES lab_spaces(id)
-        )''')
-        c.execute('''INSERT INTO slot_bookings(id,reference,requester,space_id,booking_date,start_time,end_time,purpose,status,checkin_at,checkout_at,created_at,student_id)
-                     SELECT id,reference,requester,space_id,booking_date,start_time,end_time,purpose,status,checkin_at,checkout_at,created_at,student_id FROM slot_bookings_legacy''')
-        c.execute('DROP TABLE slot_bookings_legacy')
+    # Slot lifecycle constraint comes from the current schema.
 
     # Migrate existing slot booking records to report relationship.
     booking_columns = {row[1] for row in c.execute('PRAGMA table_info(slot_bookings)').fetchall()}
-    if 'student_id' not in booking_columns:
-        c.execute('ALTER TABLE slot_bookings ADD COLUMN student_id INTEGER')
-    # Additive Module 2 calendar migration; preserve existing booking rows.
-    booking_columns = {row[1] for row in c.execute('PRAGMA table_info(slot_bookings)').fetchall()}
-    for column, definition in {
-        'recurrence_group_id': 'TEXT',
-        'recurrence_index': 'INTEGER',
-        'recurrence_rule': "TEXT NOT NULL DEFAULT 'none'",
-        'recurrence_end_date': 'TEXT'
-    }.items():
-        if column not in booking_columns:
-            c.execute(f'ALTER TABLE slot_bookings ADD COLUMN {column} {definition}')
+    if 'user_id' not in booking_columns:
+        c.execute('ALTER TABLE slot_bookings ADD COLUMN user_id INTEGER')
     c.execute('''CREATE TABLE IF NOT EXISTS maintenance_blackouts (
       id INTEGER PRIMARY KEY AUTOINCREMENT, space_id INTEGER, venue_id INTEGER,
       start_date TEXT NOT NULL, end_date TEXT NOT NULL, start_time TEXT, end_time TEXT,
       reason TEXT NOT NULL DEFAULT 'Maintenance', created_by INTEGER,
       active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY(space_id) REFERENCES lab_spaces(id), FOREIGN KEY(venue_id) REFERENCES lab_venues(id),
-      FOREIGN KEY(created_by) REFERENCES users(id)
+      FOREIGN KEY(space_id) REFERENCES lab_spaces(space_id), FOREIGN KEY(venue_id) REFERENCES lab_venues(venue_id),
+      FOREIGN KEY(created_by) REFERENCES users(user_id)
     )''')
     c.execute('CREATE INDEX IF NOT EXISTS idx_slot_bookings_calendar ON slot_bookings(space_id,booking_date,start_time,end_time)')
     c.execute('CREATE INDEX IF NOT EXISTS idx_maintenance_blackouts_dates ON maintenance_blackouts(start_date,end_date,active)')
-    c.execute("UPDATE slot_bookings SET recurrence_rule='none' WHERE recurrence_rule IS NULL OR recurrence_rule=''")
     if c.execute('SELECT COUNT(*) FROM lab_venues').fetchone()[0] == 0:
-        cur=c.execute("INSERT INTO lab_venues(name,type,location,capacity) VALUES (?,?,?,?)", ('Computer Laboratory 1','Computer Lab','Block A · Level 2',30))
+        cur=c.execute("INSERT INTO lab_venues(venue_name,venue_type,venue_location,venue_capacity) VALUES (?,?,?,?)", ('Computer Laboratory 1','Computer Lab','Block A · Level 2',30))
         v1=cur.lastrowid
-        cur=c.execute("INSERT INTO lab_venues(name,type,location,capacity) VALUES (?,?,?,?)", ('Electronics Laboratory','Electronics Lab','Block B · Level 1',24))
+        cur=c.execute("INSERT INTO lab_venues(venue_name,venue_type,venue_location,venue_capacity) VALUES (?,?,?,?)", ('Electronics Laboratory','Electronics Lab','Block B · Level 1',24))
         v2=cur.lastrowid
         for i in range(1,5): c.execute("INSERT INTO lab_spaces(venue_id,space_number) VALUES (?,?)",(v1,f'L-{i:02d}'))
         for i in range(1,4): c.execute("INSERT INTO lab_spaces(venue_id,space_number) VALUES (?,?)",(v2,f'L-{i:02d}'))
     if c.execute('SELECT COUNT(*) FROM equipment').fetchone()[0] == 0:
         for x in [('Arduino Uno Kit','Microcontroller','Arduino starter kit',8),('Digital Multimeter','Testing','Digital measurement device',5),('Raspberry Pi 4 Kit','Computer','Raspberry Pi development kit',3)]:
-            c.execute('INSERT INTO equipment(name,category,specifications,total_quantity,available_quantity) VALUES (?,?,?,?,?)',(*x,x[3]))
+            c.execute('INSERT INTO equipment(equipment_name,category,equipment_specifications,total_quantity,available_quantity) VALUES (?,?,?,?,?)',(*x,x[3]))
     seed_users=[('DEMO-STUDENT','Student','student@myfklab.local','student123','Student'),('DEMO-FACULTY','Faculty Staff','faculty@myfklab.local','faculty123','Faculty Staff'),('DEMO-ADMIN','Lab Administrator','admin@myfklab.local','admin123','Lab Administrator'),('DEMO-TECH','Lab Technical Staff','technician@myfklab.local','tech123','Lab Technical Staff')]
     for university_id,name,email,password,role_name in seed_users:
-        existing=c.execute('SELECT id FROM users WHERE email=?',(email,)).fetchone()
-        if not existing: c.execute("INSERT INTO users(university_id,full_name,email,password_hash,role,account_status) VALUES (?,?,?,?,?,'Approved')",(university_id,name,email,_hash(password),role_name))
+        existing=c.execute('SELECT user_id FROM users WHERE email=?',(email,)).fetchone()
+        if not existing: c.execute("INSERT INTO users(university_id,full_name,email,password,role,account_status) VALUES (?,?,?,?,?,'Approved')",(university_id,name,email,_hash(password),role_name))
         else: c.execute('UPDATE users SET full_name=? WHERE email=? AND full_name LIKE ?', (name,email,'Demo %'))
-    for row in c.execute("SELECT id FROM equipment WHERE equipment_qr_code IS NULL OR equipment_qr_code='' ").fetchall():
-        c.execute("UPDATE equipment SET equipment_qr_code=? WHERE id=?",('EQ-'+uuid.uuid4().hex[:10].upper(),row[0]))
+    for row in c.execute("SELECT equipment_id FROM equipment WHERE equipment_qr_code IS NULL OR equipment_qr_code='' ").fetchall():
+        c.execute("UPDATE equipment SET equipment_qr_code=? WHERE equipment_id=?",('EQ-'+uuid.uuid4().hex[:10].upper(),row[0]))
     c.commit(); c.close()
 
 
@@ -226,7 +252,7 @@ def get_or_create_student(c, name):
     return c.execute('INSERT INTO students(name) VALUES (?)',(name,)).lastrowid
 
 def refresh_overdue(c):
-    c.execute("UPDATE borrowing_requests SET status='Overdue' WHERE status='Borrowed' AND expected_return < date('now')")
+    c.execute("UPDATE borrowing_requests SET request_status='Overdue' WHERE request_status='Borrowed' AND expected_return_at < date('now')")
 
 def audit(c, h, action, entity_type, entity_ref='', details=''):
     actor=getattr(h,'_auth_role','System') or 'System'
@@ -255,15 +281,15 @@ def broadcast_ws(event):
             for conn in dead: WS_CLIENTS.discard(conn)
 
 def broadcast_booking_status(c, booking_id):
-    row=c.execute('SELECT id,status,space_id,reference,student_id FROM slot_bookings WHERE id=?',(booking_id,)).fetchone()
+    row=c.execute('SELECT booking_id,booking_status,space_id,reference,user_id FROM slot_bookings WHERE booking_id=?',(booking_id,)).fetchone()
     if row: broadcast_ws({'type':'booking_status','id':row['id'],'status':row['status'],'space_id':row['space_id'],'reference':row['reference'],'student_id':row['student_id']})
 
 def broadcast_borrowing_status(c, borrowing_id):
-    row=c.execute('SELECT id,status,student_id FROM borrowing_requests WHERE id=?',(borrowing_id,)).fetchone()
+    row=c.execute('SELECT request_id,request_status,user_id FROM borrowing_requests WHERE request_id=?',(borrowing_id,)).fetchone()
     if row: broadcast_ws({'type':'borrowing_status','id':row['id'],'status':row['status'],'student_id':row['student_id']})
 
 def broadcast_equipment_stock(c, equipment_id):
-    row=c.execute('SELECT id,available_quantity FROM equipment WHERE id=?',(equipment_id,)).fetchone()
+    row=c.execute('SELECT equipment_id,available_quantity FROM equipment WHERE equipment_id=?',(equipment_id,)).fetchone()
     if row: broadcast_ws({'type':'equipment_stock','equipment_id':row['id'],'available':row['available_quantity']})
 
 def dispatch_realtime(c, kind, entity_id):
@@ -338,85 +364,85 @@ def api(h, method, path):
         if handle_module3(h, method, path + query_string, c, route_deps): return
         if handle_module4(h, method, path + query_string, c, route_deps): return
         if method=='GET' and path=='/api/summary':
-            send(h,200,{'venues':c.execute("SELECT COUNT(*) FROM lab_venues WHERE status='Available'").fetchone()[0],'spaces':c.execute("SELECT COUNT(*) FROM lab_spaces WHERE status='Available'").fetchone()[0],'reservations':c.execute("SELECT COUNT(*) FROM slot_bookings WHERE status='Confirmed'").fetchone()[0],'borrowings':c.execute("SELECT COUNT(*) FROM borrowing_requests WHERE status='Borrowed'").fetchone()[0]}); return
+            send(h,200,{'venues':c.execute("SELECT COUNT(*) FROM lab_venues WHERE venue_status='Available'").fetchone()[0],'spaces':c.execute("SELECT COUNT(*) FROM lab_spaces WHERE space_status='Available'").fetchone()[0],'reservations':c.execute("SELECT COUNT(*) FROM slot_bookings WHERE booking_status='Confirmed'").fetchone()[0],'borrowings':c.execute("SELECT COUNT(*) FROM borrowing_requests WHERE request_status='Borrowed'").fetchone()[0]}); return
         if method=='GET' and path=='/api/lab_venues':
-            send(h,200,[dict(x) for x in c.execute('SELECT v.*,COUNT(s.id) lab_spaces FROM lab_venues v LEFT JOIN lab_spaces s ON s.venue_id=v.id AND s.status != "Closed" GROUP BY v.id ORDER BY v.id').fetchall()]); return
+            send(h,200,[dict(x) for x in c.execute('SELECT v.*,COUNT(s.space_id) lab_spaces FROM lab_venues v LEFT JOIN lab_spaces s ON s.venue_id=v.venue_id AND s.space_status != "Closed" GROUP BY v.venue_id ORDER BY v.venue_id').fetchall()]); return
         if method=='POST' and path=='/api/lab_venues':
-            b=json_body(h); c.execute('INSERT INTO lab_venues(name,type,location,capacity) VALUES (?,?,?,?)',(b['name'],b.get('type','General Lab'),b.get('location','To be assigned'),int(b['capacity']))); vid=c.lastrowid; c.execute('INSERT INTO lab_spaces(venue_id,space_number) VALUES (?,?)',(vid,'L-01')); c.commit(); send(h,201,one('SELECT * FROM lab_venues WHERE id=?',(vid,))); return
+            b=json_body(h); c.execute('INSERT INTO lab_venues(venue_name,venue_type,venue_location,venue_capacity) VALUES (?,?,?,?)',(b['name'],b.get('type','General Lab'),b.get('location','To be assigned'),int(b['capacity']))); vid=c.lastrowid; c.execute('INSERT INTO lab_spaces(venue_id,space_number) VALUES (?,?)',(vid,'L-01')); c.commit(); send(h,201,one('SELECT * FROM lab_venues WHERE venue_id=?',(vid,))); return
         if method=='PATCH' and path.startswith('/api/lab_venues/'):
-            vid=int(path.split('/')[-1]); c.execute("UPDATE lab_venues SET status=CASE status WHEN 'Available' THEN 'Closed' ELSE 'Available' END WHERE id=?",(vid,)); c.commit(); send(h,200,{'ok':True}); return
+            vid=int(path.split('/')[-1]); c.execute("UPDATE lab_venues SET venue_status=CASE venue_status WHEN 'Available' THEN 'Closed' ELSE 'Available' END WHERE venue_id=?",(vid,)); c.commit(); send(h,200,{'ok':True}); return
         if method=='GET' and path=='/api/lab_spaces':
-            send(h,200,[dict(x) for x in c.execute('SELECT s.*,v.name venue_name FROM lab_spaces s JOIN lab_venues v ON v.id=s.venue_id WHERE s.status != "Closed" ORDER BY v.name,s.space_number').fetchall()]); return
+            send(h,200,[dict(x) for x in c.execute('SELECT s.*,v.venue_name venue_name FROM lab_spaces s JOIN lab_venues v ON v.venue_id=s.venue_id WHERE s.space_status != "Closed" ORDER BY v.venue_name,s.space_number').fetchall()]); return
         if method=='GET' and path=='/api/slot_bookings':
-            send(h,200,[dict(x) for x in c.execute('SELECT r.*,v.name venue_name,s.space_number FROM slot_bookings r JOIN lab_spaces s ON s.id=r.space_id JOIN lab_venues v ON v.id=s.venue_id ORDER BY r.id DESC').fetchall()]); return
+            send(h,200,[dict(x) for x in c.execute('SELECT r.*,v.venue_name venue_name,s.space_number FROM slot_bookings r JOIN lab_spaces s ON s.space_id=r.space_id JOIN lab_venues v ON v.venue_id=s.venue_id ORDER BY r.booking_id DESC').fetchall()]); return
         if method=='POST' and path=='/api/slot_bookings':
             b=json_body(h); allowed_slots={('08:00','10:00'),('10:00','12:00'),('12:00','14:00'),('14:00','16:00'),('16:00','18:00'),('18:00','20:00')}; slot=(b.get('start_time'),b.get('end_time'))
             if slot not in allowed_slots: send(h,400,{'error':'Invalid reservation time slot.'}); return
-            clash=c.execute("SELECT COUNT(*) FROM slot_bookings WHERE space_id=? AND booking_date=? AND status='Confirmed' AND NOT (end_time<=? OR start_time>=?)",(b['space_id'],b['booking_date'],b['start_time'],b['end_time'])).fetchone()[0]
+            clash=c.execute("SELECT COUNT(*) FROM slot_bookings WHERE space_id=? AND booking_date=? AND booking_status='Confirmed' AND NOT (end_time<=? OR start_time>=?)",(b['space_id'],b['booking_date'],b['start_time'],b['end_time'])).fetchone()[0]
             if clash: send(h,409,{'error':'This slot overlaps an existing confirmed reservation.'}); return
-            sid=get_or_create_student(c,b['requester']); ref='BK-'+uuid.uuid4().hex[:4].upper(); c.execute('INSERT INTO slot_bookings(reference,student_id,requester,space_id,booking_date,start_time,end_time,purpose) VALUES (?,?,?,?,?,?,?,?)',(ref,sid,b['requester'],b['space_id'],b['booking_date'],b['start_time'],b['end_time'],b['purpose'])); c.commit(); send(h,201,{'reference':ref}); return
+            sid=get_or_create_student(c,b['requester']); ref='BK-'+uuid.uuid4().hex[:4].upper(); c.execute('INSERT INTO slot_bookings(reference,user_id,requester,space_id,booking_date,start_time,end_time,purpose) VALUES (?,?,?,?,?,?,?,?)',(ref,sid,b['requester'],b['space_id'],b['booking_date'],b['start_time'],b['end_time'],b['purpose'])); c.commit(); send(h,201,{'reference':ref}); return
         if method=='PATCH' and path.startswith('/api/slot_bookings/'):
             rid=int(path.split('/')[-1]); b=json_body(h)
             action=b.get('action','cancel')
             if action=='checkin':
-                c.execute("UPDATE slot_bookings SET checkin_at=CURRENT_TIMESTAMP WHERE id=? AND status='Confirmed'",(rid,))
-                c.execute("UPDATE lab_spaces SET status='Occupied' WHERE id=(SELECT space_id FROM slot_bookings WHERE id=?)",(rid,))
+                c.execute("UPDATE slot_bookings SET checkedin_at=CURRENT_TIMESTAMP WHERE booking_id=? AND booking_status='Confirmed'",(rid,))
+                c.execute("UPDATE lab_spaces SET space_status='Occupied' WHERE space_id=(SELECT space_id FROM slot_bookings WHERE space_id=?)",(rid,))
             elif action=='checkout':
-                c.execute("UPDATE slot_bookings SET checkout_at=CURRENT_TIMESTAMP,status='Completed' WHERE id=? AND status='Confirmed'",(rid,))
-                c.execute("UPDATE lab_spaces SET status='Available' WHERE id=(SELECT space_id FROM slot_bookings WHERE id=?)",(rid,))
+                c.execute("UPDATE slot_bookings SET checkout_at=CURRENT_TIMESTAMP,booking_status='Completed' WHERE booking_id=? AND booking_status='Confirmed'",(rid,))
+                c.execute("UPDATE lab_spaces SET space_status='Available' WHERE space_id=(SELECT space_id FROM slot_bookings WHERE space_id=?)",(rid,))
             else:
-                c.execute("UPDATE slot_bookings SET status='Cancelled' WHERE id=?",(rid))
+                c.execute("UPDATE slot_bookings SET booking_status='Cancelled' WHERE booking_id=?",(rid))
             c.commit(); broadcast_booking_status(c,rid); send(h,200,{'ok':True}); return
         if method=='GET' and path=='/api/equipment':
-            send(h,200,[dict(x) for x in c.execute('SELECT * FROM equipment ORDER BY name').fetchall()]); return
+            send(h,200,[dict(x) for x in c.execute('SELECT * FROM equipment ORDER BY equipment_name').fetchall()]); return
         if method=='GET' and path=='/api/borrowing_requests':
-            send(h,200,[dict(x) for x in c.execute('SELECT b.*,e.name equipment_name FROM borrowing_requests b JOIN equipment e ON e.id=b.equipment_id ORDER BY b.id DESC').fetchall()]); return
+            send(h,200,[dict(x) for x in c.execute('SELECT b.*,e.equipment_name equipment_name FROM borrowing_requests b JOIN equipment e ON e.equipment_id=b.equipment_id ORDER BY b.request_id DESC').fetchall()]); return
         if method=='POST' and path=='/api/borrowing_requests':
-            b=json_body(h); q=int(b['quantity']); eq=c.execute('SELECT available_quantity FROM equipment WHERE id=?',(b['equipment_id'],)).fetchone()
+            b=json_body(h); q=int(b['quantity']); eq=c.execute('SELECT available_quantity FROM equipment WHERE equipment_id=?',(b['equipment_id'],)).fetchone()
             if not eq or q>eq[0]: send(h,409,{'error':'Quantity exceeds current availability.'}); return
-            sid=get_or_create_student(c,b['student']); ref='BR-'+uuid.uuid4().hex[:4].upper(); c.execute('INSERT INTO borrowing_requests(reference,student_id,student,equipment_id,quantity,expected_return,status,pickup_at) VALUES (?,?,?,?,?,?,"Borrowed",CURRENT_TIMESTAMP)',(ref,sid,b['student'],b['equipment_id'],q,b['expected_return'])); bid=c.execute('SELECT id FROM borrowing_requests WHERE reference=?',(ref,)).fetchone()['id']; c.execute('UPDATE equipment SET available_quantity=available_quantity-? WHERE id=?',(q,b['equipment_id'])); c.commit(); broadcast_equipment_stock(c,b['equipment_id']); broadcast_borrowing_status(c,bid); send(h,201,{'reference':ref}); return
+            sid=get_or_create_student(c,b['student']); ref='BR-'+uuid.uuid4().hex[:4].upper(); c.execute('INSERT INTO borrowing_requests(reference,user_id,student,equipment_id,quantity,expected_return_at,request_status,pickup_at) VALUES (?,?,?,?,?,?,"Borrowed",CURRENT_TIMESTAMP)',(ref,sid,b['student'],b['equipment_id'],q,b['expected_return'])); bid=c.execute('SELECT request_id FROM borrowing_requests WHERE reference=?',(ref,)).fetchone()['id']; c.execute('UPDATE equipment SET available_quantity=available_quantity-? WHERE equipment_id=?',(q,b['equipment_id'])); c.commit(); broadcast_equipment_stock(c,b['equipment_id']); broadcast_borrowing_status(c,bid); send(h,201,{'reference':ref}); return
         if method=='PATCH' and path.startswith('/api/borrowing_requests/'):
-            bid=int(path.split('/')[-1]); r=c.execute("SELECT equipment_id,quantity,status FROM borrowing_requests WHERE id=?",(bid,)).fetchone()
+            bid=int(path.split('/')[-1]); r=c.execute("SELECT equipment_id,quantity,request_status FROM borrowing_requests WHERE request_id=?",(bid,)).fetchone()
             if not r or r[2]!='Borrowed': send(h,400,{'error':'Borrowing is not active.'}); return
-            b=json_body(h); condition=b.get('condition','Good'); notes=b.get('return_notes','Processed by Lab Technical Staff'); c.execute("INSERT INTO equipment_returns(borrowing_request_id,condition,return_notes) VALUES (?,?,?)",(bid,condition,notes)); c.execute("UPDATE borrowing_requests SET status='Returned',returned_at=CURRENT_TIMESTAMP,condition=?,return_notes=? WHERE id=?",(condition,notes,bid)); c.execute('UPDATE equipment SET available_quantity=available_quantity+?,status=? WHERE id=?',(r[1],'Under Repair' if condition != 'Good' else 'Available',r[0])); c.commit(); broadcast_borrowing_status(c,bid); broadcast_equipment_stock(c,r[0]); send(h,200,{'ok':True}); return
+            b=json_body(h); condition=b.get('condition','Good'); notes=b.get('return_notes','Processed by Lab Technical Staff'); c.execute("INSERT INTO equipment_returns(request_id,equipment_condition,return_note) VALUES (?,?,?)",(bid,condition,notes)); c.execute("UPDATE borrowing_requests SET request_status='Returned',returned_at=CURRENT_TIMESTAMP,condition=?,return_notes=? WHERE request_id=?",(condition,notes,bid)); c.execute('UPDATE equipment SET available_quantity=available_quantity+?,equipment_availability_status=? WHERE equipment_id=?',(r[1],'Under Repair' if condition != 'Good' else 'Available',r[0])); c.commit(); broadcast_borrowing_status(c,bid); broadcast_equipment_stock(c,r[0]); send(h,200,{'ok':True}); return
         if method=='GET' and path=='/api/analytics':
             refresh_overdue(c)
-            venues=[dict(x) for x in c.execute("SELECT v.name,COUNT(s.id) spaces,COALESCE(SUM(CASE WHEN s.status='Available' THEN 1 ELSE 0 END),0) available_spaces,COALESCE(SUM(CASE WHEN s.status='Occupied' THEN 1 ELSE 0 END),0) occupied_spaces FROM lab_venues v LEFT JOIN lab_spaces s ON s.venue_id=v.id GROUP BY v.id ORDER BY v.name").fetchall()]
-            monthly=[dict(x) for x in c.execute("SELECT booking_date day,COUNT(*) bookings FROM slot_bookings WHERE status!='Cancelled' GROUP BY booking_date ORDER BY booking_date DESC LIMIT 14").fetchall()]
-            conditions=[dict(x) for x in c.execute("SELECT condition,COUNT(*) total FROM equipment_returns GROUP BY condition").fetchall()]
-            send(h,200,{'venues':venues,'booking_trend':monthly,'return_conditions':conditions,'overdue':c.execute("SELECT COUNT(*) FROM borrowing_requests WHERE status='Overdue'").fetchone()[0]}); return
+            venues=[dict(x) for x in c.execute("SELECT v.venue_name,COUNT(s.space_id) spaces,COALESCE(SUM(CASE WHEN s.space_status='Available' THEN 1 ELSE 0 END),0) available_spaces,COALESCE(SUM(CASE WHEN s.space_status='Occupied' THEN 1 ELSE 0 END),0) occupied_spaces FROM lab_venues v LEFT JOIN lab_spaces s ON s.venue_id=v.venue_id GROUP BY v.venue_id ORDER BY v.venue_name").fetchall()]
+            monthly=[dict(x) for x in c.execute("SELECT booking_date day,COUNT(*) bookings FROM slot_bookings WHERE booking_status!='Cancelled' GROUP BY booking_date ORDER BY booking_date DESC LIMIT 14").fetchall()]
+            conditions=[dict(x) for x in c.execute("SELECT equipment_condition,COUNT(*) total FROM equipment_returns GROUP BY equipment_condition").fetchall()]
+            send(h,200,{'venues':venues,'booking_trend':monthly,'return_conditions':conditions,'overdue':c.execute("SELECT COUNT(*) FROM borrowing_requests WHERE request_status='Overdue'").fetchone()[0]}); return
         if method=='GET' and path=='/api/violations':
-            send(h,200,[dict(x) for x in c.execute("SELECT v.*,b.reference,b.student FROM violations v JOIN borrowing_requests b ON b.id=v.borrowing_request_id ORDER BY v.id DESC").fetchall()]); return
+            send(h,200,[dict(x) for x in c.execute("SELECT v.*,b.reference,b.student FROM violations v JOIN borrowing_requests b ON b.request_id=v.borrowing_request_id ORDER BY v.id DESC").fetchall()]); return
         if method=='GET' and path.startswith('/api/qr/'):
             ref=path.rsplit('/',1)[-1]
-            b=c.execute("SELECT id,reference,'borrowing' kind,status FROM borrowing_requests WHERE reference=? UNION ALL SELECT id,reference,'booking' kind,status FROM slot_bookings WHERE reference=?",(ref,ref)).fetchone()
+            b=c.execute("SELECT request_id,reference,'borrowing' kind,request_status FROM borrowing_requests WHERE reference=? UNION ALL SELECT request_id,reference,'booking' kind,request_status FROM slot_bookings WHERE reference=?",(ref,ref)).fetchone()
             if not b: send(h,404,{'error':'QR reference not found'}); return
             send(h,200,dict(b)); return
         if method=='POST' and path.startswith('/api/qr/'):
             ref=path.rsplit('/',1)[-1]; b=json_body(h); action=b.get('action')
-            row=c.execute("SELECT id,space_id FROM slot_bookings WHERE reference=?",(ref,)).fetchone()
+            row=c.execute("SELECT booking_id,space_id FROM slot_bookings WHERE reference=?",(ref,)).fetchone()
             if row:
-                if action=='checkin': c.execute("UPDATE slot_bookings SET checkin_at=CURRENT_TIMESTAMP WHERE id=? AND status='Confirmed'",(row['id'],)); c.execute("UPDATE lab_spaces SET status='Occupied' WHERE id=?",(row['space_id'],))
-                elif action=='checkout': c.execute("UPDATE slot_bookings SET checkout_at=CURRENT_TIMESTAMP,status='Completed' WHERE id=?",(row['id'],)); c.execute("UPDATE lab_spaces SET status='Available' WHERE id=?",(row['space_id'],))
+                if action=='checkin': c.execute("UPDATE slot_bookings SET checkedin_at=CURRENT_TIMESTAMP WHERE booking_id=? AND booking_status='Confirmed'",(row['id'],)); c.execute("UPDATE lab_spaces SET space_status='Occupied' WHERE space_id=?",(row['space_id'],))
+                elif action=='checkout': c.execute("UPDATE slot_bookings SET checkout_at=CURRENT_TIMESTAMP,booking_status='Completed' WHERE booking_id=?",(row['id'],)); c.execute("UPDATE lab_spaces SET space_status='Available' WHERE space_id=?",(row['space_id'],))
                 else: send(h,400,{'error':'Unsupported booking QR action'}); return
                 c.commit(); broadcast_booking_status(c,row['id']); send(h,200,{'ok':True,'kind':'booking','reference':ref,'action':action}); return
-            row=c.execute("SELECT id,status,equipment_id,quantity FROM borrowing_requests WHERE reference=?",(ref,)).fetchone()
+            row=c.execute("SELECT request_id,request_status,equipment_id,quantity FROM borrowing_requests WHERE reference=?",(ref,)).fetchone()
             if row:
                 if action=='checkout':
                     if row['status']!='Approved': send(h,409,{'error':f'Cannot checkout borrowing while status is {row["status"]}'}); return
-                    available=c.execute('SELECT available_quantity FROM equipment WHERE id=?',(row['equipment_id'],)).fetchone()
+                    available=c.execute('SELECT available_quantity FROM equipment WHERE equipment_id=?',(row['equipment_id'],)).fetchone()
                     if not available or available['available_quantity']<row['quantity']: send(h,409,{'error':'Equipment quantity is no longer available'}); return
-                    c.execute("UPDATE borrowing_requests SET status='Borrowed',pickup_at=CURRENT_TIMESTAMP WHERE id=?",(row['id'],)); c.execute('UPDATE equipment SET available_quantity=available_quantity-? WHERE id=?',(row['quantity'],row['equipment_id'])); c.commit(); broadcast_borrowing_status(c,row['id']); broadcast_equipment_stock(c,row['equipment_id']); send(h,200,{'ok':True,'kind':'borrowing','reference':ref,'action':action,'status':'Borrowed'}); return
+                    c.execute("UPDATE borrowing_requests SET request_status='Borrowed',pickup_at=CURRENT_TIMESTAMP WHERE request_id=?",(row['id'],)); c.execute('UPDATE equipment SET available_quantity=available_quantity-? WHERE equipment_id=?',(row['quantity'],row['equipment_id'])); c.commit(); broadcast_borrowing_status(c,row['id']); broadcast_equipment_stock(c,row['equipment_id']); send(h,200,{'ok':True,'kind':'borrowing','reference':ref,'action':action,'status':'Borrowed'}); return
                 if action!='return': send(h,400,{'error':'Use checkout or return for borrowing QR'}); return
                 if row['status'] not in ('Borrowed','Overdue'): send(h,409,{'error':f'Cannot return borrowing while status is {row["status"]}'}); return
-                condition=b.get('condition','Good'); notes=b.get('return_notes','Processed by Lab Technical Staff'); c.execute("INSERT INTO equipment_returns(borrowing_request_id,condition,return_notes) VALUES (?,?,?)",(row['id'],condition,notes)); c.execute("UPDATE borrowing_requests SET status='Returned',returned_at=CURRENT_TIMESTAMP,condition=?,return_notes=? WHERE id=?",(condition,notes,row['id'])); c.execute("UPDATE equipment SET available_quantity=available_quantity+?,status=? WHERE id=?",(row['quantity'],'Under Repair' if condition!='Good' else 'Available',row['equipment_id']));
+                condition=b.get('condition','Good'); notes=b.get('return_notes','Processed by Lab Technical Staff'); c.execute("INSERT INTO equipment_returns(request_id,equipment_condition,return_note) VALUES (?,?,?)",(row['id'],condition,notes)); c.execute("UPDATE borrowing_requests SET request_status='Returned',returned_at=CURRENT_TIMESTAMP,condition=?,return_notes=? WHERE request_id=?",(condition,notes,row['id'])); c.execute("UPDATE equipment SET available_quantity=available_quantity+?,equipment_availability_status=? WHERE equipment_id=?",(row['quantity'],'Under Repair' if condition!='Good' else 'Available',row['equipment_id']));
                 if condition!='Good': c.execute("INSERT INTO violations(borrowing_request_id,violation_type,description) VALUES (?,?,?)",(row['id'],condition,notes))
                 c.commit(); broadcast_borrowing_status(c,row['id']); broadcast_equipment_stock(c,row['equipment_id']); send(h,200,{'ok':True,'kind':'borrowing','reference':ref,'action':'return','condition':condition,'status':'Returned'}); return
             send(h,404,{'error':'QR reference not found'}); return
         if method=='POST' and path=='/api/lab_spaces':
             b=json_body(h); c.execute('INSERT INTO lab_spaces(venue_id,space_number,space_type) VALUES (?,?,?)',(int(b['venue_id']),b['space_number'],b.get('space_type','Standard'))); c.commit(); send(h,201,{'ok':True}); return
         if method=='PATCH' and path.startswith('/api/lab_spaces/'):
-            sid=int(path.rsplit('/',1)[-1]); b=json_body(h); status=b.get('status','Available'); c.execute('UPDATE lab_spaces SET status=? WHERE id=?',(status,sid)); c.commit(); send(h,200,{'ok':True}); return
+            sid=int(path.rsplit('/',1)[-1]); b=json_body(h); status=b.get('status','Available'); c.execute('UPDATE lab_spaces SET space_status=? WHERE space_id=?',(status,sid)); c.commit(); send(h,200,{'ok':True}); return
         send(h,404,{'error':'Not found'})
     except (KeyError, ValueError, sqlite3.IntegrityError) as e:
         c.rollback(); send(h,400,{'error':str(e)})
