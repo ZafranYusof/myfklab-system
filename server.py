@@ -43,6 +43,12 @@ class CompatRow(sqlite3.Row):
         'checkin_at': 'checkedin_at', 'expected_return': 'expected_return_at',
     }
 
+    def keys(self):
+        cols = list(super().keys())
+        aliases = ('id', 'status', 'name', 'type', 'location', 'capacity', 'specifications',
+                   'student_id', 'password_hash', 'checkin_at', 'expected_return')
+        return cols + [k for k in aliases if k not in cols and self._resolve(k)]
+
     def _resolve(self, key):
         cols = super().keys()
         if key == 'id':
@@ -368,7 +374,7 @@ def api(h, method, path):
         if method=='GET' and path=='/api/lab_venues':
             send(h,200,[dict(x) for x in c.execute('SELECT v.*,COUNT(s.space_id) lab_spaces FROM lab_venues v LEFT JOIN lab_spaces s ON s.venue_id=v.venue_id AND s.space_status != "Closed" GROUP BY v.venue_id ORDER BY v.venue_id').fetchall()]); return
         if method=='POST' and path=='/api/lab_venues':
-            b=json_body(h); c.execute('INSERT INTO lab_venues(venue_name,venue_type,venue_location,venue_capacity) VALUES (?,?,?,?)',(b['name'],b.get('type','General Lab'),b.get('location','To be assigned'),int(b['capacity']))); vid=c.lastrowid; c.execute('INSERT INTO lab_spaces(venue_id,space_number) VALUES (?,?)',(vid,'L-01')); c.commit(); send(h,201,one('SELECT * FROM lab_venues WHERE venue_id=?',(vid,))); return
+            b=json_body(h); cur=c.execute('INSERT INTO lab_venues(venue_name,venue_type,venue_location,venue_capacity) VALUES (?,?,?,?)',(b['name'],b.get('type','General Lab'),b.get('location','To be assigned'),int(b['capacity']))); vid=cur.lastrowid; c.execute('INSERT INTO lab_spaces(venue_id,space_number) VALUES (?,?)',(vid,'L-01')); c.commit(); send(h,201,one('SELECT * FROM lab_venues WHERE venue_id=?',(vid,))); return
         if method=='PATCH' and path.startswith('/api/lab_venues/'):
             vid=int(path.split('/')[-1]); c.execute("UPDATE lab_venues SET venue_status=CASE venue_status WHEN 'Available' THEN 'Closed' ELSE 'Available' END WHERE venue_id=?",(vid,)); c.commit(); send(h,200,{'ok':True}); return
         if method=='GET' and path=='/api/lab_spaces':
@@ -386,10 +392,10 @@ def api(h, method, path):
             action=b.get('action','cancel')
             if action=='checkin':
                 c.execute("UPDATE slot_bookings SET checkedin_at=CURRENT_TIMESTAMP WHERE booking_id=? AND booking_status='Confirmed'",(rid,))
-                c.execute("UPDATE lab_spaces SET space_status='Occupied' WHERE space_id=(SELECT space_id FROM slot_bookings WHERE space_id=?)",(rid,))
+                c.execute("UPDATE lab_spaces SET space_status='Occupied' WHERE space_id=(SELECT space_id FROM slot_bookings WHERE booking_id=?)",(rid,))
             elif action=='checkout':
                 c.execute("UPDATE slot_bookings SET checkout_at=CURRENT_TIMESTAMP,booking_status='Completed' WHERE booking_id=? AND booking_status='Confirmed'",(rid,))
-                c.execute("UPDATE lab_spaces SET space_status='Available' WHERE space_id=(SELECT space_id FROM slot_bookings WHERE space_id=?)",(rid,))
+                c.execute("UPDATE lab_spaces SET space_status='Available' WHERE space_id=(SELECT space_id FROM slot_bookings WHERE booking_id=?)",(rid,))
             else:
                 c.execute("UPDATE slot_bookings SET booking_status='Cancelled' WHERE booking_id=?",(rid))
             c.commit(); broadcast_booking_status(c,rid); send(h,200,{'ok':True}); return
@@ -415,7 +421,7 @@ def api(h, method, path):
             send(h,200,[dict(x) for x in c.execute("SELECT v.*,b.reference,b.student FROM violations v JOIN borrowing_requests b ON b.request_id=v.borrowing_request_id ORDER BY v.id DESC").fetchall()]); return
         if method=='GET' and path.startswith('/api/qr/'):
             ref=path.rsplit('/',1)[-1]
-            b=c.execute("SELECT request_id,reference,'borrowing' kind,request_status FROM borrowing_requests WHERE reference=? UNION ALL SELECT request_id,reference,'booking' kind,request_status FROM slot_bookings WHERE reference=?",(ref,ref)).fetchone()
+            b=c.execute("SELECT request_id AS id,reference,'borrowing' kind,request_status AS status FROM borrowing_requests WHERE reference=? UNION ALL SELECT booking_id AS id,reference,'booking' kind,booking_status AS status FROM slot_bookings WHERE reference=?",(ref,ref)).fetchone()
             if not b: send(h,404,{'error':'QR reference not found'}); return
             send(h,200,dict(b)); return
         if method=='POST' and path.startswith('/api/qr/'):
@@ -462,6 +468,7 @@ class Handler(SimpleHTTPRequestHandler):
         else: super().do_GET()
     def do_POST(self): api(self,'POST',urlparse(self.path).path) if self.path.startswith('/api/') else send(self,404,{'error':'Not found'})
     def do_PATCH(self): api(self,'PATCH',urlparse(self.path).path) if self.path.startswith('/api/') else send(self,404,{'error':'Not found'})
+    def do_DELETE(self): api(self,'DELETE',urlparse(self.path).path) if self.path.startswith('/api/') else send(self,404,{'error':'Not found'})
     def log_message(self,*args): pass
 
 if __name__=='__main__':

@@ -21,7 +21,7 @@ import hmac
 ROLES = ('Student','Faculty Staff','Lab Administrator','Lab Technical Staff')
 
 def _safe_user(row):
-    d=dict(row); d.pop('password_hash',None); return d
+    d=dict(row); d.pop('password',None); d.pop('password_hash',None); return d
 
 def _role(h):
     token=verify_token(bearer(h.headers))
@@ -83,7 +83,7 @@ def handle(h, method, path, c, deps):
         query="SELECT v.*,u.full_name,u.email FROM borrowing_verifications v JOIN users u ON u.user_id=v.user_id"
         args=()
         if _role(h) not in STAFF: query+=' WHERE v.user_id=?'; args=(uid,)
-        query+=' ORDER BY v.venue_id DESC'; send(h,200,[dict(x) for x in c.execute(query,args).fetchall()]); return True
+        query+=' ORDER BY v.verification_id DESC'; send(h,200,[dict(x) for x in c.execute(query,args).fetchall()]); return True
     if method == 'PATCH' and path.startswith('/api/module1/verifications/'):
         if not _require_staff(h,send): return True
         vid=int(path.rsplit('/',1)[-1]); b=json_body(h); status=b.get('verification_status','Approved')
@@ -98,8 +98,8 @@ def handle(h, method, path, c, deps):
     if method=='GET' and path.startswith('/api/module1/equipment/qr/'):
         qr=path.rsplit('/',1)[-1]; row=c.execute('SELECT e.*,v.venue_name venue_name FROM equipment e LEFT JOIN lab_venues v ON v.venue_id=e.venue_id WHERE e.equipment_qr_code=? AND e.deleted_at IS NULL',(qr,)).fetchone()
         if not row: send(h,404,{'error':'Equipment QR not found.'}); return True
-        events=[dict(x) for x in c.execute('SELECT * FROM equipment_events WHERE equipment_id=? ORDER BY id DESC LIMIT 20',(row['id'],)).fetchall()]
-        maintenance=[dict(x) for x in c.execute('SELECT * FROM equipment_maintenance WHERE equipment_id=? ORDER BY id DESC LIMIT 20',(row['id'],)).fetchall()]
+        events=[dict(x) for x in c.execute('SELECT * FROM equipment_events WHERE equipment_id=? ORDER BY id DESC LIMIT 20',(row['equipment_id'],)).fetchall()]
+        maintenance=[dict(x) for x in c.execute('SELECT * FROM equipment_maintenance WHERE equipment_id=? ORDER BY id DESC LIMIT 20',(row['equipment_id'],)).fetchall()]
         send(h,200,{'equipment':dict(row),'events':events,'maintenance':maintenance}); return True
     if method=='PATCH' and path.startswith('/api/module1/equipment/'):
         if not _require_staff(h,send): return True
@@ -130,7 +130,7 @@ def handle(h, method, path, c, deps):
         if method=='PATCH':
             fields=[x for x in ('name','category','specifications','status','venue_id','equipment_owner') if x in b]
             if not fields: send(h,400,{'error':'No editable fields supplied.'}); return True
-            c.execute('UPDATE equipment SET '+','.join(x+'=?' for x in fields)+' WHERE id=?',*[b[x] for x in fields]+[eid]); c.commit(); send(h,200,{'ok':True}); return True
+            c.execute('UPDATE equipment SET '+','.join(x+'=?' for x in fields)+' WHERE equipment_id=?',*[b[x] for x in fields]+[eid]); c.commit(); send(h,200,{'ok':True}); return True
         if method=='DELETE': c.execute("UPDATE equipment SET deleted_at=CURRENT_TIMESTAMP,equipment_availability_status='Retired' WHERE equipment_id=?",(eid,)); c.commit(); send(h,200,{'ok':True}); return True
     return False
 

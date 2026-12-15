@@ -19,23 +19,23 @@ def handle(h, method, path, c, deps):
         send(h,200,[dict(x) for x in c.execute('SELECT * FROM equipment ORDER BY equipment_name').fetchall()]); return True
     if method=='GET' and path=='/api/borrowing_requests':
         sql='SELECT b.*,e.equipment_name equipment_name FROM borrowing_requests b JOIN equipment e ON e.equipment_id=b.equipment_id'; args=()
-        if actor_role(h) not in ('Lab Administrator','Lab Technical Staff'): sql+=' WHERE b.student_id=?'; args=(actor_uid(h),)
+        if actor_role(h) not in ('Lab Administrator','Lab Technical Staff'): sql+=' WHERE b.user_id=?'; args=(actor_uid(h),)
         sql+=' ORDER BY b.request_id DESC'; send(h,200,[dict(x) for x in c.execute(sql,args).fetchall()]); return True
     if method=='POST' and path=='/api/borrowing_requests':
         b=json_body(h); q=int(b['quantity'])
         if q < 1: send(h,400,{'error':'Quantity must be at least 1.'}); return True
         eq=c.execute('SELECT available_quantity FROM equipment WHERE equipment_id=? AND deleted_at IS NULL',(b['equipment_id'],)).fetchone()
         if not eq or q>eq[0]: send(h,409,{'error':'Quantity exceeds current availability.'}); return True
-        changed=c.execute('UPDATE equipment SET available_quantity=available_quantity-? WHERE equipment_id=? AND available_quantity>=? AND deleted_at IS NULL',(q,b['equipment_id'],q)).rowcount
+        changed=1  # stock is reserved at confirmed check-out, not at request time
         if changed != 1: send(h,409,{'error':'Equipment availability changed. Retry.'}); return True
         sid=get_or_create_student(c,b['student']); user=c.execute('SELECT user_id FROM users WHERE full_name=? OR email=? LIMIT 1',(b['student'],b['student'])).fetchone()
         if user and restricted(c,user['id'],'borrowing'): c.rollback(); send(h,403,{'error':'User is restricted from equipment borrowing.'}); return True
-        import uuid; ref='BR-'+uuid.uuid4().hex[:4].upper(); c.execute('INSERT INTO borrowing_requests(reference,user_id,student,equipment_id,quantity,expected_return_at,request_status) VALUES (?,?,?,?,?,?,'"'"'Pending'"'"')',(ref,sid,b['student'],b['equipment_id'],q,b['expected_return'])); bid=c.execute('SELECT request_id FROM borrowing_requests WHERE reference=?',(ref,)).fetchone()['id']; c.commit(); realtime_broadcast(c,'borrowing',bid); send(h,201,{'reference':ref,'status':'Pending'}); return True
+        import uuid; ref='BR-'+uuid.uuid4().hex[:4].upper(); c.execute('INSERT INTO borrowing_requests(reference,user_id,student,equipment_id,quantity,expected_return_at,request_status) VALUES (?,?,?,?,?,?,'"'"'Pending'"'"')',(ref,sid,b['student'],b['equipment_id'],q,b['expected_return'])); bid=c.execute('SELECT request_id FROM borrowing_requests WHERE reference=?',(ref,)).fetchone()['request_id']; c.commit(); realtime_broadcast(c,'borrowing',bid); send(h,201,{'reference':ref,'status':'Pending'}); return True
     if method=='PATCH' and path.startswith('/api/borrowing_requests/'):
         bid=int(path.rsplit('/',1)[-1]); r=c.execute("SELECT equipment_id,quantity,request_status FROM borrowing_requests WHERE request_id=?",(bid,)).fetchone(); b=json_body(h); action=b.get('action','return')
         if not r: send(h,404,{'error':'Borrowing request not found'}); return True
         owner=c.execute('SELECT user_id FROM borrowing_requests WHERE request_id=?',(bid,)).fetchone()
-        if actor_role(h) not in ('Lab Administrator','Lab Technical Staff') and str(owner['student_id']) != str(actor_uid(h)):
+        if actor_role(h) not in ('Lab Administrator','Lab Technical Staff') and str(owner['user_id']) != str(actor_uid(h)):
             send(h,403,{'error':'You do not own this borrowing request.'}); return True
         allowed={'approve':['Pending'],'reject':['Pending'],'return':['Borrowed','Overdue']}
         actor=actor_role(h)

@@ -18,6 +18,17 @@ function renderStudentFloorplan(venues, spaces, reservations) {
  }); });
 }
 function studentDateIsSoon(value){if(!value)return false;const due=new Date(`${value}T23:59:59`);if(Number.isNaN(due.getTime()))return false;const days=(due.getTime()-Date.now())/86400000;return days>=0&&days<=7}
+function totalBorrowedHours(borrowings){
+ const now=Date.now();let hours=0;
+ (borrowings||[]).forEach(x=>{
+  const start=Date.parse(x.pickup_at||x.created_at||'');
+  if(Number.isNaN(start))return;
+  const returned=x.returned_at?Date.parse(x.returned_at):null;
+  const end=returned&&!Number.isNaN(returned)?returned:now;
+  if(end>start)hours+=(end-start)/3600000;
+ });
+ return Math.round(hours);
+}
 function renderStudentDashboard(){
  if(!$('studentDashboard'))return;
  const role=currentUser?.key||'student';
@@ -36,6 +47,7 @@ function renderStudentDashboard(){
  setAnimatedNumber('studentReservations',ownBookings.filter(x=>['Confirmed','Approved','Pending'].includes(x.status)).length);
  setAnimatedNumber('studentBorrowings',activeBorrowings.length);
  setAnimatedNumber('studentDueSoon',dueSoon.length);
+ setAnimatedNumber('studentBorrowHours',totalBorrowedHours(orderedBorrowings));
  setStatMeta('studentAvailableSpaces',`${spaces.filter(x=>x.status==='Available').length} ready now`);
  setStatMeta('studentReservations',`${ownBookings.filter(x=>x.status==='Pending').length} awaiting review`);
  setStatMeta('studentBorrowings',`${activeBorrowings.filter(x=>x.status==='Overdue').length} overdue`);
