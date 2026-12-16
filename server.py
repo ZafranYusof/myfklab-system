@@ -16,9 +16,11 @@ WS_LOCK=threading.Lock()
 
 
 def db():
-    c = sqlite3.connect(DB)
+    # timeout/WAL so a DB GUI or a second request never trips "database is locked"
+    c = sqlite3.connect(DB, timeout=30)
     c.row_factory = CompatRow
     c.execute('PRAGMA foreign_keys = ON')
+    c.execute('PRAGMA busy_timeout = 30000')
     return c
 
 
@@ -501,5 +503,8 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self,*args): pass
 
 if __name__=='__main__':
-    init_db(); print(f'MyFKLab running at http://127.0.0.1:{PORT}')
+    init_db()
+    # one connection just to switch the file to WAL before serving
+    _warm=db(); _warm.execute('PRAGMA journal_mode = WAL').fetchone(); _warm.close()
+    print(f'MyFKLab running at http://127.0.0.1:{PORT}')
     ThreadingHTTPServer(('0.0.0.0',PORT),Handler).serve_forever()
