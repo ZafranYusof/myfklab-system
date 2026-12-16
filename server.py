@@ -201,6 +201,10 @@ def init_db():
         c.execute("ALTER TABLE penalty_rules ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1")
     if 'remarks' not in {row[1] for row in c.execute('PRAGMA table_info(penalties)').fetchall()}:
         c.execute("ALTER TABLE penalties ADD COLUMN remarks TEXT NOT NULL DEFAULT ''")
+    # Stock is reserved when a borrowing request is approved (not at request time)
+    # so a pending or rejected request never locks units away from other users.
+    if 'stock_reserved' not in {row[1] for row in c.execute('PRAGMA table_info(borrowing_requests)').fetchall()}:
+        c.execute('ALTER TABLE borrowing_requests ADD COLUMN stock_reserved INTEGER NOT NULL DEFAULT 0')
     default_rules=[('Late return','Equipment returned after due date',10,0,180),('Minor policy breach','Minor laboratory policy breach',15,0,180),('Hardware damage','Hardware returned damaged',20,0,180),('Equipment loss','Hardware or equipment not returned',20,0,365)]
     for rule in default_rules:
         c.execute('INSERT OR IGNORE INTO penalty_rules(violation_type,description,default_penalty_points,default_fine_amount,suspension_days) VALUES (?,?,?,?,?)',rule)
@@ -442,12 +446,22 @@ def api(h, method, path):
             if row:
                 if action=='checkout':
                     if row['status']!='Approved': send(h,409,{'error':f'Cannot checkout borrowing while status is {row["status"]}'}); return
-                    available=c.execute('SELECT available_quantity FROM equipment WHERE equipment_id=?',(row['equipment_id'],)).fetchone()
-                    if not available or available['available_quantity']<row['quantity']: send(h,409,{'error':'Equipment quantity is no longer available'}); return
-                    c.execute("UPDATE borrowing_requests SET request_status='Borrowed',pickup_at=CURRENT_TIMESTAMP WHERE request_id=?",(row['id'],)); c.execute('UPDATE equipment SET available_quantity=available_quantity-? WHERE equipment_id=?',(row['quantity'],row['equipment_id'])); c.commit(); broadcast_borrowing_status(c,row['id']); broadcast_equipment_stock(c,row['equipment_id']); send(h,200,{'ok':True,'kind':'borrowing','reference':ref,'action':action,'status':'Borrowed'}); return
+                    # Units were already reserved at approval time; only legacy
+                    # requests (stock_reserved=0) still need to take stock here.
+                    reserved=c.execute('SELECT stock_reserved FROM borrowing_requests WHERE request_id=?',(row['id'],)).fetchone()
+                    if not (reserved and reserved[0]):
+                        available=c.execute('SELECT available_quantity FROM equipment WHERE equipment_id=?',(row['equipment_id'],)).fetchone()
+                        if not available or available['available_quantity']<row['quantity']: send(h,409,{'error':'Equipment quantity is no longer available'}); return
+                        c.execute('UPDATE equipment SET available_quantity=available_quantity-? WHERE equipment_id=?',(row['quantity'],row['equipment_id'])); c.execute('UPDATE borrowing_requests SET stock_reserved=1 WHERE request_id=?',(row['id'],))
+                    c.execute("UPDATE borrowing_requests SET request_status='Borrowed',pickup_at=CURRENT_TIMESTAMP WHERE request_id=?",(row['id'],)); c.commit(); broadcast_borrowing_status(c,row['id']); broadcast_equipment_stock(c,row['equipment_id']); send(h,200,{'ok':True,'kind':'borrowing','reference':ref,'action':action,'status':'Borrowed'}); return
                 if action!='return': send(h,400,{'error':'Use checkout or return for borrowing QR'}); return
                 if row['status'] not in ('Borrowed','Overdue'): send(h,409,{'error':f'Cannot return borrowing while status is {row["status"]}'}); return
-                condition=b.get('condition','Good'); notes=b.get('return_notes','Processed by Lab Technical Staff'); c.execute("INSERT INTO equipment_returns(request_id,equipment_condition,return_note) VALUES (?,?,?)",(row['id'],condition,notes)); c.execute("UPDATE borrowing_requests SET request_status='Returned',returned_at=CURRENT_TIMESTAMP,condition=?,return_notes=? WHERE request_id=?",(condition,notes,row['id'])); c.execute("UPDATE equipment SET available_quantity=available_quantity+?,equipment_availability_status=? WHERE equipment_id=?",(row['quantity'],'Under Repair' if condition!='Good' else 'Available',row['equipment_id']));
+                condition=b.get('condition','Good'); notes=b.get('return_notes','Processed by Lab Technical Staff'); c.execute("INSERT INTO equipment_returns(request_id,equipment_condition,return_note) VALUES (?,?,?)",(row['id'],condition,notes)); c.execute("UPDATE borrowing_requests SET request_status='Returned',returned_at=CURRENT_TIMESTAMP,condition=?,return_notes=? WHERE request_id=?",(condition,notes,row['id']))
+                # Only give units back if this request actually reserved them, otherwise
+                # a legacy request would inflate stock that was never taken.
+                reserved=c.execute('SELECT stock_reserved FROM borrowing_requests WHERE request_id=?',(row['id'],)).fetchone()
+                if reserved and reserved[0]:
+                    c.execute("UPDATE equipment SET available_quantity=available_quantity+?,equipment_availability_status=? WHERE equipment_id=?",(row['quantity'],'Under Repair' if condition!='Good' else 'Available',row['equipment_id'])); c.execute('UPDATE borrowing_requests SET stock_reserved=0 WHERE request_id=?',(row['id'],))
                 if condition!='Good':
                     c.execute("INSERT INTO violations(borrowing_request_id,violation_type,description) VALUES (?,?,?)",(row['id'],condition,notes))
                     from backend.module4_routes import record_violation_penalty

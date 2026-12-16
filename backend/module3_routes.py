@@ -46,9 +46,16 @@ def handle(h, method, path, c, deps):
         if action in ('approve','reject') and actor not in ('Lab Administrator','Lab Technical Staff'):
             send(h,403,{'error':'Only Lab Administrator or Lab Technical Staff can approve or reject borrowing requests.'}); return True
         if action not in allowed or r[2] not in allowed[action]: send(h,409,{'error':f'Cannot {action} borrowing while status is {r[2]}.'}); return True
-        if action=='approve': c.execute("UPDATE borrowing_requests SET request_status='Approved' WHERE request_id=?",(bid,)); audit(c,h,'Approve borrowing','Borrowing',bid); c.commit(); realtime_broadcast(c,'borrowing',bid); send(h,200,{'ok':True,'status':'Approved'}); return True
+        if action=='approve':
+            # Reserve the units now: a single conditional UPDATE is atomic, so two
+            # approvals racing for the last unit cannot both succeed.
+            reserved=c.execute('UPDATE equipment SET available_quantity=available_quantity-? WHERE equipment_id=? AND deleted_at IS NULL AND available_quantity>=?',(r[1],r[0],r[1])).rowcount
+            if reserved!=1: c.rollback(); send(h,409,{'error':'Not enough units available to approve this request.'}); return True
+            c.execute("UPDATE borrowing_requests SET request_status='Approved',stock_reserved=1 WHERE request_id=?",(bid,)); audit(c,h,'Approve borrowing','Borrowing',bid,str(r[1])+' unit(s) reserved'); c.commit(); realtime_broadcast(c,'borrowing',bid); realtime_broadcast(c,'equipment',r[0]); send(h,200,{'ok':True,'status':'Approved'}); return True
         if action=='reject': c.execute("UPDATE borrowing_requests SET request_status='Rejected' WHERE request_id=?",(bid,)); audit(c,h,'Reject borrowing','Borrowing',bid); c.commit(); realtime_broadcast(c,'borrowing',bid); send(h,200,{'ok':True,'status':'Rejected'}); return True
-        condition=b.get('condition','Good'); notes=b.get('return_notes','Processed by Lab Technical Staff'); c.execute("INSERT INTO equipment_returns(request_id,equipment_condition,return_note) VALUES (?,?,?)",(bid,condition,notes)); c.execute("UPDATE borrowing_requests SET request_status='Returned',returned_at=CURRENT_TIMESTAMP,condition=?,return_notes=? WHERE request_id=?",(condition,notes,bid)); c.execute('UPDATE equipment SET available_quantity=available_quantity+?,equipment_availability_status=? WHERE equipment_id=?',(r[1],'Under Repair' if condition!='Good' else 'Available',r[0]));
+        condition=b.get('condition','Good'); notes=b.get('return_notes','Processed by Lab Technical Staff'); c.execute("INSERT INTO equipment_returns(request_id,equipment_condition,return_note) VALUES (?,?,?)",(bid,condition,notes)); c.execute("UPDATE borrowing_requests SET request_status='Returned',returned_at=CURRENT_TIMESTAMP,condition=?,return_notes=? WHERE request_id=?",(condition,notes,bid)); reserved=c.execute('SELECT stock_reserved FROM borrowing_requests WHERE request_id=?',(bid,)).fetchone();
+        if reserved and reserved[0]:
+            c.execute('UPDATE equipment SET available_quantity=available_quantity+?,equipment_availability_status=? WHERE equipment_id=?',(r[1],'Under Repair' if condition!='Good' else 'Available',r[0])); c.execute('UPDATE borrowing_requests SET stock_reserved=0 WHERE request_id=?',(bid,))
         if condition!='Good':
             c.execute("INSERT INTO violations(borrowing_request_id,violation_type,description) VALUES (?,?,?)",(bid,condition,notes))
             from backend.module4_routes import record_violation_penalty
