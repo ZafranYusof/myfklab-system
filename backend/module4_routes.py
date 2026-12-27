@@ -69,6 +69,12 @@ def handle(h,method,path,c,deps):
             sets=', '.join(f'{k}=?' for k in fields); vals=[fields[k] for k in fields]; c.execute(f'UPDATE penalty_rules SET {sets} WHERE rule_id=?',(*vals,rid)); audit(c,h,'Update penalty rule','PenaltyRule',rid); c.commit(); send(h,200,{'ok':True,'id':rid})
         except Exception: c.rollback(); send(h,409,{'error':'Violation type already exists.'})
         return True
+    if method=='DELETE' and path.startswith('/api/module4/penalty-rules/'):
+        if not staff(h,send): return True
+        rid=int(path.rsplit('/',1)[-1])
+        if not c.execute('SELECT rule_id FROM penalty_rules WHERE rule_id=?',(rid,)).fetchone(): send(h,404,{'error':'Penalty rule not found.'}); return True
+        if c.execute('SELECT penalty_id FROM penalties WHERE rule_id=? LIMIT 1',(rid,)).fetchone(): send(h,409,{'error':'Rule has penalties issued against it. Disable it instead.'}); return True
+        c.execute('DELETE FROM penalty_rules WHERE rule_id=?',(rid,)); audit(c,h,'Delete penalty rule','PenaltyRule',rid); c.commit(); send(h,200,{'ok':True}); return True
     if method=='POST' and path=='/api/module4/penalty-rules':
         if not staff(h,send): return True
         b=json_body(h)
@@ -99,6 +105,12 @@ def handle(h,method,path,c,deps):
         if not row: send(h,404,{'error':'Penalty not found.'}); return True
         actor_user=c.execute('SELECT user_id FROM users WHERE role=? AND account_status=? ORDER BY user_id LIMIT 1',(role(h),'Approved')).fetchone(); resolver=actor_user['id'] if actor_user else b.get('resolved_by')
         c.execute("UPDATE penalties SET penalty_status=?,resolved_by=CASE WHEN ? IN ('Resolved','Cancelled') THEN ? ELSE resolved_by END,resolved_at=CASE WHEN ? IN ('Resolved','Cancelled') THEN CURRENT_TIMESTAMP ELSE resolved_at END WHERE penalty_id=?",(status,status,resolver,status,pid)); refresh_restriction(c,row['user_id']); audit(c,h,'Update penalty','Penalty',pid,status); c.commit(); send(h,200,{'ok':True,'status':status}); return True
+    if method=='DELETE' and path.startswith('/api/module4/penalties/'):
+        if not staff(h,send): return True
+        pid=int(path.rsplit('/',1)[-1])
+        row=c.execute('SELECT user_id,penalty_status FROM penalties WHERE penalty_id=?',(pid,)).fetchone()
+        if not row: send(h,404,{'error':'Penalty not found.'}); return True
+        c.execute('DELETE FROM penalties WHERE penalty_id=?',(pid,)); refresh_restriction(c,row['user_id']); audit(c,h,'Delete penalty','Penalty',pid); c.commit(); send(h,200,{'ok':True}); return True
     if method=='GET' and path=='/api/module4/restrictions':
         uid=_actor_uid(h)
         if role(h) not in STAFF and not uid: send(h,401,{'error':'Authenticated user required.'}); return True

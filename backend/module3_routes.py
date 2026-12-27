@@ -61,6 +61,21 @@ def handle(h, method, path, c, deps):
             from backend.module4_routes import record_violation_penalty
             record_violation_penalty(c,bid,condition,notes,h)
         audit(c,h,'Return equipment','Borrowing',bid,condition+' · '+notes); c.commit(); realtime_broadcast(c,'borrowing',bid); realtime_broadcast(c,'equipment',r[0]); send(h,200,{'ok':True,'status':'Returned'}); return True
+    if method=='DELETE' and path.startswith('/api/borrowing_requests/'):
+        bid=int(path.rsplit('/',1)[-1]); r=c.execute('SELECT equipment_id,quantity,request_status,stock_reserved FROM borrowing_requests WHERE request_id=?',(bid,)).fetchone()
+        if not r: send(h,404,{'error':'Borrowing request not found'}); return True
+        if actor_role(h) not in ('Lab Administrator','Lab Technical Staff'):
+            owner=c.execute('SELECT user_id FROM borrowing_requests WHERE request_id=?',(bid,)).fetchone()
+            if not owner or str(owner['user_id'])!=str(actor_uid(h)): send(h,403,{'error':'You do not own this borrowing request.'}); return True
+        if r['request_status'] in ('Borrowed','Overdue'): send(h,409,{'error':'Equipment is still out. Return it before deleting.'}); return True
+        if r['request_status']=='Returned': send(h,409,{'error':'Returned borrowings are kept as records and cannot be deleted.'}); return True
+        if r['stock_reserved']:
+            c.execute('UPDATE equipment SET available_quantity=available_quantity+? WHERE equipment_id=?',(r['quantity'],r['equipment_id']))
+        c.execute('DELETE FROM equipment_returns WHERE request_id=?',(bid,))
+        c.execute('DELETE FROM violations WHERE borrowing_request_id=?',(bid,))
+        c.execute('UPDATE penalties SET request_id=NULL WHERE request_id=?',(bid,))
+        c.execute('DELETE FROM borrowing_requests WHERE request_id=?',(bid,))
+        audit(c,h,'Delete borrowing','Borrowing',bid); c.commit(); realtime_broadcast(c,'borrowing',bid); send(h,200,{'ok':True}); return True
     if method=='GET' and path=='/api/violations':
         send(h,200,[dict(x) for x in c.execute("SELECT v.*,b.reference,b.student FROM violations v JOIN borrowing_requests b ON b.request_id=v.borrowing_request_id ORDER BY v.id DESC").fetchall()]); return True
     return False

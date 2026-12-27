@@ -89,6 +89,15 @@ def handle(h, method, path, c, deps):
     if method=='PATCH' and path.startswith('/api/lab_spaces/'):
         if not staff_actor(h): send(h,403,{'error':'Staff access required.'}); return True
         sid=int(path.rsplit('/',1)[-1]); b=json_body(h); c.execute('UPDATE lab_spaces SET space_status=? WHERE space_id=?',(b.get('status','Available'),sid)); audit(c,h,'Update lab space status','Lab space',sid,b.get('status','Available')); c.commit(); send(h,200,{'ok':True}); return True
+    if method=='DELETE' and path.startswith('/api/lab_spaces/'):
+        if not staff_actor(h): send(h,403,{'error':'Staff access required.'}); return True
+        sid=int(path.rsplit('/',1)[-1])
+        if c.execute('SELECT booking_id FROM slot_bookings WHERE space_id=? LIMIT 1',(sid,)).fetchone(): send(h,409,{'error':'Space has bookings. Cancel them first.'}); return True
+        c.execute('DELETE FROM lab_spaces WHERE space_id=?',(sid,)); audit(c,h,'Delete lab space','Lab space',sid); c.commit(); send(h,200,{'ok':True}); return True
+    if method=='DELETE' and path.startswith('/api/maintenance_blackouts/'):
+        if not staff_actor(h): send(h,403,{'error':'Staff access required.'}); return True
+        bid=int(path.rsplit('/',1)[-1])
+        c.execute('DELETE FROM maintenance_blackouts WHERE id=?',(bid,)); audit(c,h,'Delete maintenance blackout','Maintenance blackout',bid); c.commit(); send(h,200,{'ok':True}); return True
     if method=='GET' and path in ('/api/slot_bookings/availability','/api/availability'):
         result=availability(c,query)
         send(h,200,result) if result else send(h,400,{'error':'Valid booking_date or start_date/end_date required.'})
@@ -154,6 +163,13 @@ def handle(h, method, path, c, deps):
         elif action=='checkout': c.execute("UPDATE slot_bookings SET checkout_at=CURRENT_TIMESTAMP,booking_status='Completed' WHERE booking_id=?",(rid,)); c.execute("UPDATE lab_spaces SET space_status='Available' WHERE space_id=(SELECT space_id FROM slot_bookings WHERE space_id=?)",(rid,))
         else: c.execute("UPDATE slot_bookings SET booking_status='Cancelled' WHERE booking_id=?",(rid,))
         audit(c,h,action.title()+' reservation','Booking',rid,current+' -> '+action); c.commit(); realtime_broadcast(c,'booking',rid); send(h,200,{'ok':True,'status':c.execute('SELECT booking_status FROM slot_bookings WHERE booking_id=?',(rid,)).fetchone()['status']}); return True
+    if method=='DELETE' and path.startswith('/api/slot_bookings/'):
+        if not staff_actor(h): send(h,403,{'error':'Staff access required.'}); return True
+        rid=int(path.rsplit('/',1)[-1])
+        row=c.execute('SELECT booking_status FROM slot_bookings WHERE booking_id=?',(rid,)).fetchone()
+        if not row: send(h,404,{'error':'Reservation not found.'}); return True
+        if row['booking_status'] not in ('Pending','Approved','Confirmed'): send(h,409,{'error':'Cannot delete reservation in status '+row['booking_status']+'.'}); return True
+        c.execute('DELETE FROM slot_bookings WHERE booking_id=?',(rid,)); audit(c,h,'Delete reservation','Booking',rid); c.commit(); realtime_broadcast(c,'booking',rid); send(h,200,{'ok':True}); return True
     if method=='GET' and (path=='/api/analytics' or path.startswith('/api/analytics/')):
         raw=path.rsplit('/',1)[-1] if path.startswith('/api/analytics/') else 'all'
         days=int(raw) if raw.isdigit() and int(raw) in (7,30,90) else None
