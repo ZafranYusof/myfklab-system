@@ -299,7 +299,7 @@ table tbody tr:hover{background:rgba(0,0,0,.04)}
 .dashboard-intro{position:relative;min-height:150px;align-items:flex-end;border:1px solid var(--line);background:var(--card);padding:26px 28px 24px;margin-bottom:16px;border-radius:var(--radius);box-shadow:var(--shadow-sm);overflow:hidden}
 .dashboard-intro:after{display:none}
 #studentDashboard .dashboard-intro:after{content:'01'}#adminDashboard .dashboard-intro:after{content:'02'}#staffDashboard .dashboard-intro:after{content:'03'}
-.dashboard-intro .eyebrow{color:var(--role-accent);position:relative;z-index:1}
+.dashboard-intro .eyebrow{display:none}
 .dashboard-intro h2{font-size:clamp(20px,2vw,26px);letter-spacing:-.3px;position:relative;z-index:1}
 .dashboard-intro .section-note{max-width:590px;position:relative;z-index:1}
 .dashboard-actions{position:relative;z-index:2;justify-content:flex-end;gap:10px}
