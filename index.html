@@ -58,10 +58,8 @@ body:not(.authenticated)>.login-screen{z-index:999!important}
   transform:translate3d(0,18px,0);
   transition:opacity var(--m-slow) var(--m-ease-decelerate),
              transform var(--m-slow) var(--m-ease-decelerate);
-  will-change:opacity,transform;
 }
 .m-reveal.m-shown{opacity:1;transform:translate3d(0,0,0)}
-.m-reveal.m-shown{will-change:auto}
 
 /* ---------- stagger via nth-child (no JS timing) ---------- */
 .m-stagger>*{opacity:0;transform:translate3d(0,14px,0);transition:opacity var(--m-slow) var(--m-ease-decelerate),transform var(--m-slow) var(--m-ease-decelerate)}
@@ -77,22 +75,18 @@ body:not(.authenticated)>.login-screen{z-index:999!important}
 .m-stagger.m-shown>*:nth-child(n+9){transition-delay:calc(var(--m-stagger)*8)}
 
 /* ---------- interactive states ---------- */
-.btn,.logout,.quick-login button,.nav button,.mobile-nav button,.notification-trigger,.profile-trigger,.accessibility-trigger,.sidebar-toggle{
+.btn,.logout,.quick-login button,.nav button,.mobile-nav button{
   transition:background-color var(--m-fast) var(--m-ease-standard),
              color var(--m-fast) var(--m-ease-standard),
              border-color var(--m-fast) var(--m-ease-standard),
-             box-shadow var(--m-base) var(--m-ease-standard),
              transform var(--m-fast) var(--m-ease-standard);
 }
 .btn:active,.logout:active,.quick-login button:active,.notification-trigger:active,.accessibility-trigger:active{transform:scale(.965);transition-duration:var(--m-instant)}
 .btn:hover{transform:translate3d(0,-1px,0);box-shadow:var(--shadow-md)}
 .panel,.card,.venue-card,.equipment-card,.chart-card,.stat{
   transition:box-shadow var(--m-base) var(--m-ease-standard),
-             border-color var(--m-base) var(--m-ease-standard),
-             transform var(--m-base) var(--m-ease-standard);
+             border-color var(--m-base) var(--m-ease-standard);
 }
-.panel:hover,.card:hover,.venue-card:hover,.equipment-card:hover,.chart-card:hover{transform:translate3d(0,-2px,0);box-shadow:var(--shadow-md)}
-.stat:hover{transform:translate3d(0,-1px,0);box-shadow:var(--shadow-sm)}
 
 /* ---------- view transitions (state-based) ---------- */
 .view{opacity:0;transform:translate3d(0,6px,0);pointer-events:none;
@@ -124,13 +118,9 @@ body:not(.authenticated)>.login-screen{z-index:999!important}
 .m-progress{height:6px;background:#e2e8f0;border-radius:999px;overflow:hidden}
 .m-progress>i{display:block;height:100%;background:#2563eb;border-radius:999px;transform-origin:left center;transition:transform var(--m-slow) var(--m-ease-decelerate)}
 
-/* ---------- scroll-linked progress bar ---------- */
-.m-scroll-progress{position:fixed;top:0;left:0;height:2px;width:100%;transform:scaleX(0);transform-origin:0 50%;background:#2563eb;z-index:999;pointer-events:none;will-change:transform}
-
 /* ---------- reduced data / motion ---------- */
 @media (prefers-reduced-motion:reduce){
   .m-reveal,.m-stagger>*{opacity:1!important;transform:none!important;transition:none!important}
-  .m-scroll-progress{display:none}
 }
 </style>
 <script id="motion-script">
@@ -180,25 +170,9 @@ body:not(.authenticated)>.login-screen{z-index:999!important}
     document.querySelectorAll('.stat b,.metric b,.report-metric b').forEach(el=>{
       if(el.dataset.mCount) return;
       el.dataset.mCount = '1';
-      new MutationObserver(()=>countUp(el)).observe(el,{childList:true,characterData:true,subtree:true});
+      const mo = new MutationObserver(()=>{ countUp(el); mo.disconnect(); });
+      mo.observe(el,{childList:true,characterData:true,subtree:true});
     });
-  };
-
-  /* --- scroll progress bar --- */
-  let bar=null;
-  const initProgress = ()=>{
-    if(reduce) return;
-    if(!bar){bar=document.createElement('div');bar.className='m-scroll-progress';document.body.appendChild(bar);}
-    let raf=0;
-    const onScroll=()=>{
-      if(raf) return;
-      raf=requestAnimationFrame(()=>{
-        const max=document.documentElement.scrollHeight-window.innerHeight;
-        bar.style.transform='scaleX('+(max>0?Math.min(window.scrollY/max,1):0)+')';
-        raf=0;
-      });
-    };
-    window.addEventListener('scroll',onScroll,{passive:true});
   };
 
   /* --- view switch re-reveal --- */
@@ -212,11 +186,10 @@ body:not(.authenticated)>.login-screen{z-index:999!important}
     window.show.__motion=true;
   };
 
-  const boot = ()=>{register(document);watchCounters();initProgress();hookShow();};
+  const boot = ()=>{register(document);watchCounters();hookShow();};
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot,{once:true});
   else boot();
-  setTimeout(boot,600);
-  setInterval(()=>{register(document);hookShow();},1200);
+  setTimeout(boot,400);
 })();
 </script>
 
