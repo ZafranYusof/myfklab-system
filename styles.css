@@ -542,9 +542,17 @@ img,svg,video,model-viewer,table{max-width:100%}
   .mobile-nav{height:56px}
   .main{padding-bottom:72px}
 }
+/* Tables: keep real table layout, scroll horizontally on small screens */
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tablewrap table{display:table;width:100%;border-collapse:collapse}
+.tablewrap thead{display:table-header-group}
+.tablewrap tbody{display:table-row-group}
+.tablewrap tr{display:table-row}
+.tablewrap td,.tablewrap th{display:table-cell}
 @media(max-width:850px){
-  .tablewrap table,.tablewrap thead,.tablewrap tbody,.tablewrap tr,.tablewrap td{display:block;width:100%}
-  .tablewrap tbody tr.venue-row td:first-child{display:block;text-align:left;padding-bottom:10px;border-bottom:1px solid var(--line)}
-  .tablewrap tbody tr.venue-detail-row{display:block;border:1px solid var(--line);border-top:0;background:var(--card);margin-top:-10px}
-  .tablewrap tbody tr.venue-detail-row td{display:block;padding:0}
+  .tablewrap table{min-width:640px}
+  .tablewrap td,.tablewrap th{padding:10px 12px}
+}
+@media(max-width:650px){
+  .tablewrap table{min-width:560px}
 }
