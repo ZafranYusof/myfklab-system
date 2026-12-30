@@ -258,7 +258,7 @@ table tbody tr:hover{background:rgba(0,0,0,.04)}
 .nav button{transition:background .18s ease,color .18s ease,border-color .18s ease,padding-left .18s ease}
 .nav button.active{background:linear-gradient(90deg,rgba(202,163,102,.20),rgba(202,163,102,.02));font-weight:600;padding-left:13px}
 .mobile-nav button{transition:color .18s ease,background .18s ease}
-.mobile-nav button.active{color:#fff;background:#1a1a1a;border-top:2px solid #000}
+
 .bw-space-option{display:grid;gap:3px;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);padding:11px 12px;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,background .18s ease}
 .bw-space-option:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 5px 14px rgba(22,22,22,.08);border-color:#bfb6a4}
 .bw-space-option[aria-checked="true"]{border-color:var(--gold);background:rgba(0,0,0,.06);box-shadow:0 6px 16px rgba(202,163,102,.22);transform:translateY(-2px)}
@@ -445,7 +445,7 @@ tbody tr:hover{background:rgba(0,0,0,.03)}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px;box-shadow:none}
 
 /* Mobile bottom nav spacing */
-@media(max-width:850px){body{padding-bottom:76px}.main{padding-bottom:24px}}
+@media(max-width:850px){body{padding-bottom:76px}.main{padding-bottom:112px}}
 
 /* Reduced motion */
 @media(prefers-reduced-motion:reduce){.panel,.card,.stat,.btn,.nav button,tbody tr{transition:none!important}}
