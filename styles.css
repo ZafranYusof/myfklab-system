@@ -571,14 +571,6 @@ img,svg,video,model-viewer,table{max-width:100%}
 .app.sidebar-collapsed .sidebar-toggle{align-self:stretch;padding-left:4px;padding-right:4px}
 .app.sidebar-collapsed .nav button{justify-content:center;padding-left:5px;padding-right:5px}
 .app.sidebar-collapsed .nav button:before{content:attr(data-short);font:700 10px Arial,sans-serif;letter-spacing:.06em}
-.app.sidebar-collapsed .side{padding:22px 20px}
-.app.sidebar-collapsed .brand{font-size:25px;text-align:left}
-.app.sidebar-collapsed .brand:before{display:none}
-.app.sidebar-collapsed .brand small,.app.sidebar-collapsed .rule,.app.sidebar-collapsed .sidefoot,.app.sidebar-collapsed .nav button span,.app.sidebar-collapsed .toggle-wide{display:block}
-.app.sidebar-collapsed .toggle-compact{display:none}
-.app.sidebar-collapsed .sidebar-toggle{align-self:flex-start;padding:8px 10px}
-.app.sidebar-collapsed .nav button{justify-content:flex-start;padding:12px 10px}
-.app.sidebar-collapsed .nav button:before{display:none}
 .app.sidebar-collapsed .main{max-width:none}
 }
 
