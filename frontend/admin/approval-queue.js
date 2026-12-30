@@ -463,20 +463,6 @@
 
     renderConflicts(section);
 
-    var queuePanel = el('div', 'panel feature-panel apt-panel');
-    queuePanel.id = 'approvalQueuePanel';
-    var head = el('div', 'apt-panel-head');
-    var headText = el('div');
-    headText.appendChild(el('div', 'eyebrow', 'Approval queue'));
-    headText.appendChild(el('h3', '', 'Pending bookings & borrowing requests'));
-    head.appendChild(headText);
-    var count = pendingItems().length;
-    head.appendChild(el('span', 'apt-count', count + ' awaiting review'));
-    queuePanel.appendChild(head);
-    var body = el('div', 'apt-queue-body');
-    buildQueueBody(body);
-    queuePanel.appendChild(body);
-    section.appendChild(queuePanel);
 
     renderHeatmap(section);
   }
