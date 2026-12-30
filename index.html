@@ -193,8 +193,9 @@ body:not(.authenticated)>.login-screen{z-index:999!important}
   const init = ()=>{ applyReveal(); wrapShow(); hookCounters(); };
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init);
   else init();
-  // also re-run after async data loads
-  setTimeout(init, 1500);
+  // re-apply reveal after async data loads and on view switch
+  setInterval(applyReveal, 900);
+  setTimeout(init, 300);
 })();
 </script>
 
