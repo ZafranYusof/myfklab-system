@@ -174,7 +174,7 @@ def handle(h, method, path, c, deps):
         raw=path.rsplit('/',1)[-1] if path.startswith('/api/analytics/') else 'all'
         days=int(raw) if raw.isdigit() and int(raw) in (7,30,90) else None
         date_filter=f" AND booking_date >= date('now','-{days} day')" if days else ''
-        return_filter=f" WHERE return_timestamp >= datetime('now','-{days} day')" if days else ''
+        return_filter=f" WHERE returned_at >= datetime('now','-{days} day')" if days else ''
         venues=[dict(x) for x in c.execute("SELECT v.venue_name,COUNT(s.space_id) spaces,COALESCE(SUM(CASE WHEN s.space_status='Available' THEN 1 ELSE 0 END),0) available_spaces,COALESCE(SUM(CASE WHEN s.space_status='Occupied' THEN 1 ELSE 0 END),0) occupied_spaces FROM lab_venues v LEFT JOIN lab_spaces s ON s.venue_id=v.venue_id GROUP BY v.venue_id ORDER BY v.venue_name").fetchall()]
         monthly=[dict(x) for x in c.execute(f"SELECT booking_date day,COUNT(*) bookings FROM slot_bookings WHERE booking_status!='Cancelled'{date_filter} GROUP BY booking_date ORDER BY booking_date DESC LIMIT 31").fetchall()]
         conditions=[dict(x) for x in c.execute(f"SELECT equipment_condition,COUNT(*) total FROM equipment_returns{return_filter} GROUP BY equipment_condition").fetchall()]
