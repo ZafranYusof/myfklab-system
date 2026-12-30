@@ -571,7 +571,6 @@ img,svg,video,model-viewer,table{max-width:100%}
 .app.sidebar-collapsed .sidebar-toggle{align-self:stretch;padding-left:4px;padding-right:4px}
 .app.sidebar-collapsed .nav button{justify-content:center;padding-left:5px;padding-right:5px}
 .app.sidebar-collapsed .nav button:before{content:attr(data-short);font:700 10px Arial,sans-serif;letter-spacing:.06em}
-.app.sidebar-collapsed{grid-template-columns:none}
 .app.sidebar-collapsed .side{padding:22px 20px}
 .app.sidebar-collapsed .brand{font-size:25px;text-align:left}
 .app.sidebar-collapsed .brand:before{display:none}
