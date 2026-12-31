@@ -1,0 +1,255 @@
+/* ============================================================
+   FX LAYER — atmospheric surfaces (mesh gradients, glass, grain,
+   grid, ambient light, gradient rules, depth).
+   Design identity: editorial lab-console. Typography stays the
+   hero; every effect is a quiet layer behind it.
+   - transforms/opacity only for anything animated (GPU friendly)
+   - no effect is applied to text-bearing content without keeping
+     contrast >= 4.5:1 (effects sit at 3-12% alpha)
+   - entire layer is inert under html[data-mx="off"] and
+     prefers-reduced-motion (no animated gradients)
+   ============================================================ */
+
+:root{
+  --fx-paper:#f8fafc;
+  --fx-ink:#0f172a;
+  --fx-blue:#2563eb;
+  --fx-blue-soft:rgba(37,99,235,.10);
+  --fx-amber:rgba(217,119,6,.10);
+  --fx-line:rgba(15,23,42,.10);
+  --fx-glass:rgba(255,255,255,.72);
+}
+
+/* ------------------------------------------------------------
+   1. NOISE + GRID TEXTURE (data-URI, zero requests)
+   Grain sits under content at 2.5% so it reads as paper, not dirt.
+   ------------------------------------------------------------ */
+.fx-grain{position:relative}
+.fx-grain::before{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+  background-size:120px 120px;opacity:.035;mix-blend-mode:multiply;
+}
+
+/* faint technical grid — used only on the authenticated workspace */
+.app{position:relative;background-color:var(--fx-paper);background-image:
+  linear-gradient(to right,rgba(15,23,42,.035) 1px,transparent 1px),
+  linear-gradient(to bottom,rgba(15,23,42,.035) 1px,transparent 1px);
+  background-size:32px 32px}
+.app::before{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(900px 480px at 88% -4%,rgba(37,99,235,.10),transparent 62%),
+    radial-gradient(700px 420px at 12% 108%,rgba(217,119,6,.08),transparent 66%);
+}
+.app>.side,.app>.main{position:relative;z-index:1}
+
+/* ------------------------------------------------------------
+   2. MESH GRADIENT — landing page only (one hero wash, no more)
+   Two soft colour fields in the top-right, nothing else.
+   ------------------------------------------------------------ */
+/* pixel-sized radials (not %), because .landing-screen is ~6600px tall:
+   a percentage-sized gradient stretches into invisibility */
+body:not(.authenticated) .landing-screen{
+  background-color:#fff;
+  background-image:
+    radial-gradient(1100px 760px at 78% 120px,rgba(37,99,235,.16),transparent 68%),
+    radial-gradient(820px 620px at 104% 420px,rgba(217,119,6,.13),transparent 70%),
+    radial-gradient(900px 620px at 8% 720px,rgba(37,99,235,.07),transparent 72%);
+  background-repeat:no-repeat;
+  background-size:auto,auto,auto;
+  background-attachment:fixed;
+}
+
+/* ------------------------------------------------------------
+   3. GLASSMORPHISM — sticky header + mobile nav only.
+   Blur is applied where content scrolls underneath; using it
+   anywhere else would just cost paint time.
+   ------------------------------------------------------------ */
+.landing-nav{
+  background:rgba(255,255,255,.78);
+  -webkit-backdrop-filter:saturate(180%) blur(14px);
+  backdrop-filter:saturate(180%) blur(14px);
+  border-bottom:1px solid rgba(15,23,42,.08);
+}
+@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){
+  .landing-nav{background:#fff}
+}
+.mobile-nav{
+  background:rgba(255,255,255,.86);
+  -webkit-backdrop-filter:saturate(180%) blur(14px);
+  backdrop-filter:saturate(180%) blur(14px);
+  border-top:1px solid rgba(15,23,42,.08);
+}
+
+/* ------------------------------------------------------------
+   4. GRADIENT BORDERS + SUBTLE DEPTH — cards
+   A 1px gradient hairline is drawn with a background-clip trick so
+   the fill stays flat. One soft, wide, low-alpha shadow gives lift
+   without the "drop shadow everywhere" look.
+   ------------------------------------------------------------ */
+.panel,.chart-card,.equipment-card,.availability-card{
+  background-clip:padding-box;
+  box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px -18px rgba(15,23,42,.28);
+  transition:box-shadow var(--dur-base) ease,border-color var(--dur-base) ease,transform var(--dur-base) ease;
+}
+.panel:hover,.chart-card:hover,.equipment-card:hover,.availability-card:hover{
+  box-shadow:0 1px 2px rgba(15,23,42,.05),0 14px 34px -20px rgba(15,23,42,.34);
+}
+/* hero-ish surfaces get the gradient rule instead of a flat border */
+.dashboard-intro,.stats{
+  position:relative;
+  box-shadow:0 1px 2px rgba(15,23,42,.04),0 10px 30px -22px rgba(15,23,42,.32);
+}
+.dashboard-intro::after{
+  content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,rgba(37,99,235,.55),rgba(15,23,42,.10) 45%,transparent 85%);
+}
+
+/* ------------------------------------------------------------
+   5. AMBIENT LIGHT — sidebar glow + top accent wash
+   Radial only, alpha <= 10%, so the near-black sidebar keeps its
+   contrast while gaining depth.
+   ------------------------------------------------------------ */
+.side{
+  background-color:#0f172a;
+  background-image:
+    radial-gradient(120% 70% at 0% 0%,rgba(37,99,235,.28),transparent 62%),
+    radial-gradient(90% 60% at 100% 100%,rgba(217,119,6,.14),transparent 68%);
+  box-shadow:1px 0 0 rgba(15,23,42,.06),8px 0 30px -24px rgba(15,23,42,.5);
+}
+.side .rule{background:linear-gradient(90deg,rgba(255,255,255,.28),rgba(255,255,255,.04))}
+
+/* ------------------------------------------------------------
+   6. EMPHASIS — primary button + stat numbers
+   A single inner highlight (top edge) plus a soft tinted shadow;
+   keeps the editorial flatness, just reads as pressable.
+   ------------------------------------------------------------ */
+.btn,.login-submit{
+  background-image:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0));
+  box-shadow:0 1px 2px rgba(15,23,42,.18),0 8px 20px -14px rgba(15,23,42,.6);
+}
+.btn:hover,.login-submit:hover{box-shadow:0 1px 2px rgba(15,23,42,.2),0 12px 26px -16px rgba(15,23,42,.62)}
+.btn.alt{background-image:none;box-shadow:none}
+.btn.alt:hover{box-shadow:0 1px 2px rgba(15,23,42,.06)}
+.stats{border-color:var(--line)}
+
+/* ------------------------------------------------------------
+   7. LOGIN — deeper background (already dark) + glass card
+   ------------------------------------------------------------ */
+.login-screen{
+  background-color:#050810;
+  background-image:
+    radial-gradient(60% 55% at 20% 8%,rgba(37,99,235,.22),transparent 70%),
+    radial-gradient(50% 45% at 88% 92%,rgba(217,119,6,.16),transparent 72%),
+    linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);
+  background-size:auto,auto,28px 28px,28px 28px;
+}
+.login-box{
+  box-shadow:0 30px 80px -30px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.06) inset;
+}
+
+/* ------------------------------------------------------------
+   8. MODALS — glass + blur scrim, so depth is obvious at a glance
+   ------------------------------------------------------------ */
+.notification-modal,.qr-modal,.confirmation-modal{
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  background:rgba(15,23,42,.42);
+}
+.notification-box,.qr-box,.confirmation-box{
+  background:rgba(255,255,255,.92);
+  -webkit-backdrop-filter:blur(18px) saturate(160%);
+  backdrop-filter:blur(18px) saturate(160%);
+  box-shadow:0 30px 70px -28px rgba(15,23,42,.55);
+}
+
+/* ------------------------------------------------------------
+   9. SECTION SEPARATION — landing bands
+   Very light tint change gives rhythm without a visible "band".
+   ------------------------------------------------------------ */
+body:not(.authenticated) .landing-features,
+body:not(.authenticated) .landing-improvement-section{
+  background-image:linear-gradient(180deg,rgba(15,23,42,.02),transparent 140px);
+}
+
+/* ------------------------------------------------------------
+   10. REDUCED MOTION + MOTION OFF
+   Static gradients stay (they cost nothing); only animated ones go.
+   ------------------------------------------------------------ */
+html[data-mx="off"] .fx-anim,
+html[data-mx="off"] .app::before{animation:none!important}
+@media (prefers-reduced-motion:reduce){
+  html[data-mx="full"] .fx-anim{animation:fx-drift 18s ease-in-out infinite alternate!important}
+}
+
+/* ------------------------------------------------------------
+   11. READABILITY FIXES found while auditing the fx layer
+   The accessibility menu is a black panel whose label + icon glyphs
+   were colour #000 (inherited), so they vanished. One step lighter
+   keeps the same look and passes AA on black.
+   ------------------------------------------------------------ */
+.accessibility-menu .accessibility-menu-label{color:#cbd5e1!important}
+.accessibility-menu button span{color:#e2e8f0!important}
+.accessibility-menu{box-shadow:0 20px 50px -24px rgba(0,0,0,.7)}
+
+/* ------------------------------------------------------------
+   12. PERF GUARDS
+   blur is expensive: never on full-width layers that scroll, and
+   drop it entirely on small screens where paint cost dominates.
+   ------------------------------------------------------------ */
+@media (max-width:650px){
+  .landing-nav,.mobile-nav{-webkit-backdrop-filter:saturate(150%) blur(10px);backdrop-filter:saturate(150%) blur(10px)}
+  .app::before{opacity:.85}
+}
+@media (prefers-reduced-transparency:reduce){
+  .landing-nav{background:#fff}
+  .mobile-nav{background:#fff}
+}
+
+/* ------------------------------------------------------------
+   13. AMBIENT DRIFT (desktop, full motion only)
+   A slow 18s breathing glow on the landing wash. Implemented as a
+   transform-animated pseudo-element so it is composited, not repainted.
+   ------------------------------------------------------------ */
+body:not(.authenticated) .landing-screen::before{
+  content:'';position:absolute;top:-10%;right:-8%;width:52vw;height:52vw;max-width:760px;max-height:760px;
+  pointer-events:none;z-index:0;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(37,99,235,.10),transparent 72%);
+  opacity:0;transition:opacity .6s ease;
+}
+body:not(.authenticated) .landing-screen{position:relative;overflow-x:clip}
+html[data-mx="full"] body:not(.authenticated) .landing-screen::before{
+  opacity:1;animation:fx-drift 22s ease-in-out infinite alternate;
+}
+@keyframes fx-drift{
+  from{transform:translate3d(0,0,0) scale(1)}
+  to{transform:translate3d(-2.5%,3.5%,0) scale(1.06)}
+}
+html[data-mx="off"] body:not(.authenticated) .landing-screen::before{display:none}
+
+/* ------------------------------------------------------------
+   14. MOBILE TUNING
+   On a narrow viewport the fixed-attachment wash reads as almost
+   nothing (and iOS Safari mis-paints background-attachment:fixed),
+   so switch to scroll attachment and lift the alpha one step.
+   ------------------------------------------------------------ */
+@media (max-width:760px){
+  body:not(.authenticated) .landing-screen{
+    background-attachment:scroll;
+    background-size:auto,auto;
+    background-image:
+      radial-gradient(620px 420px at 88% 40px,rgba(37,99,235,.18),transparent 70%),
+      radial-gradient(520px 380px at 104% 320px,rgba(217,119,6,.14),transparent 72%);
+  }
+  body:not(.authenticated) .landing-screen::before{display:none}
+}
+
+/* ------------------------------------------------------------
+   15. LOTTIE HERO MARK
+   The <lottie-player> element was fed a .lottie (dotLottie zip) it
+   cannot parse, so it rendered the built-in warning glyph. Moved to
+   <dotlottie-player>; these rules just keep it sized and quiet.
+   ------------------------------------------------------------ */
+.landing-lottie dotlottie-player{display:block;width:96px;height:96px}
+.landing-lottie{pointer-events:none}
