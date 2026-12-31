@@ -79,49 +79,54 @@
   }
 
   /* ---------- animated counters ---------- */
-  function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+  function easeOutCubic(x) { return 1 - Math.pow(1 - x, 3); }
 
-  function countTo(el) {
-    if (el.dataset.mxCounting === '1') return;
+  var countObserver = ('MutationObserver' in window) ? new MutationObserver(function (muts) {
+    for (var i = 0; i < muts.length; i++) {
+      var el = muts[i].target;
+      if (el.nodeType !== 1 || el.__mxBusy) continue;   /* self-writes are ignored via the flag */
+      animateCount(el);
+    }
+  }) : null;
+
+  function animateCount(el) {
+    if (el.__mxBusy) return;
     var raw = (el.textContent || '').trim();
     var m = raw.match(/^([^\d]*)([\d][\d,]*)([^\d]*)$/);
     if (!m) return;
-    var pre = m[1], numStr = m[2], suf = m[3];
-    var target = parseInt(numStr.replace(/,/g, ''), 10);
+    var pre = m[1], suf = m[3];
+    var target = parseInt(m[2].replace(/,/g, ''), 10);
     if (!isFinite(target) || target <= 0) return;
-    if (reduced) return;                      /* no animation: leave the value as-is */
+    if (reduced) return;                       /* leave the final value untouched */
+    el.__mxBusy = true;
     el.dataset.mxCounting = '1';
-    var dur = 620;
-    var t0 = null;
+    var dur = 620, t0 = null;
     function tick() {
       var now = performance.now();
-      if (t0 === null) t0 = now;
-      var p = Math.max(0, Math.min((now - t0) / dur, 1));
-      el.textContent = pre + Math.round(target * easeOutCubic(p)).toLocaleString() + suf;
-      if (p < 1) requestAnimationFrame(tick);
-      else { el.textContent = pre + target.toLocaleString() + suf; el.dataset.mxCounting = ''; }
+      if (t0 === null) { t0 = now; el.textContent = pre + '0' + suf; }  /* first frame paints 0 */
+      var pr = Math.max(0, Math.min((now - t0) / dur, 1));
+      el.textContent = pre + Math.round(target * easeOutCubic(pr)).toLocaleString() + suf;
+      if (pr < 1) requestAnimationFrame(tick);
+      else {
+        el.textContent = pre + target.toLocaleString() + suf;
+        el.dataset.mxCounting = '';
+        el.__mxBusy = false;
+        el.classList.remove('mx-count-pulse');
+        void el.offsetWidth;
+        el.classList.add('mx-count-pulse');
+      }
     }
-    el.textContent = pre + '0' + suf;
     requestAnimationFrame(tick);
   }
 
   function watchCounters() {
+    if (!countObserver) return;
     var nodes = document.querySelectorAll('.stat b,.metric b,.report-metric b,strong[data-mx-count]');
     for (var i = 0; i < nodes.length; i++) {
-      (function (el) {                     /* per-element scope: a shared var would bind every observer to the last node */
-        if (el.__mxWatch) return;
-        el.__mxWatch = true;
-        var mo = new MutationObserver(function (muts, obs) {
-          obs.disconnect();
-          el.__mxWatch = false;
-          countTo(el);
-          el.classList.remove('mx-count-pulse');
-          void el.offsetWidth;
-          el.classList.add('mx-count-pulse');
-          watchCounters();
-        });
-        mo.observe(el, { childList: true, characterData: true, subtree: true });
-      })(nodes[i]);
+      var el = nodes[i];
+      if (el.__mxWatch) continue;
+      el.__mxWatch = true;
+      countObserver.observe(el, { childList: true, characterData: true, subtree: true });
     }
   }
 
