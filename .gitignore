@@ -2,3 +2,6 @@ __pycache__/
 *.py[cod]
 *.db
 .vercel/
+myfklab.db-shm
+myfklab.db-wal
+myfklab.db

@@ -1,0 +1,177 @@
+/* ============================================================
+   ANIMATION PRESENTATION — styles for the anim.js layer
+   Loaded after fx.css. Kept separate so the whole animation
+   surface can be switched off by removing one <link>.
+   ============================================================ */
+
+/* ---------------------------------------------------------- slots */
+.mfx{display:inline-block;vertical-align:middle;line-height:0}
+.mfx-static{display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
+.mfx-static svg{width:100%;height:100%;display:block}
+
+/* toast badge */
+.toast-card .toast-anim{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-top:1px}
+.toast-card .toast-anim dotlottie-player{width:18px!important;height:18px!important}
+.toast-card[data-type='success']{color:#eafff2}
+.toast-card[data-type='error']{color:#ffecef}
+
+/* button busy spinner — replaces the old border spinner */
+.btn .btn-anim,.is-loading .btn-anim{position:static;transform:none;width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;vertical-align:-2px;margin-right:7px;pointer-events:none;flex:0 0 auto}
+.btn .btn-anim dotlottie-player,.is-loading .btn-anim dotlottie-player{width:14px!important;height:14px!important}
+.btn .btn-anim .mfx-spin{width:14px;height:14px;display:block;animation:mfx-spin .72s linear infinite}
+@keyframes mfx-spin{to{transform:rotate(360deg)}}
+/* hide the legacy CSS border spinner whenever our inline SVG is present,
+   and keep the label visible — styles.css sets .is-loading{color:transparent}
+   so the old ::after spinner could stand in for the text. With a real inline
+   spinner that rule turns the whole button blank. */
+.btn:has(.btn-anim)::after,.is-loading:has(.btn-anim):after{display:none!important}
+.btn.is-loading:has(.btn-anim){color:inherit!important}
+.btn.is-loading:has(.btn-anim).alt{color:#0f172a!important}
+.btn.is-loading:has(.btn-anim).red{color:#fff!important}
+.btn.is-loading:has(.btn-anim):not(.alt):not(.red){color:#fff!important}
+html:not(.mx-motion-on) .mfx-spin{animation-duration:1.6s}
+.btn{position:relative}
+/* the CSS border spinner becomes redundant once the lottie is present */
+.is-loading.has-lottie:after{display:none}
+
+/* empty / error art */
+.empty-state .mfx-empty,.empty-state [data-mfx='empty-flask']{width:92px;height:92px;display:inline-block;margin:0 auto 6px}
+.error-state .error-state-anim{width:44px;height:44px;display:inline-block;margin:0 auto 4px}
+.error-state .error-state-anim dotlottie-player{width:44px!important;height:44px!important}
+/* the CSS-drawn placeholder circle is no longer needed when real art is in */
+.empty-state:has(.mfx-empty):before,
+.empty-state:has([data-mfx]):before{display:none}
+@supports not (selector(:has(*))){
+  .empty-state.ctx-has-art:before{display:none}
+}
+
+/* ---------------------------------------------------------- ticker dot */
+.live-dot,.floorplan-live i,.model-status i{position:relative}
+.live-dot-anim{width:10px;height:10px;display:inline-block;margin-right:6px;vertical-align:-1px}
+
+/* ---------------------------------------------------------- animated SVG icon */
+.anim-icon{display:inline-block;overflow:visible}
+.anim-icon path,.anim-icon circle,.anim-icon line,.anim-icon rect,.anim-icon polyline{
+  stroke-dasharray:var(--ip-len,120);
+  stroke-dashoffset:0;
+  transition:stroke-dashoffset .45s cubic-bezier(.4,0,.2,1),stroke .2s ease,transform .45s cubic-bezier(.34,1.56,.64,1);
+}
+/* replay on hover/focus — the dash is already 0, so we jump then release */
+.anim-icon.replay path,.anim-icon.replay circle,.anim-icon.replay line,.anim-icon.replay polyline{
+  animation:icon-draw .7s cubic-bezier(.4,0,.2,1) both;
+}
+@keyframes icon-draw{
+  0%{stroke-dashoffset:var(--ip-len,120)}
+  100%{stroke-dashoffset:0}
+}
+/* hover target wrapper */
+.icon-btn{background:none;border:0;padding:6px;color:var(--muted);cursor:pointer;border-radius:var(--radius-sm);display:inline-flex;align-items:center;justify-content:center;transition:color .18s ease,background .18s ease,transform .18s ease}
+.icon-btn:hover,.icon-btn:focus-visible{color:var(--ink);background:rgba(15,23,42,.05);transform:translateY(-1px)}
+.icon-btn:active{transform:translateY(0) scale(.96)}
+
+/* ---------------------------------------------------------- nav icon draw */
+.nav button .nav-icon{flex:0 0 auto;width:16px;height:16px;opacity:.75;transition:opacity .18s ease,transform .18s ease}
+.nav button:hover .nav-icon,.nav button.active .nav-icon{opacity:1}
+.nav button.active .nav-icon{transform:scale(1.06)}
+.nav button .nav-icon path,.nav button .nav-icon circle,.nav button .nav-icon rect,.nav button .nav-icon polyline{
+  stroke-dasharray:var(--ip-len,90);stroke-dashoffset:0;
+}
+.nav button:hover .nav-icon path,.nav button:hover .nav-icon circle,.nav button:hover .nav-icon rect,.nav button:hover .nav-icon polyline{
+  animation:icon-draw .55s cubic-bezier(.4,0,.2,1) both;
+}
+
+/* ---------------------------------------------------------- feature icons */
+.feature-icon svg{width:100%;height:100%}
+.feature-icon{overflow:hidden}
+.feature-grid article:hover .feature-icon svg *{
+  animation:icon-draw .6s cubic-bezier(.4,0,.2,1) both;
+}
+
+/* ---------------------------------------------------------- reduced motion */
+@media (prefers-reduced-motion: reduce){
+  html:not([data-mx]) .anim-icon path,html:not([data-mx]) .anim-icon circle,
+  html:not([data-mx]) .anim-icon line,html:not([data-mx]) .anim-icon polyline,
+  html:not([data-mx]) .nav button .nav-icon path,
+  html:not([data-mx]) .feature-grid article:hover .feature-icon svg *{
+    animation:none!important;stroke-dashoffset:0!important;
+  }
+  html:not([data-mx]) .mfx,html:not([data-mx]) .mfx dotlottie-player{display:none}
+  html:not([data-mx]) .mfx-static{display:inline-flex!important}
+}
+/* motion.js stamps html.mx-motion-on once it resolves the preference
+   (localStorage full|off|auto + system query). Use THAT as the gate so CSS
+   and JS can never disagree about whether motion is allowed. */
+html:not(.mx-motion-on) dotlottie-player.mfx{display:none}
+html:not(.mx-motion-on) .mfx-static{display:inline-flex!important}
+html:not(.mx-motion-on) .anim-icon path,
+html:not(.mx-motion-on) .nav button .nav-icon path,
+html:not(.mx-motion-on) .feature-grid article:hover .feature-icon svg *{
+  animation:none!important;stroke-dashoffset:0!important;
+}
+html[data-mx='off'] .anim-icon path,
+html[data-mx='off'] .anim-icon circle,
+html[data-mx='off'] .nav button .nav-icon path,
+html[data-mx='off'] .feature-grid article:hover .feature-icon svg *{
+  animation:none!important;stroke-dashoffset:0!important;
+}
+html[data-mx='off'] dotlottie-player.mfx{display:none}
+html[data-mx='off'] .mfx-static{display:inline-flex!important}
+
+@media (max-width:650px){
+  .empty-state .mfx-empty,.empty-state [data-mfx='empty-flask']{width:72px;height:72px}
+  .error-state .error-state-anim{width:36px;height:36px}
+}
+
+/* ---------------------------------------------------------- animated SVG marks
+   success / error are drawn, not Lottie. The path length is fixed here
+   (24-unit viewBox) so no JS measurement is needed. */
+.mfx-svgmark{display:inline-flex;align-items:center;justify-content:center;line-height:0}
+.mfx-mark{width:100%;height:100%;display:block;overflow:visible}
+.mfx-mark .mk-ring{
+  transform-origin:50% 50%;
+  stroke-dasharray:60;stroke-dashoffset:0;
+  animation:mk-ring-in .5s cubic-bezier(.2,.9,.3,1) both;
+}
+.mfx-mark .mk-a,.mfx-mark .mk-b{
+  stroke-dasharray:14;stroke-dashoffset:0;
+  animation:mk-draw .34s cubic-bezier(.4,0,.2,1) both;
+}
+.mfx-mark .mk-b{stroke-dasharray:16;animation-delay:.12s}
+
+@keyframes mk-ring-in{
+  0%{stroke-dashoffset:60;transform:scale(.55);opacity:0}
+  60%{opacity:1}
+  100%{stroke-dashoffset:0;transform:scale(1);opacity:1}
+}
+@keyframes mk-draw{
+  0%{stroke-dashoffset:14}
+  100%{stroke-dashoffset:0}
+}
+/* a re-fired toast replays the draw */
+.toast-anim svg.play .mk-ring{animation:mk-ring-in .5s cubic-bezier(.2,.9,.3,1) both}
+.toast-anim svg.play .mk-a,.toast-anim svg.play .mk-b{animation:mk-draw .34s cubic-bezier(.4,0,.2,1) both}
+
+html:not(.mx-motion-on) .mfx-mark .mk-ring,
+html:not(.mx-motion-on) .mfx-mark .mk-a,
+html:not(.mx-motion-on) .mfx-mark .mk-b{animation:none!important;stroke-dashoffset:0!important;transform:none!important;opacity:1!important}
+@media (prefers-reduced-motion: reduce){
+  html:not([data-mx]) .mfx-mark .mk-ring,
+  html:not([data-mx]) .mfx-mark .mk-a,
+  html:not([data-mx]) .mfx-mark .mk-b{animation:none!important;stroke-dashoffset:0!important}
+}
+
+/* ---------------------------------------------------------- empty state alignment
+   .role-dashboard .empty-state switches justify-items to start, which left the
+   flask centred while the copy was left-aligned. Align the art to the text. */
+.role-dashboard .empty-state [data-mfx],
+.role-dashboard .empty-state .mfx-empty{margin:0 0 8px;justify-self:start}
+.contextual-empty{justify-items:center}
+.role-dashboard .contextual-empty{justify-items:start}
+/* tighten the gap the flask leaves behind */
+.empty-state .mfx-empty + strong{margin-top:0}
+.empty-state dotlottie-player.mfx-empty{display:block}
+
+/* ---------------------------------------------------------- live dot
+   The floorplan / model status dots get a pulse ring, no layout shift. */
+.live-dot-wrap{display:inline-flex;align-items:center;gap:6px}
+.live-dot-wrap dotlottie-player{width:12px!important;height:12px!important;display:block}
