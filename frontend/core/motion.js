@@ -82,23 +82,26 @@
   function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
 
   function countTo(el) {
+    if (el.dataset.mxCounting === '1') return;
     var raw = (el.textContent || '').trim();
     var m = raw.match(/^([^\d]*)([\d][\d,]*)([^\d]*)$/);
     if (!m) return;
     var pre = m[1], numStr = m[2], suf = m[3];
     var target = parseInt(numStr.replace(/,/g, ''), 10);
-    if (!isFinite(target) || target === 0) return;
-    if (el.dataset.mxCounting === '1') return;
+    if (!isFinite(target) || target <= 0) return;
+    if (reduced) return;                      /* no animation: leave the value as-is */
     el.dataset.mxCounting = '1';
-    var dur = reduced ? 1 : 620;
-    var t0 = performance.now();
-    function tick(now) {
-      var p = Math.min((now - t0) / dur, 1);
-      var v = Math.round(target * easeOutCubic(p));
-      el.textContent = pre + v.toLocaleString() + suf;
+    var dur = 620;
+    var t0 = null;
+    function tick() {
+      var now = performance.now();
+      if (t0 === null) t0 = now;
+      var p = Math.max(0, Math.min((now - t0) / dur, 1));
+      el.textContent = pre + Math.round(target * easeOutCubic(p)).toLocaleString() + suf;
       if (p < 1) requestAnimationFrame(tick);
-      else el.dataset.mxCounting = '';
+      else { el.textContent = pre + target.toLocaleString() + suf; el.dataset.mxCounting = ''; }
     }
+    el.textContent = pre + '0' + suf;
     requestAnimationFrame(tick);
   }
 
