@@ -1,0 +1,225 @@
+/* ============================================================
+   MOTION LAYER v2 — entrance, scroll reveal, stagger, hover,
+   skeleton, counter, progress, micro-interactions.
+   GPU-only properties: transform + opacity + filter.
+   Every rule degrades under prefers-reduced-motion.
+   ============================================================ */
+
+:root{
+  --mx-instant:80ms;
+  --mx-fast:140ms;
+  --mx-base:220ms;
+  --mx-slow:340ms;
+  --mx-slower:520ms;
+  --mx-reveal:640ms;
+  --mx-ease-standard:cubic-bezier(.2,0,0,1);
+  --mx-ease-out:cubic-bezier(.05,.7,.1,1);
+  --mx-ease-spring:cubic-bezier(.34,1.4,.64,1);
+  --mx-ease-swift:cubic-bezier(.4,0,.2,1);
+  --mx-stagger:42ms;
+}
+
+/* ---------- keyframes ---------- */
+@keyframes mx-fade{from{opacity:0}to{opacity:1}}
+@keyframes mx-rise{from{opacity:0;transform:translate3d(0,18px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes mx-drop{from{opacity:0;transform:translate3d(0,-14px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes mx-slide-in{from{opacity:0;transform:translate3d(-16px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes mx-pop{0%{opacity:0;transform:scale(.94)}65%{opacity:1;transform:scale(1.012)}100%{opacity:1;transform:scale(1)}}
+@keyframes mx-shimmer{0%{background-position:-240px 0}100%{background-position:340px 0}}
+@keyframes mx-spin{to{transform:rotate(1turn)}}
+@keyframes mx-pulse{0%,100%{opacity:1}50%{opacity:.45}}
+@keyframes mx-breathe{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.06);opacity:1}}
+@keyframes mx-bar-rise{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes mx-fill-x{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes mx-underline{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* ---------- entrance utilities ---------- */
+.mx-fade{animation:mx-fade var(--mx-base) var(--mx-ease-standard) both}
+.mx-rise{animation:mx-rise var(--mx-slow) var(--mx-ease-out) both}
+.mx-drop{animation:mx-drop var(--mx-slow) var(--mx-ease-out) both}
+.mx-slide{animation:mx-slide-in var(--mx-slow) var(--mx-ease-out) both}
+.mx-pop{animation:mx-pop var(--mx-slower) var(--mx-ease-spring) both}
+.mx-delay-1{animation-delay:70ms}
+.mx-delay-2{animation-delay:140ms}
+.mx-delay-3{animation-delay:210ms}
+.mx-delay-4{animation-delay:280ms}
+
+/* ---------- scroll reveal ---------- */
+.mx-reveal{
+  opacity:0;
+  transform:translate3d(0,22px,0);
+  transition:opacity var(--mx-reveal) var(--mx-ease-out),
+             transform var(--mx-reveal) var(--mx-ease-out);
+  will-change:opacity,transform;
+}
+.mx-reveal.is-in{opacity:1;transform:translate3d(0,0,0);will-change:auto}
+.mx-reveal-left{transform:translate3d(-22px,0,0)}
+.mx-reveal-scale{transform:translate3d(0,18px,0) scale(.985)}
+
+/* ---------- stagger container (pure CSS timing) ---------- */
+.mx-stagger>*{opacity:0;transform:translate3d(0,16px,0);
+  transition:opacity var(--mx-reveal) var(--mx-ease-out),transform var(--mx-reveal) var(--mx-ease-out)}
+.mx-stagger.is-in>*{opacity:1;transform:translate3d(0,0,0)}
+.mx-stagger.is-in>*:nth-child(1){transition-delay:calc(var(--mx-stagger)*0)}
+.mx-stagger.is-in>*:nth-child(2){transition-delay:calc(var(--mx-stagger)*1)}
+.mx-stagger.is-in>*:nth-child(3){transition-delay:calc(var(--mx-stagger)*2)}
+.mx-stagger.is-in>*:nth-child(4){transition-delay:calc(var(--mx-stagger)*3)}
+.mx-stagger.is-in>*:nth-child(5){transition-delay:calc(var(--mx-stagger)*4)}
+.mx-stagger.is-in>*:nth-child(6){transition-delay:calc(var(--mx-stagger)*5)}
+.mx-stagger.is-in>*:nth-child(7){transition-delay:calc(var(--mx-stagger)*6)}
+.mx-stagger.is-in>*:nth-child(8){transition-delay:calc(var(--mx-stagger)*7)}
+.mx-stagger.is-in>*:nth-child(n+9){transition-delay:calc(var(--mx-stagger)*8)}
+
+/* ---------- buttons + interactive micro-feedback ---------- */
+.btn,.logout,.quick-login button,.nav button,.mobile-nav button,.landing-primary,.landing-secondary,.landing-login-link{
+  transition:background-color var(--mx-fast) var(--mx-ease-standard),
+             color var(--mx-fast) var(--mx-ease-standard),
+             border-color var(--mx-fast) var(--mx-ease-standard),
+             box-shadow var(--mx-base) var(--mx-ease-standard),
+             transform var(--mx-fast) var(--mx-ease-standard);
+  will-change:transform;
+}
+.btn:hover,.landing-primary:hover,.landing-secondary:hover{transform:translate3d(0,-1px,0)}
+.btn:active,.logout:active,.quick-login button:active,.landing-primary:active,.landing-secondary:active{transform:scale(.97);transition-duration:var(--mx-instant)}
+
+/* ripple-ish sheen on primary actions */
+.btn,.landing-primary{position:relative;overflow:hidden}
+.btn::after,.landing-primary::after{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(120px circle at var(--mx-x,50%) var(--mx-y,50%),rgba(255,255,255,.28),transparent 60%);
+  opacity:0;transition:opacity var(--mx-base) var(--mx-ease-standard);
+}
+.btn:hover::after,.landing-primary:hover::after{opacity:1}
+
+/* card lift */
+.panel,.card,.venue-card,.equipment-card,.chart-card,.stat,.feature-grid article{
+  transition:box-shadow var(--mx-base) var(--mx-ease-standard),
+             border-color var(--mx-base) var(--mx-ease-standard),
+             transform var(--mx-base) var(--mx-ease-standard);
+}
+.panel:hover,.chart-card:hover,.venue-card:hover,.equipment-card:hover{transform:translate3d(0,-2px,0);box-shadow:var(--shadow-md)}
+
+/* nav active indicator grows in */
+.nav button{position:relative}
+.nav button::before{
+  content:'';position:absolute;left:0;top:8px;bottom:8px;width:2px;
+  background:#60a5fa;transform:scaleY(0);transform-origin:center;
+  transition:transform var(--mx-base) var(--mx-ease-spring);
+}
+.nav button.active::before{transform:scaleY(1)}
+
+/* inputs */
+input,select,textarea{transition:border-color var(--mx-fast) var(--mx-ease-standard),box-shadow var(--mx-fast) var(--mx-ease-standard)}
+input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(37,99,235,.14)}
+
+/* ---------- loading states ---------- */
+.mx-spinner{
+  display:inline-block;width:14px;height:14px;border-radius:50%;
+  border:2px solid currentColor;border-right-color:transparent;
+  animation:mx-spin .7s linear infinite;vertical-align:-2px;
+}
+.btn.is-loading::before,.login-submit.is-loading::before{
+  content:'';position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;
+  border-radius:50%;border:2px solid currentColor;border-right-color:transparent;
+  animation:mx-spin .7s linear infinite;
+}
+.is-loading{position:relative;color:transparent!important;pointer-events:none}
+.is-loading>*{opacity:0}
+
+/* skeleton */
+.mx-skel{
+  background:linear-gradient(90deg,#eef2f7 0%,#f8fafc 42%,#eef2f7 84%);
+  background-size:560px 100%;animation:mx-shimmer 1.25s ease-in-out infinite;border-radius:4px;
+}
+.mx-skel-line{height:11px;margin:9px 0}
+.mx-skel-line:last-child{width:62%}
+.mx-skel-card{height:78px;margin-bottom:10px}
+
+/* progress */
+.mx-progress{height:6px;background:#e2e8f0;border-radius:999px;overflow:hidden}
+.mx-progress>i{display:block;height:100%;background:var(--blue,#2563eb);border-radius:999px;
+  transform-origin:left center;transform:scaleX(var(--mx-progress,.3));
+  transition:transform var(--mx-slow) var(--mx-ease-out)}
+
+/* ---------- animated counter pulse ---------- */
+.mx-count-pulse{animation:mx-breathe .34s var(--mx-ease-spring) both}
+
+/* ---------- view + page transitions ---------- */
+.view{opacity:0;transform:translate3d(0,6px,0);pointer-events:none;
+  transition:opacity var(--mx-base) var(--mx-ease-standard),transform var(--mx-base) var(--mx-ease-standard)}
+.view.active{opacity:1;transform:translate3d(0,0,0);pointer-events:auto}
+
+/* landing hero entrance (staggered sequence) */
+.landing-hero .landing-kicker{animation:mx-rise 620ms var(--mx-ease-out) both}
+.landing-hero h1{animation:mx-rise 700ms 80ms var(--mx-ease-out) both}
+.landing-hero .landing-lede{animation:mx-rise 700ms 150ms var(--mx-ease-out) both}
+.landing-hero .landing-lottie{animation:mx-pop 700ms 220ms var(--mx-ease-spring) both}
+.landing-hero .landing-actions{animation:mx-rise 700ms 260ms var(--mx-ease-out) both}
+.landing-hero .landing-trust{animation:mx-rise 700ms 330ms var(--mx-ease-out) both}
+
+/* ---------- chart animations (reuses existing hooks) ---------- */
+.bar-fill{animation:mx-bar-rise .55s var(--mx-ease-out) var(--bar-delay,0ms) both;transform-origin:bottom}
+.venue-fill{animation:mx-fill-x .6s var(--mx-ease-out) var(--bar-delay,0ms) both;transform-origin:left}
+
+/* ---------- prefers-reduced-motion ---------- */
+@media (prefers-reduced-motion:reduce){
+  .mx-reveal,.mx-stagger>*{opacity:1!important;transform:none!important;transition:none!important}
+  .mx-fade,.mx-rise,.mx-drop,.mx-slide,.mx-pop,
+  .landing-hero .landing-kicker,.landing-hero h1,.landing-hero .landing-lede,
+  .landing-hero .landing-lottie,.landing-hero .landing-actions,.landing-hero .landing-trust,
+  .bar-fill,.venue-fill,.mx-count-pulse{
+    animation:none!important;opacity:1!important;transform:none!important;
+  }
+  .btn:hover,.panel:hover,.chart-card:hover,.venue-card:hover,.equipment-card:hover{transform:none!important}
+  .view{transition:none!important}
+  .mx-spinner,.btn.is-loading::before,.login-submit.is-loading::before{animation:mx-spin 1.4s linear infinite!important}
+}
+
+/* ---------- click ripple (dedicated span, never touches the sheen) ---------- */
+@keyframes mx-ripple{from{opacity:.42;transform:translate(-50%,-50%) scale(.2)}to{opacity:0;transform:translate(-50%,-50%) scale(2.4)}}
+.mx-ripple-dot{position:absolute;left:var(--mx-rx,50%);top:var(--mx-ry,50%);width:14px;height:14px;border-radius:50%;
+  background:currentColor;pointer-events:none;opacity:0;animation:mx-ripple .5s var(--mx-ease-out) forwards}
+
+/* ============================================================
+   FORCE-ON OVERRIDE
+   styles.css ships a blanket `@media (prefers-reduced-motion:reduce)
+   { *,*::before,*::after{animation-duration:.01ms!important; ...} }`
+   which kills every animation for anyone with Windows "Animation
+   effects" disabled. When the user picks Motion: Animated we set
+   html[data-mx="full"] and re-declare durations at higher specificity.
+   ============================================================ */
+@media (prefers-reduced-motion:reduce){
+  html[data-mx="full"] .mx-reveal{transition-duration:var(--mx-reveal)!important}
+  html[data-mx="full"] .mx-stagger>*{transition-duration:var(--mx-reveal)!important}
+  html[data-mx="full"] .mx-fade{animation:mx-fade var(--mx-base) var(--mx-ease-standard) both!important}
+  html[data-mx="full"] .mx-rise{animation:mx-rise var(--mx-slow) var(--mx-ease-out) both!important}
+  html[data-mx="full"] .mx-drop{animation:mx-drop var(--mx-slow) var(--mx-ease-out) both!important}
+  html[data-mx="full"] .mx-slide{animation:mx-slide-in var(--mx-slow) var(--mx-ease-out) both!important}
+  html[data-mx="full"] .mx-pop{animation:mx-pop var(--mx-slower) var(--mx-ease-spring) both!important}
+  html[data-mx="full"] .mx-count-pulse{animation:mx-breathe .34s var(--mx-ease-spring) both!important}
+  html[data-mx="full"] .btn,html[data-mx="full"] .logout,html[data-mx="full"] .nav button,
+  html[data-mx="full"] .landing-primary,html[data-mx="full"] .landing-secondary,
+  html[data-mx="full"] .panel,html[data-mx="full"] .card,html[data-mx="full"] .stat,
+  html[data-mx="full"] .chart-card,html[data-mx="full"] .equipment-card,html[data-mx="full"] .venue-card,
+  html[data-mx="full"] .view,html[data-mx="full"] .side,html[data-mx="full"] .toast-card{
+    transition-duration:var(--mx-base)!important;
+  }
+  html[data-mx="full"] .btn{transition-duration:var(--mx-fast)!important}
+  html[data-mx="full"] .nav button::before{transition-duration:var(--mx-base)!important}
+  html[data-mx="full"] .bar-fill{animation:mx-bar-rise .55s var(--mx-ease-out) var(--bar-delay,0ms) both!important}
+  html[data-mx="full"] .venue-fill{animation:mx-fill-x .6s var(--mx-ease-out) var(--bar-delay,0ms) both!important}
+  html[data-mx="full"] .skeleton-line,html[data-mx="full"] .skeleton-row,
+  html[data-mx="full"] .mx-skel{animation:mx-shimmer 1.25s ease-in-out infinite!important}
+  html[data-mx="full"] .toast-card .toast-progress{animation:toast-progress 3.2s linear forwards!important}
+  html[data-mx="full"] .view.active{animation:view-enter .28s ease both!important}
+  html[data-mx="full"] .donut-segment{animation:donut-draw .75s ease both!important}
+  html[data-mx="full"] .stock-track i{transition:width .55s cubic-bezier(.22,.72,.2,1)!important}
+  html[data-mx="full"] .landing-hero .landing-kicker{animation:mx-rise 620ms var(--mx-ease-out) both!important}
+  html[data-mx="full"] .landing-hero h1{animation:mx-rise 700ms 80ms var(--mx-ease-out) both!important}
+  html[data-mx="full"] .landing-hero .landing-lede{animation:mx-rise 700ms 150ms var(--mx-ease-out) both!important}
+  html[data-mx="full"] .landing-hero .landing-lottie{animation:mx-pop 700ms 220ms var(--mx-ease-spring) both!important}
+  html[data-mx="full"] .landing-hero .landing-actions{animation:mx-rise 700ms 260ms var(--mx-ease-out) both!important}
+  html[data-mx="full"] .landing-hero .landing-trust{animation:mx-rise 700ms 330ms var(--mx-ease-out) both!important}
+  html[data-mx="full"] .scroll-reveal{transition-duration:.75s!important}
+  html[data-mx="full"] .mx-ripple-dot{animation:mx-ripple .5s var(--mx-ease-out) forwards!important}
+}
