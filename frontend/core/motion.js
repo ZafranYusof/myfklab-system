@@ -108,22 +108,20 @@
   function watchCounters() {
     var nodes = document.querySelectorAll('.stat b,.metric b,.report-metric b,strong[data-mx-count]');
     for (var i = 0; i < nodes.length; i++) {
-      var el = nodes[i];
-      if (el.__mxWatch) continue;
-      el.__mxWatch = true;
-      var mo = new MutationObserver(function (muts, obs) {
-        var t = obs.__mxTarget || (obs.__mxTarget = null);
-        var target = el;
-        obs.disconnect();
-        el.__mxWatch = false;
-        countTo(target);
-        el.classList.remove('mx-count-pulse');
-        void el.offsetWidth;
-        el.classList.add('mx-count-pulse');
-        watchCounters();
-      });
-      mo.__mxTarget = el;
-      mo.observe(el, { childList: true, characterData: true, subtree: true });
+      (function (el) {                     /* per-element scope: a shared var would bind every observer to the last node */
+        if (el.__mxWatch) return;
+        el.__mxWatch = true;
+        var mo = new MutationObserver(function (muts, obs) {
+          obs.disconnect();
+          el.__mxWatch = false;
+          countTo(el);
+          el.classList.remove('mx-count-pulse');
+          void el.offsetWidth;
+          el.classList.add('mx-count-pulse');
+          watchCounters();
+        });
+        mo.observe(el, { childList: true, characterData: true, subtree: true });
+      })(nodes[i]);
     }
   }
 
