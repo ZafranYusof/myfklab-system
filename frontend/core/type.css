@@ -736,3 +736,15 @@ th,.badge,.tag,.chip,.space-chip,.feature-outcome,.floorplan-live,
 /* breathing room between the status dot and its label */
 .eyebrow{gap:8px}
 .landing-kicker,.landing-section-label{padding-left:2px}
+
+/* ---- body contrast on the cream ground --------------------------------
+   --muted (#64748b) reads ~4.0:1 against the cream paper, just under AA for
+   normal-size body text. Ledes and paragraphs step up to #55606e (5.3:1).  */
+.landing-lede,.landing-hero p,.feature-grid p,.process-grid p,
+.problem-solution p,.walkthrough-copy p,.roles-layout p,.improvement-heading p,
+.room-list span,.walkthrough-row,.subtitle{
+  color:#55606e;
+}
+/* nav links need a real tap target, not just the glyph box */
+.landing-anchor-nav a{padding:6px 2px;display:inline-block}
+@media(max-width:650px){.landing-anchor-nav a{padding:8px 4px}}
