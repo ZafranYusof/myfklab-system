@@ -12,7 +12,7 @@
   var root = document.documentElement;
 
   function readPref() {
-    try { return localStorage.getItem(LS_KEY) || 'auto'; } catch (e) { return 'auto'; }
+    try { return localStorage.getItem(LS_KEY) || 'full'; } catch (e) { return 'full'; }
   }
   function systemReduce() {
     return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
