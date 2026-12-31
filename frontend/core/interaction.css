@@ -128,8 +128,8 @@ html:not(.mx-motion-on) .ix-menu { transition: none; }
   align-items: flex-start;
   justify-content: center;
   padding-top: min(14vh, 120px);
-  background: rgba(15, 23, 42, .38);
-  backdrop-filter: blur(2px);
+  background: rgba(15, 23, 42, .52);
+  backdrop-filter: blur(3px) saturate(.96);
   opacity: 0;
   transition: opacity 130ms ease;
 }
@@ -182,7 +182,7 @@ html:not(.mx-motion-on) .ix-cmd-scrim { transition: none; backdrop-filter: none;
   text-transform: uppercase;
 }
 
-.ix-cmd-list { overflow-y: auto; padding: 5px; flex: 1 1 auto; }
+.ix-cmd-list { overflow-y: auto; padding: 5px 5px 10px; flex: 1 1 auto; overscroll-behavior: contain; }
 .ix-cmd-group {
   padding: 8px 9px 4px;
   font-size: 10px;
@@ -231,7 +231,7 @@ html:not(.mx-motion-on) .ix-cmd-scrim { transition: none; backdrop-filter: none;
   border-top: 1px solid var(--line);
   background: #fbfcfd;
   font-size: 10.5px;
-  color: #64748b;
+  color: #475569;
   letter-spacing: var(--track-wide);
 }
 .ix-cmd-foot kbd {
