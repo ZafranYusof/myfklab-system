@@ -722,3 +722,17 @@ th,.badge,.tag,.chip,.space-chip,.feature-outcome,.floorplan-live,
   color:#fff;
 }
 .auth-identity-title{font-weight:var(--weight-semibold);letter-spacing:var(--track-snug);line-height:1.15}
+
+/* ---- label contrast on light ground -----------------------------------
+   The tiny wide-tracked labels were still #999-ish on white. Secondary text
+   needs at least 4.5:1 to hold at 11.5px, so they use the muted token now,
+   with the darker step reserved for anything sitting on a tinted panel.   */
+.landing-anchor-nav a,.diagram-topline,.landing-section-label,
+.improvement-kicker,.blueprint-legend,.landing-trust,.model-hint{
+  color:#5b6675;
+}
+.landing-anchor-nav a:hover{color:var(--ink)}
+.landing-kicker,.eyebrow{color:#4b5563}
+/* breathing room between the status dot and its label */
+.eyebrow{gap:8px}
+.landing-kicker,.landing-section-label{padding-left:2px}
