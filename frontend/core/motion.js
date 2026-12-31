@@ -225,12 +225,25 @@
     s.textContent = pref === 'full' ? 'Animated' : (pref === 'off' ? 'Off' : 'System default');
   }
 
+  /* ---------- watch DOM for re-rendered panels ---------- */
+  var domObserver = null;
+  function watchDom() {
+    if (domObserver || !('MutationObserver' in window)) return;
+    domObserver = new MutationObserver(function (muts) {
+      for (var i = 0; i < muts.length; i++) {
+        if (muts[i].addedNodes && muts[i].addedNodes.length) { scheduleRegister(); break; }
+      }
+    });
+    domObserver.observe(document.body, { childList: true, subtree: true });
+  }
+
   /* ---------- boot ---------- */
   function boot() {
     register(document);
     watchCounters();
     hookShow();
     ensureToggle();
+    watchDom();
     document.addEventListener('click', function (e) {
       if (e.target && e.target.closest && e.target.closest('.nav button,[data-view]')) scheduleRegister();
     });
