@@ -223,3 +223,23 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(37,99,235,.14)
   html[data-mx="full"] .scroll-reveal{transition-duration:.75s!important}
   html[data-mx="full"] .mx-ripple-dot{animation:mx-ripple .5s var(--mx-ease-out) forwards!important}
 }
+
+/* ============ 3D PREVIEW ============ */
+.equipment-3d-btn{width:100%;margin-top:10px;font-size:11px;letter-spacing:1.2px;text-transform:uppercase}
+.equipment-3d-modal .eq3d-box{background:var(--card,#fff);border:1px solid var(--ink,#111);padding:22px;width:min(560px,100%);
+  max-height:92vh;overflow:auto;animation:mx-pop .34s var(--mx-ease-spring) both}
+.eq3d-box h2{font:26px/1.05 var(--font-display,Georgia,serif);margin:6px 0 14px}
+.eq3d-stage{position:relative;height:clamp(190px,42dvh,330px);background:
+  radial-gradient(120% 90% at 50% 20%,#f4f1ea 0%,#e6e1d8 62%,#ddd7cd 100%);
+  border:1px solid var(--line,#d9d2c6);overflow:hidden}
+.eq3d-stage model-viewer{width:100%;height:100%;--poster-color:transparent;background:transparent;outline:none}
+.eq3d-hint{position:absolute;left:12px;bottom:10px;font:700 8.5px/1 var(--font-mono,monospace);letter-spacing:1.6px;color:#8a8578;pointer-events:none}
+.eq3d-foot{display:grid;grid-template-columns:56px 1fr;gap:13px;align-items:start;margin-top:14px}
+.eq3d-foot img{width:56px;height:44px;object-fit:cover;border:1px solid var(--line,#d9d2c6);background:#f2efe8}
+.eq3d-meta{display:block;font:700 9px/1.6 var(--font-mono,monospace);letter-spacing:1.4px;text-transform:uppercase;color:#8a8578}
+.eq3d-foot small{display:block;font-size:11.5px;line-height:1.55;color:var(--muted,#6b6459);margin-top:3px}
+@media (max-width:650px){
+  .eq3d-stage{height:clamp(180px,36dvh,250px)}
+  .eq3d-box h2{font-size:22px}
+  .equipment-3d-modal .eq3d-box{padding:16px}
+}
