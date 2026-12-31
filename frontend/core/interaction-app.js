@@ -41,8 +41,11 @@
   var palette = null;
 
   function wire() {
-    /* --- 1. roving tabindex on the real temporaries ---------------------- */
-    ix.roving(doc.querySelector('.nav'), { vertical: true, item: 'button', autoActivate: true });
+    /* --- 1. roving tabindex on the real temporaries ----------------------
+       The nav is rendered by the dashboard bootstrap, so it may show up after
+       this runs. roving() is idempotent per container: guard with a flag and
+       re-apply from rebind() until every item has a tabindex. */
+    roveNav();
 
     var profileNav = doc.querySelector('.profile-tab') && doc.querySelector('.profile-tab').parentNode;
     if (profileNav) {
@@ -219,6 +222,22 @@
     viewObs.observe(doc.querySelector('.main') || doc.body, { childList: true, subtree: true });
   }
 
+  /* ---- roving nav (re-applied until the items exist) -------------------- */
+  var navRoved = false;
+  function roveNav() {
+    var nav = doc.querySelector('.nav');
+    if (!nav) return;
+    var btns = nav.querySelectorAll('button');
+    if (!btns.length) return;
+    if (navRoved) {
+      var missing = Array.prototype.some.call(btns, function (b) { return b.getAttribute('tabindex') === null; });
+      if (!missing) return;
+      navRoved = false; /* new buttons were rendered — re-apply */
+    }
+    ix.roving(nav, { vertical: true, item: 'button', autoActivate: true });
+    navRoved = true;
+  }
+
   /* ---- lightweight re-scan on view changes ------------------------------ */
   var rebindQueued = false;
   function rebind() {
@@ -229,6 +248,7 @@
        only when timers are trustworthy, otherwise run straight away. */
     var run = function () {
       rebindQueued = false;
+      roveNav();
       ix.scrollEdges(doc);
       bindRowContextMenu();
       maybeBuildFab();
