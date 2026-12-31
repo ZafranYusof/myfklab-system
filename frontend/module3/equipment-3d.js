@@ -28,7 +28,8 @@
       target: '0m 0.0m 0m'
     },
     'Raspberry Pi 4 Kit': {
-      file: '/assets/equipment/raspberry-pi-4.glb',
+      file: '/assets/equipment/raspberry-pi-4.gltf',
+      format: 'glTF',
       photo: 'assets/equipment/raspberry.jpg',
       spec: 'Single-board computer',
       tri: '264',
@@ -46,6 +47,13 @@
     if (mode === 'full') return false;
     if (mode === 'off') return true;
     return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  /* 'SCROLL TO ZOOM' is wrong on a phone where zoom is a pinch */
+  function hintText() {
+    var touch = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+      ('ontouchstart' in window);
+    return touch ? 'DRAG TO ROTATE \u00b7 PINCH TO ZOOM' : 'DRAG TO ROTATE \u00b7 SCROLL TO ZOOM';
   }
 
   function esc(s) {
@@ -74,7 +82,7 @@
     var photo = modal.querySelector('#eq3dPhoto');
 
     title.textContent = name;
-    meta.textContent = model.spec + ' · ' + model.tri + ' tris · GLB';
+    meta.textContent = model.spec + ' · ' + model.tri + ' tris · ' + (model.format || 'GLB');
     photo.src = model.photo;
     photo.alt = name;
 
@@ -86,6 +94,11 @@
       viewer.setAttribute('src', model.file);
       viewer.setAttribute('alt', 'Interactive 3D model of ' + name);
     }
+    var stg = modal.querySelector('.eq3d-stage');
+    stg.classList.remove('eq3d-fallback');
+    stg.style.backgroundImage = '';
+    var hnt = stg.querySelector('.eq3d-hint');
+    if (hnt) hnt.textContent = hintText();
     /* per-model framing: each asset has its own real-world size, so the
        camera distance and target are set from the item, not hardcoded */
     viewer.setAttribute('camera-orbit', model.orbit);
@@ -94,6 +107,13 @@
     if (calm) viewer.removeAttribute('auto-rotate');
     else viewer.setAttribute('auto-rotate', '');
 
+    viewer.onerror = function () {
+      var stage = modal.querySelector('.eq3d-stage');
+      stage.classList.add('eq3d-fallback');
+      stage.style.backgroundImage = 'url("' + model.photo + '")';
+      var hint = stage.querySelector('.eq3d-hint');
+      if (hint) hint.textContent = 'MODEL UNAVAILABLE · SHOWING PHOTOGRAPH';
+    };
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
     document.documentElement.style.overflow = 'hidden';
@@ -135,7 +155,7 @@
             'field-of-view="30deg" shadow-intensity="0.5" exposure="1.05" ' +
             'min-camera-orbit="auto auto 0.08m" max-camera-orbit="auto auto 0.75m" ' +
             'interaction-prompt="none" loading="eager" reveal="auto"></model-viewer>' +
-          '<span class="eq3d-hint">DRAG TO ROTATE &middot; SCROLL TO ZOOM</span>' +
+          '<span class="eq3d-hint">' + hintText() + '</span>' +
         '</div>' +
         '<div class="eq3d-foot">' +
           '<img id="eq3dPhoto" alt="">' +

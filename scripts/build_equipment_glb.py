@@ -68,8 +68,8 @@ def _inject_material(path):
         "name": "equipment-matte",
         "pbrMetallicRoughness": {
             "baseColorFactor": [1, 1, 1, 1],
-            "metallicFactor": 0.1,
-            "roughnessFactor": 0.78,
+            "metallicFactor": 0.18,
+            "roughnessFactor": 0.62,
         },
         "doubleSided": False,
     }]
@@ -100,7 +100,7 @@ def scene(parts, name):
 def arduino():
     pcb = (0, 150, 156)
     chip = (38, 40, 46)
-    silver = (196, 200, 206)
+    silver = (146, 152, 162)
     gold = (206, 176, 82)
     black = (28, 28, 32)
     red = (208, 58, 52)
@@ -145,7 +145,7 @@ def multimeter():
 
 def raspberry():
     pcb = (18, 138, 74)
-    silver = (194, 198, 204)
+    silver = (146, 152, 162)
     dark = (30, 30, 34)
     gold = (206, 176, 82)
     chip = (40, 42, 48)
@@ -166,7 +166,34 @@ def raspberry():
     return scene(parts, "raspberry-pi-4")
 
 
+def gltf_from_glb(name):
+    """Also emit .gltf (JSON + embedded base64 buffer) from the finished GLB.
+
+    One asset ships in both formats so the catalogue demonstrates GLB and
+    glTF, and the .gltf stays self-contained (single file, same ~12 KB).
+    """
+    import base64
+
+    src = os.path.join(OUT, name + ".glb")
+    blob = open(src, "rb").read()
+    json_len, _ = struct.unpack("<II", blob[12:20])
+    doc = json.loads(blob[20:20 + json_len].decode("utf-8"))
+    off = 20 + json_len
+    bin_len, _ = struct.unpack("<II", blob[off:off + 8])
+    bin_chunk = blob[off + 8:off + 8 + bin_len]
+    doc["buffers"] = [{
+        "uri": "data:application/octet-stream;base64," + base64.b64encode(bin_chunk).decode("ascii"),
+        "byteLength": bin_len,
+    }]
+    out = os.path.join(OUT, name + ".gltf")
+    with open(out, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, separators=(",", ":"))
+    print(f"{name}.gltf  {os.path.getsize(out)/1024:.1f} KB  (embedded buffer)")
+    return out
+
+
 if __name__ == "__main__":
     arduino()
     multimeter()
     raspberry()
+    gltf_from_glb("raspberry-pi-4")
