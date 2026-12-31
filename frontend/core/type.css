@@ -1,0 +1,724 @@
+/* ============================================================================
+   MyFKLab — TYPOGRAPHY SYSTEM
+   ----------------------------------------------------------------------------
+   Self-hosted variable fonts. No Google Fonts request, no blocking @import,
+   no unused weights: each file is one variable axis slice (wght only), so
+   Inter 400 + 500 + 600 + 700 + 800 costs ONE 48 KB download, not five.
+
+   Families
+     Space Grotesk  display / headings  — geometric grotesque, tight apertures,
+                                          gives headings a distinct voice from
+                                          the UI text instead of the previous
+                                          Inter-for-everything setup.
+     Inter          body / UI           — neutral, excellent at 13–15px, tall
+                                          x-height keeps dense tables legible.
+     JetBrains Mono data / labels       — unambiguous 0/O and 1/l/I, which the
+                                          room codes (L-01), times and IDs need.
+
+   Loading
+     latin      always used
+     latin-ext  only fetched when a glyph actually needs it (unicode-range)
+   ============================================================================ */
+
+@font-face{
+  font-family:'Inter';
+  font-style:normal;
+  font-weight:100 900;
+  font-display:swap;
+  src:url('/assets/fonts/inter-latin.woff2') format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face{
+  font-family:'Inter';
+  font-style:normal;
+  font-weight:100 900;
+  font-display:swap;
+  src:url('/assets/fonts/inter-latin-ext.woff2') format('woff2');
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face{
+  font-family:'Space Grotesk';
+  font-style:normal;
+  font-weight:300 700;
+  font-display:swap;
+  src:url('/assets/fonts/space-grotesk-latin.woff2') format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face{
+  font-family:'Space Grotesk';
+  font-style:normal;
+  font-weight:300 700;
+  font-display:swap;
+  src:url('/assets/fonts/space-grotesk-latin-ext.woff2') format('woff2');
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face{
+  font-family:'JetBrains Mono';
+  font-style:normal;
+  font-weight:100 800;
+  font-display:swap;
+  src:url('/assets/fonts/jetbrains-mono-latin.woff2') format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face{
+  font-family:'JetBrains Mono';
+  font-style:normal;
+  font-weight:100 800;
+  font-display:swap;
+  src:url('/assets/fonts/jetbrains-mono-latin-ext.woff2') format('woff2');
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+/* ============================================================================
+   1. TOKENS  (redefined here so type.css is the single source of truth)
+   ============================================================================ */
+
+:root{
+  /* ---- families ------------------------------------------------------- */
+  --font-display:'Space Grotesk','Inter',-apple-system,'Segoe UI',system-ui,sans-serif;
+  --font-body:'Inter',-apple-system,'Segoe UI',system-ui,sans-serif;
+  --font-mono:'JetBrains Mono','Cascadia Mono','Consolas','Courier New',monospace;
+  /* --mono was referenced 16x across the stylesheet but never defined, so
+     every one of those rules silently lost its monospace. Alias it. */
+  --mono:var(--font-mono);
+
+  /* ---- fluid type scale ----------------------------------------------
+     Each step is a clamp(min, preferred, max) so one scale serves 320px
+     phones and 1600px desktops without a media-query override per size.
+     The 4.8vw slope keeps desktop growth proportional, and the min stops
+     the small-screen floor from dropping under 11px.                    */
+  --text-3xs:clamp(11px,0.30vw + 9.6px,11.5px);   /* meta labels, dense badges */
+  --text-2xs:clamp(11.5px,0.40vw + 10px,12.5px); /* table headers, captions    */
+  --text-xs:clamp(12.5px,0.40vw + 11.2px,13.5px); /* helper text, timestamps    */
+  --text-sm:clamp(13.5px,0.40vw + 12.2px,14.5px); /* secondary body, buttons    */
+  --text-base:clamp(14.5px,0.35vw + 13.5px,15.5px);/* body                        */
+  --text-md:clamp(15px,0.40vw + 13.8px,16px);
+  --text-lg:clamp(16px,0.55vw + 14.2px,18px);
+  --text-xl:clamp(18px,0.72vw + 15.6px,20px);
+  --text-2xl:clamp(20px,1.05vw + 16.6px,24px);
+  --text-3xl:clamp(23px,1.60vw + 17.9px,30px);
+  --text-4xl:clamp(26px,2.40vw + 18.3px,36px);
+  --text-5xl:clamp(30px,3.40vw + 19.1px,46px);
+  --text-6xl:clamp(34px,5.20vw + 17.4px,64px);
+
+  /* legacy aliases kept so nothing that reads the old names breaks */
+  --text-2xs-legacy:var(--text-2xs);
+
+  /* ---- line heights ---------------------------------------------------
+     Display sizes need tight leading, running text needs room. Long-form
+     body copy at 15px uses 1.6; UI labels use 1.35 because they never wrap. */
+  --line-none:1;
+  --line-tight:1.1;   /* h1 / hero          */
+  --line-snug:1.25;   /* h2–h4              */
+  --line-normal:1.5;  /* body default       */
+  --line-relaxed:1.6; /* paragraph copy     */
+  --line-loose:1.7;   /* long-form reading  */
+
+  /* ---- letter spacing --------------------------------------------------
+     Optical correction: large headings need negative tracking, small caps
+     need positive. Applying one value to both is what makes UI text feel
+     loose and headlines feel cramped.                                    */
+  --track-tighter:-0.03em;  /* 46px+  */
+  --track-tight:-0.018em;   /* 24-36px */
+  --track-snug:-0.01em;     /* 18-22px */
+  --track-normal:0em;       /* body    */
+  --track-wide:0.014em;     /* UI text */
+  --track-wider:0.05em;     /* labels  */
+  --track-widest:0.1em;     /* eyebrow */
+
+  /* ---- weights ---------------------------------------------------------
+     Space Grotesk ships 300-700, so 800 is unavailable on the display stack.
+     Headings use 600-700; body uses 400/500; labels 500-600.              */
+  --weight-regular:400;
+  --weight-medium:500;
+  --weight-semibold:600;
+  --weight-bold:700;
+}
+
+/* ============================================================================
+   2. ELEMENT DEFAULTS
+   ============================================================================ */
+
+html{
+  font-size:100%;
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%;
+}
+
+body{
+  font-family:var(--font-body);
+  font-size:var(--text-base);
+  line-height:var(--line-normal);
+  font-weight:var(--weight-regular);
+  letter-spacing:var(--track-normal);
+  font-feature-settings:'cv05' 1,'cv11' 1; /* Inter: single-storey l, single-storey a alt */
+  font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  text-rendering:optimizeLegibility;
+}
+
+/* ---- headings -------------------------------------------------------------
+   Display family + tight tracking that scales with the size. h1/h2 get
+   negative tracking, h3+ barely any, because at 16-20px negative tracking
+   starts closing counters.                                                  */
+h1,h2,h3,h4,h5,h6{
+  font-family:var(--font-display);
+  color:var(--ink);
+  margin:0;
+  font-weight:var(--weight-bold);
+  line-height:var(--line-snug);
+  letter-spacing:var(--track-snug);
+  text-wrap:balance;
+}
+h1{font-size:var(--text-5xl);font-weight:var(--weight-bold);line-height:var(--line-tight);letter-spacing:var(--track-tighter)}
+h2{font-size:var(--text-3xl);font-weight:var(--weight-bold);line-height:1.15;letter-spacing:var(--track-tight)}
+h3{font-size:var(--text-xl);font-weight:var(--weight-semibold);line-height:var(--line-snug);letter-spacing:var(--track-snug)}
+h4{font-size:var(--text-lg);font-weight:var(--weight-semibold);line-height:var(--line-snug)}
+h5{font-size:var(--text-md);font-weight:var(--weight-semibold);line-height:var(--line-normal)}
+h6{font-size:var(--text-base);font-weight:var(--weight-semibold);line-height:var(--line-normal);letter-spacing:var(--track-wide)}
+
+/* ---- body copy ------------------------------------------------------------ */
+p{
+  margin:0 0 var(--space-3);
+  line-height:var(--line-relaxed);
+  text-wrap:pretty;
+}
+p:last-child{margin-bottom:0}
+
+strong,b{font-weight:var(--weight-semibold)}
+em,i{font-style:italic}
+a{color:inherit}
+
+small{
+  font-size:var(--text-xs);
+  line-height:var(--line-normal);
+  letter-spacing:var(--track-wide);
+  color:var(--muted);
+}
+
+/* ---- data / monospace ----------------------------------------------------
+   Tabular figures matter here: room codes, times and counts sit in columns
+   and must not shift width between 1 and 8.                                */
+code,kbd,samp,pre,
+.mono,.reference,.ref,
+[data-numeric]{
+  font-family:var(--font-mono);
+  font-size:var(--text-sm);
+  font-weight:var(--weight-medium);
+  letter-spacing:0;
+  font-variant-numeric:tabular-nums;
+  font-feature-settings:'zero' 1; /* slashed zero — L-01 vs L-O1 */
+}
+kbd{
+  padding:1px 5px;
+  border:1px solid var(--line);
+  border-bottom-width:2px;
+  border-radius:4px;
+  font-size:var(--text-2xs);
+}
+
+/* Any element holding an identifier, time or count reads better mono */
+.room-code,.floorplan-labels text,.clean-labels text,
+.calendar-time-label,.calendar-now-marker b,
+.notification-count,.stat b,.metric b,.venue-card-stats strong,
+.preview-stats b,.diagram-core strong,.equipment-image-fallback,
+.schedule-row>span,.walkthrough-row span,.row-chevron,
+.occupancy-label,.lifecycle-step small{
+  font-family:var(--font-mono);
+  font-variant-numeric:tabular-nums;
+}
+
+/* ---- labels / eyebrows ---------------------------------------------------
+   The old build ran these at 7-9px with 1.5-2px tracking, which is below the
+   11px legibility floor and breaks up on Windows ClearType. Floor them at
+   --text-2xs and let tracking carry the "small caps" impression instead.    */
+.eyebrow,.improvement-kicker,.landing-section-label,
+.landing-trust,.diagram-topline,.landing-footer,
+.problem-label,.solution-label,.blueprint-legend,
+.occupancy-label,.section-note,.meta,.subtitle{
+  font-size:var(--text-2xs);
+  font-weight:var(--weight-semibold);
+  letter-spacing:var(--track-widest);
+  text-transform:uppercase;
+  line-height:var(--line-normal);
+}
+.eyebrow{color:var(--muted)}
+.subtitle,.meta,.section-note{
+  text-transform:none;
+  letter-spacing:var(--track-wide);
+  font-weight:var(--weight-regular);
+  color:var(--muted);
+}
+
+/* ============================================================================
+   3. COMPONENT OVERRIDES
+   These replace the hard-coded px values in styles.css. Each selector here
+   exists because the base rule used a literal size that ignored the scale.
+   ============================================================================ */
+
+/* ---- app chrome ---------------------------------------------------------- */
+.brand{font-family:var(--font-display);font-size:var(--text-md);font-weight:var(--weight-bold);letter-spacing:var(--track-tight)}
+.brand small{font-family:var(--font-body);font-size:var(--text-3xs);letter-spacing:var(--track-widest);font-weight:var(--weight-medium);line-height:1.4}
+.sidefoot{font-size:var(--text-3xs);line-height:var(--line-relaxed)}
+.nav button{
+  font-family:var(--font-body);
+  font-size:var(--text-sm);
+  font-weight:var(--weight-medium);
+  letter-spacing:var(--track-wide);
+  line-height:1.3;
+}
+.nav button.active,.nav button:hover{font-weight:var(--weight-semibold)}
+.app.sidebar-collapsed .nav button:before{font-family:var(--font-mono);font-size:var(--text-3xs);font-weight:var(--weight-bold)}
+
+.title{font-family:var(--font-display);font-size:var(--text-4xl);font-weight:var(--weight-bold);letter-spacing:var(--track-tight);line-height:var(--line-tight)}
+.subtitle{font-size:var(--text-sm);line-height:var(--line-relaxed);letter-spacing:var(--track-normal)}
+
+/* ---- buttons -------------------------------------------------------------
+   UI text at 13-14px with +0.014em reads calmer than 10-11px with 0.06em.
+   Uppercase reserved for the small landing CTAs where it is a design choice. */
+.btn,.logout,.login-submit,.quick-login button,.landing-login-link{
+  font-family:var(--font-body);
+  font-size:var(--text-sm);
+  font-weight:var(--weight-semibold);
+  letter-spacing:var(--track-wide);
+  line-height:1.2;
+}
+.btn{text-transform:none}
+.btn.red,.btn.alt{text-transform:none}
+
+/* ---- stats & metrics -----------------------------------------------------
+   Counters use the display family at bold weight for presence, tabular
+   figures so digits don't jitter while they animate.                       */
+.stat b,.metric b,.venue-card-stats strong,.preview-stats b,.diagram-core strong{
+  font-family:var(--font-mono);
+  font-weight:var(--weight-bold);
+  letter-spacing:var(--track-tight);
+  font-variant-numeric:tabular-nums;
+  line-height:1.1;
+}
+.stat b{font-size:var(--text-2xl)}
+.metric b{font-size:var(--text-2xl)}
+.stat span,.metric span,.venue-card-stats span{
+  font-size:var(--text-3xs);
+  font-weight:var(--weight-semibold);
+  letter-spacing:var(--track-widest);
+  line-height:1.35;
+  text-transform:uppercase;
+}
+
+/* ---- panels & cards ------------------------------------------------------ */
+.panel h3,.section-head h2,.dashboard-intro h2,.calendar-toolbar h3,
+.analytics-heading h3,.chart-title b,.form-heading h3,.bw-heading h3,
+.dashboard-intro h2{
+  font-family:var(--font-display);
+  letter-spacing:var(--track-snug);
+  line-height:var(--line-snug);
+}
+.panel h3{font-size:var(--text-lg);font-weight:var(--weight-semibold)}
+.section-head h2{font-size:var(--text-xl);font-weight:var(--weight-bold)}
+.chart-title b{font-size:var(--text-md);font-weight:var(--weight-semibold)}
+
+/* item titles + meta inside lists */
+.item strong,.equipment-card strong,.availability-card strong,
+.venue-card h3,.ticker-item strong,.activity-entry strong,
+.notification-item strong,.audit-title strong,.equipment-stock-preview strong{
+  font-family:var(--font-display);
+  font-weight:var(--weight-semibold);
+  letter-spacing:var(--track-snug);
+  line-height:1.3;
+}
+.item strong{font-size:var(--text-base)}
+.equipment-card strong,.availability-card strong{font-size:var(--text-base)}
+.venue-card h3{font-size:var(--text-lg)}
+.ticker-item strong,.activity-entry strong,.notification-item strong{font-size:var(--text-sm)}
+.meta,.item .meta{font-size:var(--text-xs);line-height:var(--line-normal);letter-spacing:var(--track-normal)}
+
+/* ---- tables --------------------------------------------------------------
+   Table body at 13px instead of 11px: 11px on a dense matrix was the single
+   worst readability problem in the build.                                   */
+th,td{font-size:var(--text-xs);line-height:var(--line-normal)}
+th{
+  font-family:var(--font-body);
+  font-size:var(--text-3xs);
+  font-weight:var(--weight-semibold);
+  letter-spacing:var(--track-widest);
+  text-transform:uppercase;
+}
+td strong{font-weight:var(--weight-semibold)}
+
+/* ---- forms --------------------------------------------------------------- */
+.field label,.login-box label,.borrow-review span,
+.venue-card-stats span,.borrow-step small,.borrowing-lifecycle{
+  font-family:var(--font-body);
+  font-size:var(--text-3xs);
+  font-weight:var(--weight-semibold);
+  letter-spacing:var(--track-widest);
+  text-transform:uppercase;
+  line-height:1.3;
+}
+.field input,.field select,.search-input,.scanner-row input,
+.login-box input,.login-box select{
+  font-family:var(--font-body);
+  font-size:var(--text-sm);
+  font-weight:var(--weight-regular);
+  letter-spacing:var(--track-normal);
+}
+.field input::placeholder,.login-box input::placeholder{font-weight:var(--weight-regular);opacity:.75}
+
+/* ---- badges & chips ------------------------------------------------------ */
+.badge,.tag,.chip,.space-chip,.feature-outcome,.realtime-status,
+.floorplan-live,.calendar-day-name,.availability-card .badge{
+  font-family:var(--font-mono);
+  font-size:var(--text-3xs);
+  font-weight:var(--weight-semibold);
+  letter-spacing:var(--track-wider);
+  text-transform:uppercase;
+  line-height:1.4;
+}
+
+/* ---- calendar ------------------------------------------------------------
+   7-9px labels in a 148px day cell were unreadable. Bumped to the floor and
+   the event title now truncates with a real line-height instead of 1.25.   */
+.calendar-day-name{font-size:var(--text-3xs);letter-spacing:var(--track-wider)}
+.calendar-day strong{font-family:var(--font-mono);font-size:var(--text-lg);font-weight:var(--weight-semibold);letter-spacing:var(--track-tight)}
+.calendar-count,.calendar-time-label{font-size:var(--text-3xs);line-height:1.4}
+.calendar-event{font-size:var(--text-3xs);line-height:1.35;letter-spacing:var(--track-normal)}
+.calendar-legend{font-size:var(--text-xs);letter-spacing:var(--track-normal);text-transform:none}
+.calendar-empty{font-size:var(--text-xs)}
+
+/* ---- toasts & notifications --------------------------------------------- */
+.toast-card{font-size:var(--text-sm);line-height:var(--line-normal);letter-spacing:var(--track-normal)}
+.toast-msg{line-height:var(--line-normal)}
+.toast-close{font-size:var(--text-lg);line-height:1}
+.notification-item small,.notification-item time{font-size:var(--text-xs)}
+.notification-count{font-size:var(--text-3xs);font-weight:var(--weight-bold)}
+.profile-trigger-copy strong{font-size:var(--text-sm);font-weight:var(--weight-semibold)}
+.profile-trigger-copy small{font-size:var(--text-3xs);letter-spacing:var(--track-wider)}
+.header-avatar,.profile-avatar{font-family:var(--display,var(--font-display));font-weight:var(--weight-bold)}
+
+/* ---- empty / error states ------------------------------------------------ */
+.empty-state strong,.error-state strong{font-family:var(--font-display);font-size:var(--text-md);font-weight:var(--weight-semibold);letter-spacing:var(--track-snug)}
+.empty-state span{font-size:var(--text-sm);line-height:var(--line-relaxed);max-width:34ch}
+.empty,.empty-state,.error-state,.chart-empty{font-size:var(--text-sm);line-height:var(--line-normal)}
+.empty-state span{max-width:320px}
+
+/* ---- login ------------------------------------------------------------- */
+.login-brand{font-family:var(--font-display);font-size:var(--text-4xl);font-weight:var(--weight-bold);letter-spacing:var(--track-tight);line-height:1.05}
+.login-kicker{font-size:var(--text-3xs);font-weight:var(--weight-semibold);letter-spacing:var(--track-widest);line-height:1.4}
+.login-submit{font-size:var(--text-sm);letter-spacing:var(--track-wider);font-weight:var(--weight-semibold)}
+.login-error{font-size:var(--text-xs);line-height:var(--line-normal)}
+.demo-accounts{font-size:var(--text-xs);line-height:var(--line-relaxed)}
+.quick-login button{font-size:var(--text-xs);letter-spacing:var(--track-wide)}
+.auth-form-title{font-family:var(--font-display);font-size:var(--text-2xl);font-weight:var(--weight-bold);letter-spacing:var(--track-tight)}
+.auth-form-help,.password-hint{font-size:var(--text-xs);line-height:var(--line-relaxed)}
+.field-error{font-size:var(--text-xs);line-height:1.4}
+.role-card strong{font-family:var(--font-display);font-size:var(--text-sm);font-weight:var(--weight-semibold);letter-spacing:var(--track-snug)}
+.role-card small{font-size:var(--text-3xs);letter-spacing:var(--track-wide);line-height:1.35}
+.auth-identity-title{font-family:var(--font-display);font-size:var(--text-2xl);font-weight:var(--weight-bold);letter-spacing:var(--track-tight);line-height:1.1}
+.auth-identity-meta,.auth-identity-index{font-family:var(--font-mono);font-size:var(--text-3xs);letter-spacing:var(--track-widest)}
+
+/* ---- landing -------------------------------------------------------------
+   Hero keeps a genuine display scale; body copy moves from 13px to the scale
+   floor so it stays readable on a 390px phone without a media override.    */
+.landing-brand{font-family:var(--font-display);font-size:var(--text-xl);font-weight:var(--weight-bold);letter-spacing:var(--track-tight);line-height:1.1}
+.landing-brand span{font-family:var(--font-body);font-size:var(--text-3xs);font-weight:var(--weight-medium);letter-spacing:var(--track-widest);line-height:1.4}
+.landing-hero h1{font-family:var(--font-display);font-size:var(--text-6xl);font-weight:var(--weight-bold);letter-spacing:var(--track-tighter);line-height:1.02}
+.landing-lede{font-size:var(--text-md);line-height:var(--line-relaxed);letter-spacing:var(--track-normal);max-width:48ch}
+.landing-kicker{font-size:var(--text-3xs);font-weight:var(--weight-semibold);letter-spacing:var(--track-widest);line-height:1.4}
+.landing-primary,.landing-secondary,.landing-login-link{font-size:var(--text-xs);font-weight:var(--weight-semibold);letter-spacing:var(--track-wider);line-height:1.2}
+.landing-trust{font-size:var(--text-3xs);letter-spacing:var(--track-wider);line-height:1.4}
+.landing-trust b{font-family:var(--font-display);font-weight:var(--weight-semibold)}
+.feature-grid h3,.process-grid h3,.problem-solution h3,.room-list b,
+.walkthrough-copy h3,.roles-list b,.improvement-heading h2,.roles-layout h2,
+.landing-final-cta h2{
+  font-family:var(--font-display);
+  font-weight:var(--weight-bold);
+  letter-spacing:var(--track-tight);
+  line-height:var(--line-snug);
+}
+.feature-grid h3{font-size:var(--text-xl)}
+.process-grid h3{font-size:var(--text-lg)}
+.problem-solution h3{font-size:var(--text-xl)}
+.room-list b{font-size:var(--text-base);font-weight:var(--weight-semibold);letter-spacing:var(--track-snug)}
+.feature-grid p,.process-grid p,.problem-solution p,.walkthrough-copy p,
+.roles-layout p,.improvement-heading p,.room-list span,.walkthrough-row{
+  font-size:var(--text-sm);
+  line-height:var(--line-relaxed);
+  letter-spacing:var(--track-normal);
+}
+.roles-list div{font-size:var(--text-xs);letter-spacing:var(--track-wide)}
+.roles-list b{letter-spacing:var(--track-widest);font-size:var(--text-3xs)}
+.landing-section-label,.improvement-kicker{font-size:var(--text-3xs);letter-spacing:var(--track-widest);line-height:1.4}
+.landing-footer{font-size:var(--text-3xs);letter-spacing:var(--track-wider);line-height:1.5}
+.landing-footer span:first-child{font-family:var(--font-display);font-size:var(--text-base);letter-spacing:var(--track-tight)}
+.diagram-node b,.diagram-node small{font-size:var(--text-xs);line-height:1.4}
+.diagram-topline,.diagram-status{font-size:var(--text-3xs);letter-spacing:var(--track-wider);line-height:1.4}
+.preview-top,.preview-top b,.preview-heading small,.preview-stats small,
+.preview-heading>span,.schedule-title span,.schedule-row em,.schedule-row{
+  font-size:var(--text-3xs);
+  letter-spacing:var(--track-wide);
+  line-height:1.4;
+}
+.schedule-row{font-size:var(--text-xs)}
+.preview-sidebar{font-size:var(--text-xs);line-height:1.5}
+.preview-heading h2{font-family:var(--font-display);font-size:var(--text-xl);font-weight:var(--weight-bold);letter-spacing:var(--track-tight)}
+.walkthrough-row span{font-family:var(--font-mono);letter-spacing:0}
+.walkthrough-row strong{font-size:var(--text-xs);font-weight:var(--weight-semibold)}
+.walkthrough-canvas .walkthrough-row{font-size:var(--text-xs)}
+.blueprint-legend{font-size:var(--text-3xs)}
+.floorplan-live{font-size:var(--text-3xs);letter-spacing:var(--track-wider)}
+.blueprint svg text,.floorplan-labels text,.clean-labels text,
+.floorplan-measure text,.clean-measure text{
+  font-family:var(--font-mono);
+  font-size:10px;
+  letter-spacing:var(--track-wide);
+}
+.floorplan-caption,.clean-plan-footer,.landing-plan-clean:after{
+  font-family:var(--font-mono);
+  font-size:10px;
+  letter-spacing:var(--track-wider);
+  line-height:1.4;
+}
+
+/* ---- misc ---------------------------------------------------------------- */
+.realtime-card time,.ticker-item time,.activity-entry time,.audit-detail{
+  font-size:var(--text-3xs);
+  line-height:1.4;
+  letter-spacing:var(--track-wide);
+}
+.ticker-item small{font-size:var(--text-xs);line-height:var(--line-normal)}
+.realtime-status:before{vertical-align:middle}
+.borrow-step b{font-family:var(--font-mono);font-size:var(--text-sm);font-weight:var(--weight-semibold)}
+.borrow-step.is-complete b:after{font-family:var(--font-body)}
+.bw-step b{font-family:var(--font-mono);font-size:var(--text-sm);font-weight:var(--weight-semibold)}
+.bw-summary dd{font-family:var(--font-display);font-size:var(--text-base);font-weight:var(--weight-semibold);letter-spacing:var(--track-snug)}
+.penalty-rule-row>span+span{font-family:var(--font-mono);font-size:var(--text-sm);font-weight:var(--weight-semibold)}
+.equipment-card small{font-size:var(--text-xs);line-height:var(--line-normal)}
+.equipment-card .availability{font-size:var(--text-3xs);letter-spacing:var(--track-wider);line-height:1.4}
+.profile-sidebar h2{font-size:var(--text-2xl);letter-spacing:var(--track-tight)}
+.verification-status{font-family:var(--font-display);font-size:var(--text-xl);font-weight:var(--weight-bold);letter-spacing:var(--track-tight)}
+.profile-tab{font-size:var(--text-sm);font-weight:var(--weight-medium);letter-spacing:var(--track-wide)}
+.profile-avatar-edit{font-family:var(--font-mono);font-size:var(--text-3xs);letter-spacing:var(--track-wider)}
+.sidebar-toggle,.toggle-compact{font-size:var(--text-3xs);letter-spacing:var(--track-wider)}
+.mobile-nav button{font-size:var(--text-3xs);letter-spacing:var(--track-wider);line-height:1.3}
+.role select{font-size:var(--text-xs)}
+.lifecycle-step{font-size:10px;letter-spacing:0;line-height:1.3}
+.mini-list{font-size:var(--text-xs);line-height:1.75}
+
+/* ---- responsive ---------------------------------------------------------
+   Only structural adjustments belong here; sizes already scale via clamp(). */
+@media(max-width:850px){
+  body{letter-spacing:var(--track-normal)}
+  .landing-hero h1{line-height:1.05}
+  .title{line-height:1.12}
+  /* stop long headlines from hyphenating into 3 lines on a phone */
+  h1,h2,h3{text-wrap:balance}
+}
+@media(max-width:650px){
+  /* keep body at the scale floor — never below 14px on a phone */
+  body{font-size:var(--text-base)}
+  .btn,.landing-primary,.landing-secondary{font-size:var(--text-sm)}
+}
+
+/* ---- dark surfaces ------------------------------------------------------
+   Light text on the navy sidebar / black login needs slightly looser
+   tracking to stay legible; ClearType thins strokes on dark backgrounds.  */
+.side,.login-screen,.preview-window,.walkthrough-canvas{
+  letter-spacing:var(--track-wide);
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ---- print -------------------------------------------------------------- */
+@media print{
+  body{font-size:11pt;line-height:1.45;letter-spacing:0}
+  h1{font-size:22pt}h2{font-size:16pt}h3{font-size:13pt}
+  .eyebrow,.meta,.badge{font-size:8pt}
+}
+
+/* ---- landing micro-labels that live in inline <style> blocks ------------
+   These were 8-10px uppercase with 1.4-2px tracking in the page's own style
+   tags, outside the token system, so they never picked up the scale.       */
+.landing-anchor-nav a{
+  font-family:var(--font-body);
+  font-size:var(--text-2xs);
+  font-weight:var(--weight-semibold);
+  letter-spacing:var(--track-widest);
+  line-height:1.4;
+}
+.model-hint,.model-status,.model-status b,
+.hero-lab-model-meta,.hero-lab-model-meta b,
+.diagram-core small,.diagram-core span,
+.accessibility-menu-label,
+.floorplan-caption,.clean-plan-footer,.landing-plan-clean:after{
+  font-family:var(--font-mono);
+  font-size:var(--text-3xs);
+  font-weight:var(--weight-semibold);
+  letter-spacing:var(--track-wider);
+  line-height:1.4;
+}
+.model-kicker,.lab-mode-close{font-size:var(--text-3xs);letter-spacing:var(--track-widest);line-height:1.4}
+.feature-outcome{font-size:var(--text-3xs);letter-spacing:var(--track-wider)}
+.borrow-review span{font-size:var(--text-3xs)}
+
+/* ---- CTA sizing ---------------------------------------------------------
+   .landing-actions is a flex row and the buttons default to flex-shrink:1,
+   so long labels ("Enter workspace →") were being compressed to 87px and the
+   text overflowed. Buttons must never shrink below their content.          */
+.landing-primary,.landing-secondary,.landing-login-link,.btn{
+  flex:0 0 auto;
+  min-width:max-content;
+  white-space:nowrap;
+}
+/* long labels on narrow phones: allow the row to wrap instead of clipping */
+@media(max-width:650px){
+  .landing-actions{flex-wrap:wrap}
+  .landing-primary,.landing-secondary{min-width:0;width:100%;text-align:center}
+}
+
+/* ---- headline leading on the hero --------------------------------------
+   4-line wrap at 1.02 collided on desktop; 1.06 keeps the block tight but
+   stops descenders touching the next line.                                 */
+.landing-hero h1{line-height:1.06}
+.landing-final-cta h2,.roles-layout h2{line-height:1.02}
+
+/* ============================================================================
+   4. REFINEMENTS FROM VISUAL REVIEW
+   ============================================================================
+   0.1em tracking is correct for 16px eyebrow text but too loose at 11px —
+   the words visually fragment. Tracking has to shrink as the size shrinks,
+   which is why the floor labels use --track-wider (0.05em), not --track-widest.
+   ------------------------------------------------------------------------- */
+
+/* stat labels: 11px + 1.1px tracking was breaking into fragments.
+   The .stats/.metric-grid prefixes are required — styles.css ships
+   `.stats .stat span{letter-spacing:1.1px}` at (0,2,1), which outranks a
+   bare `.stat span` (0,1,1). Match the specificity or the fix silently
+   loses, which is exactly what happened on the first pass.                */
+.stats .stat span,.metric-grid .metric span,.stats .metric span,
+.venue-card-stats span,.preview-stats small,.stat span,.metric span{
+  letter-spacing:var(--track-wide);
+  font-weight:var(--weight-semibold);
+  font-size:var(--text-3xs);
+  line-height:1.45;
+}
+th,.badge,.tag,.chip,.space-chip,.feature-outcome,.floorplan-live,
+.calendar-day-name,.borrowing-lifecycle,.field label,.login-box label,
+.panel .badge,.item .badge,.calendar-day .calendar-day-name{
+  letter-spacing:var(--track-wider);
+}
+
+/* small text on light backgrounds needs the darker muted tone to hold up;
+   #94a3b8 on #fff is ~2.6:1 which fails, #64748b is ~4.8:1 which passes */
+.stat span,.metric span,.venue-card-stats span,.meta,.section-note,
+.item .meta,.equipment-card small,.realtime-card time,.activity-entry time{
+  color:var(--muted);
+}
+
+/* ---- sidebar / dark surfaces -------------------------------------------
+   Inactive nav sat at #8b93a7-ish on #0f172a. Lifted one step and tracked
+   in slightly so 14px text on navy stops smearing under subpixel AA.      */
+.side .nav button{
+  letter-spacing:0.008em;
+  font-weight:var(--weight-medium);
+}
+.side .nav button:not(.active){color:#c3cbd9}
+.side .nav button:not(.active):hover{color:#fff}
+.sidefoot{color:#98a3b8;letter-spacing:0.02em;line-height:1.55}
+.side .brand small{color:#a9b3c6;letter-spacing:0.08em}
+
+/* ---- mobile bottom nav ------------------------------------------------
+   Four 98px slots hold words like "Reservations" at 11px. At 0.05em
+   tracking the text was 97px of a 97px content box, i.e. exactly at the
+   boundary, and the browser ellipsised it. Tracking at 0.01em buys back the
+   ~4px needed without dropping the size below the legibility floor.        */
+.mobile-nav button{
+  font-size:11px;
+  letter-spacing:0.01em;
+  font-weight:var(--weight-medium);
+  line-height:1.3;
+}
+.mobile-nav button.active{font-weight:var(--weight-semibold)}
+@media(max-width:360px){
+  .mobile-nav button{font-size:10.5px;letter-spacing:0}
+}
+
+/* ---- late specificity fixes -------------------------------------------
+   index.html ships `.login-form-panel .login-brand{font:38px ...}` — the
+   `font:` shorthand resets font-weight to 400, which is why the login title
+   rendered light. The `.login-form-panel` prefix also outranks a bare
+   `.login-brand`. Match both, and set weight explicitly.                  */
+.login-form-panel .login-brand,
+.login-brand{
+  font-family:var(--font-display);
+  font-size:var(--text-4xl);
+  font-weight:var(--weight-bold);
+  letter-spacing:var(--track-tight);
+  line-height:1.05;
+}
+.login-form-panel .login-kicker,
+.login-kicker{
+  font-size:var(--text-3xs);
+  font-weight:var(--weight-semibold);
+  letter-spacing:var(--track-wider);
+  line-height:1.4;
+}
+.login-form-panel .login-submit,
+.login-submit{
+  font-family:var(--font-body);
+  font-size:var(--text-sm);
+  font-weight:var(--weight-semibold);
+  letter-spacing:var(--track-wider);
+  line-height:1.2;
+}
+
+/* any remaining `font:` shorthand that silently reset weight to 400 */
+.brand,.title,.stat b,.metric b,.item strong,.panel h3,.section-head h2,
+.venue-card h3,.equipment-card strong,.auth-form-title,.auth-identity-title,
+.profile-sidebar h2,.verification-status,.empty-state strong,.error-state strong,
+.login-brand,.preview-heading h2,.feature-grid h3,.process-grid h3,
+.problem-solution h3,.improvement-heading h2,.roles-layout h2,.landing-final-cta h2{
+  font-weight:var(--weight-bold);
+}
+.panel h3,.item strong,.equipment-card strong,.chart-title b,.venue-card h3,
+.empty-state strong,.error-state strong,.bw-summary dd,.role-card strong{
+  font-weight:var(--weight-semibold);
+}
+
+/* ============================================================================
+   5. FINAL WEIGHT/TIER PASS
+   index.html carries ~20 <style> blocks that load AFTER this file, so equal
+   specificity loses regardless of source order here. These rules add the one
+   extra compound selector needed to win, and set weight explicitly (the
+   `font:` shorthand resets weight to 400 whenever it omits a weight).
+   ============================================================================ */
+.login .login-brand,.login-screen .login-brand,.login-form-panel .login-brand{
+  font-weight:var(--weight-bold);
+}
+.login .login-kicker,.login-screen .login-kicker,.login-form-panel .login-kicker{
+  font-size:var(--text-3xs);
+  font-weight:var(--weight-semibold);
+  letter-spacing:var(--track-wider);
+}
+
+/* ---- dark login surface corrections -----------------------------------
+   Two genuine contrast bugs in the existing login stylesheet:
+     .auth-identity-meta{color:#000}  -> black text on the #000 panel: 1:1,
+                                        literally invisible
+     .demo-accounts{color:#888}       -> ~3.0:1 on the dark card, under AA
+   Both are pure text problems, so they belong in the type layer.          */
+.login-screen .auth-identity-meta,.auth-identity .auth-identity-meta,.auth-identity-meta{color:#9aa4b2;letter-spacing:var(--track-wider);line-height:1.7}
+.login-screen .auth-identity-index,.auth-identity .auth-identity-index,.auth-identity-index{color:#8b95a5;letter-spacing:var(--track-wider)}
+.demo-accounts{color:#b6bfcc;font-size:var(--text-xs);line-height:1.9;letter-spacing:var(--track-wide)}
+.demo-accounts b{color:#fff;font-weight:var(--weight-semibold)}
+.demo-accounts summary{font-family:var(--font-mono);font-size:var(--text-3xs);letter-spacing:var(--track-wider);color:#c9d2de}
+/* brand mark on the black panel was lighter than the one on the form panel */
+.auth-identity-mark{
+  font-family:var(--font-display);
+  font-weight:var(--weight-bold);
+  font-size:var(--text-3xl);
+  letter-spacing:var(--track-tight);
+  line-height:1.05;
+  color:#fff;
+}
+.auth-identity-title{font-weight:var(--weight-semibold);letter-spacing:var(--track-snug);line-height:1.15}
