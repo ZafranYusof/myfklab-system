@@ -42,7 +42,10 @@
     radial-gradient(900px 480px at 88% -4%,rgba(37,99,235,.10),transparent 62%),
     radial-gradient(700px 420px at 12% 108%,rgba(217,119,6,.08),transparent 66%);
 }
-.app>.side,.app>.main{position:relative;z-index:1}
+.app>.main{position:relative;z-index:1}
+/* NB: .side must NOT get position:relative here — it is position:sticky on
+   desktop, and overriding it makes the sidebar scroll away halfway down. */
+@media (min-width:851px){.app>.side{z-index:1}}
 
 /* ------------------------------------------------------------
    2. MESH GRADIENT — landing page only (one hero wash, no more)
