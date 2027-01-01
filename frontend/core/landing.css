@@ -295,7 +295,13 @@
   align-items: start;
 }
 .ld-hero__visual { margin-top: 6px; }
-.ld-hero__copy { min-width: 0; }
+.ld-hero__copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.ld-hero__copy .ld-roles-chips { width: 100%; }
 
 .ld-hero h1 {
   font-size: clamp(40px, 5.6vw, 76px);
@@ -334,12 +340,12 @@
   flex-wrap: wrap;
 }
 .ld-hero__note {
-  margin-top: 18px;
+  margin-top: 26px;
   font-family: var(--font-mono, monospace);
-  font-size: 10.5px;
-  letter-spacing: .1em;
+  font-size: 12px;
+  letter-spacing: .07em;
   text-transform: uppercase;
-  color: var(--ld-faint);
+  color: var(--ld-ink-2);
 }
 
 /* role chips under the hero copy — real roles, real capabilities */
@@ -347,18 +353,18 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 28px;
+  margin-top: 30px;
   padding-top: 20px;
-  border-top: 1px solid var(--ld-rule);
+  border-top: 1.5px solid var(--ld-ink);
 }
 .ld-roles-chips .ld-chip {
-  font-size: 9px;
-  letter-spacing: .07em;
-  padding: 5px 8px;
+  font-size: 10px;
+  letter-spacing: .09em;
+  padding: 6px 9px;
 }
 .ld-chip {
   font-family: var(--font-mono, monospace);
-  font-size: 10px;
+  font-size: 10.5px;
   letter-spacing: .12em;
   text-transform: uppercase;
   color: var(--ld-muted);
@@ -1130,8 +1136,8 @@
   /* was red-on-ink: 1.9:1, unreadable. Paper on ink is the panel's own pairing. */
   color: var(--ld-paper);
   font-family: var(--font-mono, monospace);
-  font-size: 9px;
-  letter-spacing: .14em;
+  font-size: 10px;
+  letter-spacing: .13em;
   text-transform: uppercase;
   pointer-events: none;
 }
@@ -1150,15 +1156,15 @@
 .ld-hero-view__spec span {
   display: block;
   font-family: var(--font-mono, monospace);
-  font-size: 8.5px;
-  letter-spacing: .14em;
+  font-size: 10px;
+  letter-spacing: .11em;
   text-transform: uppercase;
-  color: var(--ld-faint);
-  margin-bottom: 4px;
+  color: var(--ld-muted);
+  margin-bottom: 5px;
 }
 .ld-hero-view__spec b {
   display: block;
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--ld-ink);
   white-space: nowrap;
