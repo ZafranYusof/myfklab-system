@@ -1,0 +1,15 @@
+{
+  "order": [
+    "/styles.css",
+    "/frontend/module2/module2.css",
+    "/frontend/module3/module3.css",
+    "/frontend/core/motion.css",
+    "/frontend/core/fx.css",
+    "/frontend/core/anim.css",
+    "/frontend/core/type.css",
+    "/frontend/core/dataviz.css",
+    "/frontend/core/interaction.css",
+    "/frontend/core/landing.css",
+    "/frontend/admin/admin-tools.css"
+  ]
+}

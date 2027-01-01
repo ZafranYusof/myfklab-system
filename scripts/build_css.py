@@ -29,10 +29,11 @@ LINK = re.compile(r'<link rel="stylesheet" href="(/[^"?]+\.css)(?:\?v=[^"]*)?">'
 
 def main() -> int:
     html = open(INDEX, encoding="utf-8").read()
-    paths = LINK.findall(html)
-    if not paths:
-        print("no stylesheet links found", file=sys.stderr)
+    manifest = os.path.join(OUT, "bundle-css-sources.json")
+    if not os.path.isfile(manifest):
+        print(f"missing css manifest: {manifest}", file=sys.stderr)
         return 1
+    paths = json.load(open(manifest, encoding="utf-8"))["order"]
 
     parts = []
     for rel in paths:

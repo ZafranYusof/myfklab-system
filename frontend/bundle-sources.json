@@ -24,7 +24,8 @@
     "/frontend/core/bootstrap.js",
     "/frontend/core/landing.js",
     "/frontend/core/motion.js",
-    "/frontend/core/anim.js"
+    "/frontend/core/anim.js",
+    "/frontend/admin/approval-queue.js"
   ],
   "note": "Source order matters: these files share globals and are concatenated verbatim."
 }
