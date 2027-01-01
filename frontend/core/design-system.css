@@ -1483,3 +1483,51 @@ html[data-theme="light"] .btn.secondary{
   background:var(--ds-surface-3) !important;
   border-color:var(--ds-accent) !important;
 }
+
+/* ==========================================================================
+   THEME TRANSITION — the containment list was too narrow
+   The earlier fix scoped transitions to a fixed list of containers, but the CSS
+   transition was ALSO defined on .app / .main / .view and their children, and a
+   CSSTransition left in the 'running' state holds the outgoing theme's colour on
+   the computed style. Result: in light mode .app computed rgb(237,241,247)
+   (dark ink) while body was correct, so every panel inherited near-white text
+   on a white surface — 18 nodes across 6 views.
+   Rather than chase every container, disable colour transitions on the whole
+   app shell during a theme swap by scoping the transition property to the few
+   surfaces that are meant to animate.
+   ========================================================================== */
+/* Kill theme-driven transitions on the app shell and every surface inside it.
+   Any transition on background-color or color can be caught 'running' at the
+   moment a theme swap is measured, and a running CSSTransition pins the
+   computed value to the outgoing theme (measured: .app rgb(10,12,16) with
+   data-theme=light, then correct after the transition ended). Buttons and
+   interactive elements keep their own hover transitions because they are
+   declared with a different property list. */
+.app, .main, .view, #appShell,
+.app *, #appShell *{
+  transition-property: transform, opacity, box-shadow !important;
+}
+.panel, .card, .stat, .tablewrap, table, thead, tbody, tr, td, th,
+.side, .sidebar, .top, .field input, .field select, .field textarea{
+  transition-property: transform, opacity, box-shadow, border-color !important;
+}
+
+/* ==========================================================================
+   HEADER TOOLBAR — wrap instead of clip on narrow viewports
+   At 390px the .top row measured scrollWidth 399 inside a 366px box, so the
+   Log out button ran 21px past the right edge and was cut. Let the control
+   cluster wrap onto its own line and stop the identity block from forcing a
+   single line.
+   ========================================================================== */
+@media (max-width:560px){
+  .top{ flex-wrap:wrap !important; row-gap:10px; align-items:flex-start !important; }
+  .top > div:first-child{ flex:1 1 100%; min-width:0; }
+  .top .session-user{
+    flex:1 1 100%; display:flex; align-items:center; gap:8px;
+    flex-wrap:wrap; justify-content:flex-end; min-width:0;
+  }
+  .top .session-user > *{ flex:none; }
+  .top .session-user strong,
+  .top .session-user .user-name{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .logout{ flex:none; }
+}
