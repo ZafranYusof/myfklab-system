@@ -25,7 +25,7 @@
       ]
     },
     {
-      "source": "/frontend/(.*)\\.js",
+      "source": "/frontend/:file*.js",
       "headers": [
         {
           "key": "Cache-Control",
@@ -34,7 +34,7 @@
       ]
     },
     {
-      "source": "/frontend/(.*)\\.css",
+      "source": "/frontend/:file*.css",
       "headers": [
         {
           "key": "Cache-Control",
@@ -43,7 +43,7 @@
       ]
     },
     {
-      "source": "/vendor/(.*)",
+      "source": "/vendor/model-viewer-4.0.0.min.js",
       "headers": [
         {
           "key": "Cache-Control",
