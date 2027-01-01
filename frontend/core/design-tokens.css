@@ -1,0 +1,126 @@
+/* ==========================================================================
+   MYFKLAB DESIGN SYSTEM — 2026
+   The single source of truth for colour, type, space, elevation and motion.
+
+   Layered on top of the tokens already declared in styles.css so every
+   existing component keeps working unchanged. Rules here:
+     - never hardcode a colour in a component again; use a --ds-* token
+     - light is the default; [data-theme="dark"] swaps the surface ramp
+     - every elevation is three layers: contact, ambient, and a 1px rim
+   ========================================================================== */
+
+:root{
+  /* ---- brand ---------------------------------------------------------- */
+  --ds-mark:#0b0e13;
+  --ds-accent:#b00020;
+  --ds-accent-ink:#ffffff;
+  --ds-accent-soft:rgba(176,0,32,.10);
+  --ds-accent-line:rgba(176,0,32,.28);
+
+  /* ---- surface ramp (light) ------------------------------------------- */
+  --ds-canvas:#f4f5f3;
+  --ds-surface:#ffffff;
+  --ds-surface-2:#fafaf9;
+  --ds-surface-3:#f0f1ef;
+  --ds-ink:#0d1117;
+  --ds-ink-2:#3d4757;
+  --ds-ink-3:#6b7688;
+  --ds-ink-4:#9aa3b2;
+  --ds-line:rgba(13,17,23,.10);
+  --ds-line-strong:rgba(13,17,23,.18);
+  --ds-line-faint:rgba(13,17,23,.06);
+
+  /* ---- status ---------------------------------------------------------- */
+  --ds-ok:#0f7b4f;
+  --ds-warn:#a35f06;
+  --ds-bad:#b00020;
+  --ds-info:#1d4ed8;
+
+  /* ---- elevation: contact + ambient + rim ------------------------------ */
+  --ds-e1:0 1px 1px rgba(13,17,23,.04), 0 2px 6px -2px rgba(13,17,23,.06);
+  --ds-e2:0 1px 2px rgba(13,17,23,.05), 0 8px 20px -8px rgba(13,17,23,.12);
+  --ds-e3:0 2px 4px rgba(13,17,23,.06), 0 18px 40px -18px rgba(13,17,23,.20);
+  --ds-e4:0 4px 8px rgba(13,17,23,.08), 0 32px 64px -24px rgba(13,17,23,.28);
+  --ds-rim:inset 0 1px 0 rgba(255,255,255,.7);
+  --ds-rim-dark:inset 0 1px 0 rgba(255,255,255,.06);
+  --ds-glass:blur(18px) saturate(140%);
+
+  /* ---- radii ----------------------------------------------------------- */
+  --ds-r-xs:6px;
+  --ds-r-sm:10px;
+  --ds-r-md:14px;
+  --ds-r-lg:20px;
+  --ds-r-xl:28px;
+  --ds-r-pill:999px;
+
+  /* ---- spacing scale (4pt) --------------------------------------------- */
+  --ds-s1:4px; --ds-s2:8px; --ds-s3:12px; --ds-s4:16px;
+  --ds-s5:24px; --ds-s6:32px; --ds-s7:48px; --ds-s8:72px;
+
+  /* ---- motion ---------------------------------------------------------- */
+  --ds-dur-1:110ms;
+  --ds-dur-2:200ms;
+  --ds-dur-3:340ms;
+  --ds-dur-4:560ms;
+  --ds-ease:cubic-bezier(.22,.61,.36,1);
+  --ds-ease-in:cubic-bezier(.55,0,1,.4);
+  --ds-ease-spring:cubic-bezier(.34,1.56,.64,1);
+  --ds-ease-out-expo:cubic-bezier(.16,1,.3,1);
+
+  /* ---- focus ----------------------------------------------------------- */
+  --ds-focus:0 0 0 2px #ffffff, 0 0 0 4px var(--ds-accent);
+}
+
+/* ---- dark surface ramp -------------------------------------------------- */
+[data-theme="dark"]{
+  --ds-canvas:#0a0c10;
+  --ds-surface:#11151c;
+  --ds-surface-2:#161b24;
+  --ds-surface-3:#1c222d;
+  --ds-ink:#edf1f7;
+  --ds-ink-2:#b6c0cf;
+  --ds-ink-3:#8794a6;
+  --ds-ink-4:#5f6b7c;
+  --ds-line:rgba(255,255,255,.09);
+  --ds-line-strong:rgba(255,255,255,.16);
+  --ds-line-faint:rgba(255,255,255,.05);
+  --ds-mark:#f5f7fa;
+  --ds-accent:#ff5d6c;
+  --ds-accent-ink:#16060a;
+  --ds-accent-soft:rgba(255,93,108,.12);
+  --ds-accent-line:rgba(255,93,108,.32);
+  --ds-ok:#4ade9b;
+  --ds-warn:#f0b24a;
+  --ds-bad:#ff5d6c;
+  --ds-info:#7aa2ff;
+  --ds-e1:0 1px 1px rgba(0,0,0,.30), 0 2px 8px -2px rgba(0,0,0,.45);
+  --ds-e2:0 1px 2px rgba(0,0,0,.35), 0 10px 24px -10px rgba(0,0,0,.65);
+  --ds-e3:0 2px 4px rgba(0,0,0,.40), 0 20px 44px -20px rgba(0,0,0,.75);
+  --ds-e4:0 4px 10px rgba(0,0,0,.45), 0 36px 72px -28px rgba(0,0,0,.85);
+  --ds-rim:inset 0 1px 0 rgba(255,255,255,.05);
+  --ds-focus:0 0 0 2px #11151c, 0 0 0 4px var(--ds-accent);
+}
+
+/* ---- bridge: the old tokens follow the theme ---------------------------- */
+:root{
+  --ink:var(--ds-ink);
+  --paper:var(--ds-canvas);
+  --card:var(--ds-surface);
+  --line:var(--ds-line);
+  --muted:var(--ds-ink-3);
+  --red:var(--ds-bad);
+  --green:var(--ds-ok);
+  --amber:var(--ds-warn);
+  --blue:var(--ds-info);
+  --radius:var(--ds-r-md);
+  --radius-sm:var(--ds-r-xs);
+  --radius-lg:var(--ds-r-lg);
+  --shadow-sm:var(--ds-e1);
+  --shadow-md:var(--ds-e2);
+  --shadow-lg:var(--ds-e3);
+}
+
+[data-theme="dark"] body{
+  background:var(--ds-canvas);
+  color:var(--ds-ink);
+}

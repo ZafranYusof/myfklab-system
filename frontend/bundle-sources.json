@@ -1,5 +1,6 @@
 {
   "order": [
+    "/frontend/core/theme.js",
     "/frontend/core/api.js",
     "/frontend/core/realtime.js",
     "/frontend/core/exports.js",
@@ -26,6 +27,5 @@
     "/frontend/core/motion.js",
     "/frontend/core/anim.js",
     "/frontend/admin/approval-queue.js"
-  ],
-  "note": "Source order matters: these files share globals and are concatenated verbatim."
+  ]
 }

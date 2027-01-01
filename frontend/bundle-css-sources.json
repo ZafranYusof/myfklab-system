@@ -10,6 +10,8 @@
     "/frontend/core/dataviz.css",
     "/frontend/core/interaction.css",
     "/frontend/core/landing.css",
-    "/frontend/admin/admin-tools.css"
+    "/frontend/admin/admin-tools.css",
+    "/frontend/core/design-tokens.css",
+    "/frontend/core/design-system.css"
   ]
 }

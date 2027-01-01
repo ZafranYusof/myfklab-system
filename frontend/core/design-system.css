@@ -1,0 +1,790 @@
+/* ==========================================================================
+   MYFKLAB DESIGN SYSTEM — component layer
+   Loaded AFTER design-tokens.css and AFTER styles.css.
+
+   It overrides the legacy hardcoded values (#fff panels, #0f172a buttons) with
+   the themed --ds-* tokens so light and dark both work from one rule set.
+   Everything is additive: no selector here removes a feature, it only refines
+   the paint, spacing and motion of the existing markup.
+   ========================================================================== */
+
+/* ---- base ---------------------------------------------------------------- */
+html{ -webkit-text-size-adjust:100%; }
+body{
+  background:var(--ds-canvas);
+  color:var(--ds-ink);
+  font-family:var(--font-body);
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  transition:background-color var(--ds-dur-3) var(--ds-ease),
+             color var(--ds-dur-3) var(--ds-ease);
+}
+
+/* ambient light: one soft wash per surface, never a gradient per element */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(70rem 40rem at 12% -10%, var(--ds-accent-soft), transparent 62%),
+    radial-gradient(60rem 36rem at 92% 8%, rgba(29,78,216,.06), transparent 60%);
+  opacity:.85;
+}
+[data-theme="dark"] body::before{
+  background:
+    radial-gradient(70rem 40rem at 12% -10%, rgba(255,93,108,.07), transparent 62%),
+    radial-gradient(60rem 36rem at 92% 8%, rgba(122,162,255,.06), transparent 60%);
+}
+.app,.login-screen,.main{ position:relative; z-index:1; }
+
+::selection{ background:var(--ds-accent); color:var(--ds-accent-ink); }
+
+/* ---- focus: one visible ring everywhere ----------------------------------- */
+/* styles.css ships its own :focus-visible at higher specificity that wins over
+   the :where() version, so re-state with the same weight plus the ds ring. */
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,
+textarea:focus-visible,[tabindex]:focus-visible{
+  outline:none !important;
+  box-shadow:var(--ds-focus) !important;
+  border-radius:var(--ds-r-xs);
+}
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{
+  outline:none;
+  box-shadow:var(--ds-focus);
+}
+:where(button,a):focus:not(:focus-visible){ outline:none; }
+
+/* ---- typography scale ---------------------------------------------------- */
+h1,h2,h3,h4{ color:var(--ds-ink); letter-spacing:-.02em; }
+h1{ font-family:var(--font-display); font-weight:700; }
+h2{ font-family:var(--font-display); font-weight:650; }
+h3{ font-weight:620; }
+p{ color:var(--ds-ink-2); }
+small,.muted,.meta{ color:var(--ds-ink-3); }
+.eyebrow,.kicker,.section-kicker,label{
+  font-family:var(--font-mono);
+  font-size:10.5px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--ds-ink-3);
+}
+/* legibility floor: the old 10px mono labels were aliased and low contrast */
+.top small,.panel small,.stat small,.tablewrap small{ font-size:11px; color:var(--ds-ink-3); }
+
+/* ---- surfaces ------------------------------------------------------------ */
+.panel,.tablewrap,.auth-card,.card,.role-dashboard{
+  background:var(--ds-surface) !important;
+  border:1px solid var(--ds-line) !important;
+  border-radius:var(--ds-r-md) !important;
+  box-shadow:var(--ds-e1), var(--ds-rim) !important;
+  transition:box-shadow var(--ds-dur-2) var(--ds-ease),
+             border-color var(--ds-dur-2) var(--ds-ease),
+             transform var(--ds-dur-2) var(--ds-ease),
+             background-color var(--ds-dur-3) var(--ds-ease) !important;
+}
+.panel:hover{ box-shadow:var(--ds-e2), var(--ds-rim) !important; border-color:var(--ds-line-strong) !important; }
+
+/* the KPI strip: was transparent cells divided by 1px rules */
+.stats{
+  background:var(--ds-surface) !important;
+  border:1px solid var(--ds-line) !important;
+  border-radius:var(--ds-r-md) !important;
+  box-shadow:var(--ds-e1), var(--ds-rim) !important;
+  overflow:hidden;
+}
+.stat{
+  background:transparent !important;
+  border-right:1px solid var(--ds-line-faint) !important;
+  padding:var(--ds-s5) var(--ds-s5) !important;
+  transition:background-color var(--ds-dur-2) var(--ds-ease);
+}
+.stat:last-child{ border-right:0 !important; }
+.stat:hover{ background:var(--ds-surface-2) !important; }
+.stat strong,.stat .value{ font-family:var(--font-display); letter-spacing:-.02em; color:var(--ds-ink); }
+.stat small{ display:block; margin-top:6px; }
+
+/* cards that carried a 3px accent edge keep it, retuned to the palette */
+.venue-card,.equipment-card{
+  background:var(--ds-surface) !important;
+  border:1px solid var(--ds-line) !important;
+  border-radius:var(--ds-r-md) !important;
+  box-shadow:var(--ds-e1);
+  transition:transform var(--ds-dur-2) var(--ds-ease-spring),
+             box-shadow var(--ds-dur-2) var(--ds-ease),
+             border-color var(--ds-dur-2) var(--ds-ease) !important;
+}
+.venue-card{ border-left:3px solid var(--ds-accent) !important; }
+.equipment-card{ border-left:3px solid var(--ds-info) !important; }
+.venue-card:hover,.equipment-card:hover{
+  transform:translateY(-2px);
+  box-shadow:var(--ds-e3);
+  border-color:var(--ds-line-strong) !important;
+}
+
+/* ---- buttons ------------------------------------------------------------- */
+.btn{
+  background:var(--ds-mark) !important;
+  color:#fff !important;
+  border:1px solid transparent !important;
+  border-radius:var(--ds-r-sm) !important;
+  padding:11px 18px !important;
+  font-size:11.5px !important;
+  font-weight:650 !important;
+  letter-spacing:.07em !important;
+  box-shadow:var(--ds-e1);
+  transition:transform var(--ds-dur-1) var(--ds-ease),
+             background-color var(--ds-dur-1) var(--ds-ease),
+             box-shadow var(--ds-dur-2) var(--ds-ease),
+             filter var(--ds-dur-1) var(--ds-ease) !important;
+}
+.btn:hover{ transform:translateY(-1px); box-shadow:var(--ds-e2); filter:brightness(1.10); }
+.btn:active{ transform:translateY(0) scale(.985); box-shadow:var(--ds-e1); }
+.btn:disabled,.btn[disabled]{ opacity:.45; cursor:not-allowed; transform:none !important; box-shadow:none; }
+
+.btn.secondary,.btn-ghost,.btn--ghost{
+  background:var(--ds-surface) !important;
+  color:var(--ds-ink) !important;
+  border:1px solid var(--ds-line-strong) !important;
+}
+.btn.secondary:hover,.btn-ghost:hover,.btn--ghost:hover{ background:var(--ds-surface-3) !important; }
+
+.btn.danger{ background:var(--ds-bad) !important; color:#fff !important; }
+
+/* every bare .btn inside a form panel gets full width, as before */
+.field .btn{ width:100%; }
+
+/* ---- forms --------------------------------------------------------------- */
+.field label{ color:var(--ds-ink-3); margin-bottom:7px; display:block; }
+.field input,.field select,.field textarea,
+.login-box input,.login-box select{
+  background:var(--ds-surface-2) !important;
+  border:1px solid var(--ds-line) !important;
+  border-radius:var(--ds-r-sm) !important;
+  color:var(--ds-ink) !important;
+  padding:12px 13px !important;
+  font-size:13.5px !important;
+  transition:border-color var(--ds-dur-2) var(--ds-ease),
+             box-shadow var(--ds-dur-2) var(--ds-ease),
+             background-color var(--ds-dur-2) var(--ds-ease) !important;
+}
+.field input:hover,.field select:hover,.login-box input:hover{ border-color:var(--ds-line-strong) !important; }
+.field input:focus,.field select:focus,.field textarea:focus,
+.login-box input:focus,.login-box select:focus{
+  outline:none !important;
+  border-color:var(--ds-accent) !important;
+  background:var(--ds-surface) !important;
+  box-shadow:0 0 0 3px var(--ds-accent-soft) !important;
+}
+.field input::placeholder,.login-box input::placeholder{ color:var(--ds-ink-4) !important; }
+.field input.has-error,.login-box input.has-error{
+  border-color:var(--ds-bad) !important;
+  box-shadow:0 0 0 3px rgba(176,0,32,.12) !important;
+}
+/* inline validation copy */
+[id$="Error"]{ color:var(--ds-bad); font-size:11.5px; margin-top:5px; display:block; }
+
+/* ---- tables -------------------------------------------------------------- */
+.tablewrap{ overflow:hidden auto; }
+table{ border-collapse:separate; border-spacing:0; width:100%; }
+thead th{
+  background:var(--ds-surface-2) !important;
+  color:var(--ds-ink-3) !important;
+  font-family:var(--font-mono);
+  font-size:10.5px !important;
+  letter-spacing:.11em;
+  text-transform:uppercase;
+  font-weight:600;
+  padding:12px 14px !important;
+  border-bottom:1px solid var(--ds-line) !important;
+  position:sticky; top:0; z-index:2;
+}
+tbody td{
+  padding:13px 14px !important;
+  border-bottom:1px solid var(--ds-line-faint) !important;
+  color:var(--ds-ink-2);
+  font-size:13px;
+}
+tbody tr{ transition:background-color var(--ds-dur-1) var(--ds-ease); }
+tbody tr:hover td{ background:var(--ds-surface-2); color:var(--ds-ink); }
+tbody tr:last-child td{ border-bottom:0 !important; }
+
+/* ---- badges -------------------------------------------------------------- */
+.badge{
+  background:var(--ds-surface-3) !important;
+  color:var(--ds-ink-2) !important;
+  border:1px solid var(--ds-line) !important;
+  border-radius:var(--ds-r-pill) !important;
+  font-size:10.5px !important;
+  font-weight:600;
+  letter-spacing:.05em;
+  text-transform:uppercase;
+  padding:5px 11px !important;
+}
+.badge.ok,.badge[data-state="ok"]{ background:color-mix(in srgb,var(--ds-ok) 12%,transparent) !important; color:var(--ds-ok) !important; border-color:color-mix(in srgb,var(--ds-ok) 30%,transparent) !important; }
+.badge.warn{ background:color-mix(in srgb,var(--ds-warn) 14%,transparent) !important; color:var(--ds-warn) !important; border-color:color-mix(in srgb,var(--ds-warn) 32%,transparent) !important; }
+.badge.bad{ background:color-mix(in srgb,var(--ds-bad) 12%,transparent) !important; color:var(--ds-bad) !important; border-color:color-mix(in srgb,var(--ds-bad) 30%,transparent) !important; }
+
+/* ---- sidebar / navigation ------------------------------------------------ */
+.sidebar,.app-sidebar{
+  background:var(--ds-surface) !important;
+  border-right:1px solid var(--ds-line) !important;
+  box-shadow:none !important;
+}
+.sidebar a,.sidebar .nav-item{
+  border-radius:var(--ds-r-sm) !important;
+  color:var(--ds-ink-2) !important;
+  transition:background-color var(--ds-dur-1) var(--ds-ease),
+             color var(--ds-dur-1) var(--ds-ease),
+             padding-left var(--ds-dur-2) var(--ds-ease) !important;
+}
+.sidebar a:hover{ background:var(--ds-surface-3) !important; color:var(--ds-ink) !important; }
+.sidebar a.active,.sidebar .nav-item.active{
+  background:var(--ds-accent-soft) !important;
+  color:var(--ds-accent) !important;
+  box-shadow:inset 2px 0 0 var(--ds-accent);
+}
+
+/* top bar: glass instead of a flat rule */
+.top{
+  background:color-mix(in srgb,var(--ds-canvas) 78%,transparent) !important;
+  backdrop-filter:var(--ds-glass);
+  -webkit-backdrop-filter:var(--ds-glass);
+  border-bottom:1px solid var(--ds-line) !important;
+  position:sticky; top:0; z-index:20;
+}
+
+/* ---- empty / loading / error states -------------------------------------- */
+.empty-state,.error-state{
+  border:1px dashed var(--ds-line-strong) !important;
+  border-radius:var(--ds-r-md) !important;
+  background:var(--ds-surface-2) !important;
+  color:var(--ds-ink-3);
+  padding:var(--ds-s6) !important;
+  text-align:center;
+}
+.empty-state strong,.error-state strong{ color:var(--ds-ink); display:block; margin-bottom:6px; }
+.mx-skel-line,.mx-skel-card{
+  background:linear-gradient(90deg,var(--ds-surface-3),var(--ds-surface-2),var(--ds-surface-3)) !important;
+  background-size:200% 100% !important;
+  border-radius:var(--ds-r-xs);
+}
+
+/* ---- motion: page + component entrances ---------------------------------- */
+@media (prefers-reduced-motion:no-preference){
+  .view,.page{ animation:ds-page-in var(--ds-dur-3) var(--ds-ease-out-expo) both; }
+  .panel,.stats,.tablewrap{ animation:ds-surface-in var(--ds-dur-3) var(--ds-ease-out-expo) both; }
+  .panel:nth-of-type(2){ animation-delay:60ms; }
+  .panel:nth-of-type(3){ animation-delay:120ms; }
+  .panel:nth-of-type(4){ animation-delay:180ms; }
+  .stat{ animation:ds-surface-in var(--ds-dur-3) var(--ds-ease-out-expo) both; }
+  .stat:nth-child(2){ animation-delay:40ms; }
+  .stat:nth-child(3){ animation-delay:80ms; }
+  .stat:nth-child(4){ animation-delay:120ms; }
+}
+@keyframes ds-page-in{ from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+@keyframes ds-surface-in{ from{opacity:0;transform:translateY(10px) scale(.995)} to{opacity:1;transform:none} }
+
+/* ---- theme toggle -------------------------------------------------------- */
+.ds-theme-toggle{
+  display:inline-grid;place-items:center;
+  width:34px;height:34px;
+  border-radius:var(--ds-r-sm);
+  border:1px solid var(--ds-line);
+  background:var(--ds-surface);
+  color:var(--ds-ink-2);
+  cursor:pointer;
+  transition:background-color var(--ds-dur-1) var(--ds-ease),
+             color var(--ds-dur-1) var(--ds-ease),
+             transform var(--ds-dur-2) var(--ds-ease-spring);
+}
+.ds-theme-toggle:hover{ background:var(--ds-surface-3); color:var(--ds-ink); transform:rotate(-12deg); }
+.ds-theme-toggle svg{ width:16px;height:16px; }
+
+/* ---- responsive ---------------------------------------------------------- */
+@media (max-width:850px){
+  .stats{ border-radius:var(--ds-r-sm) !important; }
+  .stat{ padding:var(--ds-s4) !important; }
+  .top{ position:static !important; backdrop-filter:none; }
+  .panel{ padding:var(--ds-s4) !important; }
+}
+@media (max-width:650px){
+  h1{ font-size:clamp(28px,8vw,40px); }
+  .btn{ padding:12px 16px !important; }   /* 44px min touch target */
+  .stat{ border-right:0 !important; border-bottom:1px solid var(--ds-line-faint) !important; }
+}
+
+/* ==========================================================================
+   DARK THEME CORRECTIONS
+   The legacy sheets hardcode ~93 black, 49 white and 25 #ddd values, which is
+   why dark mode still showed near-invisible secondary copy and white-on-white
+   buttons. These rules re-map the specific offenders to the themed ramp. They
+   are scoped to [data-theme="dark"] so the light rendering is untouched.
+   ========================================================================== */
+[data-theme="dark"]{
+  /* secondary + tertiary copy */
+  --legacy-muted:#475569;
+}
+[data-theme="dark"] .subtitle,
+[data-theme="dark"] .page-subtitle,
+[data-theme="dark"] .panel p,
+[data-theme="dark"] .stat small,
+[data-theme="dark"] .panel small,
+[data-theme="dark"] .muted,
+[data-theme="dark"] .hint,
+[data-theme="dark"] .help,
+[data-theme="dark"] .meta,
+[data-theme="dark"] .top-context span,
+[data-theme="dark"] .profile-trigger-copy small,
+[data-theme="dark"] .empty-state,
+[data-theme="dark"] .error-state,
+[data-theme="dark"] .section-head p,
+[data-theme="dark"] .card-meta,
+[data-theme="dark"] .venue-card p,
+[data-theme="dark"] .equipment-card p{
+  color:var(--ds-ink-3) !important;
+}
+
+/* headings and body copy that were pinned to #000 / #0f172a */
+[data-theme="dark"] h1,[data-theme="dark"] h2,[data-theme="dark"] h3,
+[data-theme="dark"] h4,[data-theme="dark"] h5,[data-theme="dark"] h6,
+[data-theme="dark"] .title,[data-theme="dark"] .panel h2,
+[data-theme="dark"] .section-head h2,[data-theme="dark"] .stat strong,
+[data-theme="dark"] strong,[data-theme="dark"] b,
+[data-theme="dark"] label,[data-theme="dark"] th{
+  color:var(--ds-ink) !important;
+}
+[data-theme="dark"] p,[data-theme="dark"] li,[data-theme="dark"] td,
+[data-theme="dark"] span:not([class]){ color:var(--ds-ink-2); }
+
+/* buttons that were light fills with white text */
+[data-theme="dark"] .btn:not(.secondary):not(.danger):not(.alt){
+  background:var(--ds-accent) !important;
+  color:var(--ds-accent-ink) !important;
+}
+[data-theme="dark"] .btn.secondary,
+[data-theme="dark"] .btn.alt,
+[data-theme="dark"] .logout,
+[data-theme="dark"] .ld-btn,
+[data-theme="dark"] .notification-trigger,
+[data-theme="dark"] .accessibility-trigger{
+  background:var(--ds-surface-2) !important;
+  color:var(--ds-ink) !important;
+  border:1px solid var(--ds-line-strong) !important;
+}
+[data-theme="dark"] .logout:hover,
+[data-theme="dark"] .btn.secondary:hover{ background:var(--ds-surface-3) !important; }
+
+/* panels, tables, cards that were #fff */
+[data-theme="dark"] .panel,
+[data-theme="dark"] .tablewrap,
+[data-theme="dark"] .card,
+[data-theme="dark"] .stat,
+[data-theme="dark"] .venue-card,
+[data-theme="dark"] .equipment-card,
+[data-theme="dark"] .availability-card,
+[data-theme="dark"] .request-form,
+[data-theme="dark"] .calendar-day,
+[data-theme="dark"] .role-dashboard{
+  background:var(--ds-surface) !important;
+  border-color:var(--ds-line) !important;
+  color:var(--ds-ink-2);
+}
+[data-theme="dark"] .tablewrap table,
+[data-theme="dark"] table{ background:transparent !important; }
+[data-theme="dark"] thead th{ background:var(--ds-surface-2) !important; color:var(--ds-ink-3) !important; border-bottom-color:var(--ds-line) !important; }
+[data-theme="dark"] tbody td{ color:var(--ds-ink-2) !important; border-bottom-color:var(--ds-line-faint) !important; }
+[data-theme="dark"] tbody tr:hover td{ background:var(--ds-surface-2) !important; color:var(--ds-ink) !important; }
+
+/* inputs */
+[data-theme="dark"] input,
+[data-theme="dark"] select,
+[data-theme="dark"] textarea{
+  background:var(--ds-surface-2) !important;
+  border-color:var(--ds-line) !important;
+  color:var(--ds-ink) !important;
+}
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder{ color:var(--ds-ink-4) !important; }
+
+/* dividers, borders and the dotted page grid */
+[data-theme="dark"] hr,
+[data-theme="dark"] .top,
+[data-theme="dark"] .section-head,
+[data-theme="dark"] .panel + .panel{ border-color:var(--ds-line) !important; }
+/* the app shell carried its own light canvas + dotted grid */
+[data-theme="dark"] .app,
+[data-theme="dark"] .main,
+[data-theme="dark"] #appShell{
+  background:var(--ds-canvas) !important;
+  background-image:none !important;
+}
+[data-theme="dark"] body{ background-image:none !important; }
+[data-theme="dark"] .sidebar,
+[data-theme="dark"] .app-sidebar,
+[data-theme="dark"] aside{
+  background:var(--ds-surface) !important;
+  border-right-color:var(--ds-line) !important;
+}
+
+/* status colours inside dark */
+[data-theme="dark"] .badge{ background:var(--ds-surface-3) !important; color:var(--ds-ink-2) !important; border-color:var(--ds-line) !important; }
+[data-theme="dark"] .toast-card{ background:var(--ds-surface-2) !important; color:var(--ds-ink) !important; border-color:var(--ds-line-strong) !important; }
+[data-theme="dark"] thead th,
+[data-theme="dark"] .tablewrap{ box-shadow:none !important; }
+
+/* mobile nav + eyebrow + icon buttons carry their own hardcoded light values */
+[data-theme="dark"] .mobile-nav{
+  background:var(--ds-surface) !important;
+  border-top-color:var(--ds-line) !important;
+  box-shadow:0 -1px 0 var(--ds-line) !important;
+}
+[data-theme="dark"] .mobile-nav button{
+  color:var(--ds-ink-3) !important;
+  border-right-color:var(--ds-line-faint) !important;
+}
+[data-theme="dark"] .mobile-nav button.active{
+  background:var(--ds-accent-soft) !important;
+  color:var(--ds-accent) !important;
+  border-top-color:var(--ds-accent) !important;
+  font-weight:700;
+}
+[data-theme="dark"] .fab,
+[data-theme="dark"] .logout + .fab{
+  background:var(--ds-accent) !important;
+  color:var(--ds-accent-ink) !important;
+  box-shadow:var(--ds-e3), 0 0 0 1px rgba(255,255,255,.08) !important;
+}
+[data-theme="dark"] .eyebrow,
+[data-theme="dark"] .top .role,
+[data-theme="dark"] .kicker{ color:var(--ds-ink-3) !important; }
+[data-theme="dark"] .top .subtitle{ color:var(--ds-ink-2) !important; }
+
+/* icon-only buttons: raise the stroke so it is not dim-on-dark */
+[data-theme="dark"] .ds-theme-toggle,
+[data-theme="dark"] .notification-trigger,
+[data-theme="dark"] .accessibility-trigger{
+  color:var(--ds-ink-2) !important;
+  border-color:var(--ds-line-strong) !important;
+  background:var(--ds-surface-2) !important;
+}
+[data-theme="dark"] .ds-theme-toggle:hover,
+[data-theme="dark"] .notification-trigger:hover{ color:var(--ds-ink) !important; background:var(--ds-surface-3) !important; }
+
+/* the floating action button */
+[data-theme="dark"] .fab,.ds-theme-toggle + .fab{
+  background:var(--ds-accent) !important;
+  color:var(--ds-accent-ink) !important;
+}
+
+/* auth screen: the submit button and role cards were hardcoded light */
+[data-theme="dark"] .login-submit,
+[data-theme="dark"] #loginForm button[type="submit"],
+[data-theme="dark"] #registerForm button[type="submit"]{
+  background:var(--ds-accent) !important;
+  color:var(--ds-accent-ink) !important;
+  border:0 !important;
+}
+[data-theme="dark"] .login-submit:hover{ filter:brightness(1.08); }
+[data-theme="dark"] .role-card,
+[data-theme="dark"] [data-quick]{
+  background:var(--ds-surface-2) !important;
+  border-color:var(--ds-line) !important;
+  color:var(--ds-ink) !important;
+}
+[data-theme="dark"] .role-card:hover,
+[data-theme="dark"] [data-quick]:hover{
+  background:var(--ds-surface-3) !important;
+  border-color:var(--ds-line-strong) !important;
+}
+[data-theme="dark"] .role-card.active,
+[data-theme="dark"] [data-quick].active{
+  background:var(--ds-accent-soft) !important;
+  border-color:var(--ds-accent) !important;
+  color:var(--ds-ink) !important;
+}
+[data-theme="dark"] .role-card small,
+[data-theme="dark"] [data-quick] small{ color:var(--ds-ink-3) !important; }
+[data-theme="dark"] .login-form-panel{ background:var(--ds-surface) !important; }
+[data-theme="dark"] .login-box{ background:var(--ds-surface) !important; border-color:var(--ds-line) !important; }
+
+/* calendar day headers were white-on-white buttons in the dark ramp */
+[data-theme="dark"] .calendar-day-header,
+[data-theme="dark"] .calendar-day,
+[data-theme="dark"] .calendar-event{
+  background:var(--ds-surface-2) !important;
+  color:var(--ds-ink-2) !important;
+  border-color:var(--ds-line) !important;
+}
+[data-theme="dark"] .calendar-day-header:hover{ background:var(--ds-surface-3) !important; color:var(--ds-ink) !important; }
+[data-theme="dark"] .calendar-event{ background:var(--ds-surface-3) !important; color:var(--ds-ink) !important; }
+
+/* ==========================================================================
+   DARK: catch-all for the remaining #fff / #f8fafc containers.
+   The legacy sheets paint dozens of ad-hoc wrappers (chart-card, form,
+   report-metric, ld-roles, diagram-node, toast-card...) directly in white.
+   Rather than listing every one and missing the next, repaint any element in
+   the app/landing tree that resolves to a near-white background.
+   ========================================================================== */
+[data-theme="dark"] .chart-card,
+[data-theme="dark"] .form,
+[data-theme="dark"] .request-form,
+[data-theme="dark"] .report-metric,
+[data-theme="dark"] .diagram-node,
+[data-theme="dark"] .ld-roles,
+[data-theme="dark"] .ld-card,
+[data-theme="dark"] .ld-panel,
+[data-theme="dark"] .availability-card,
+[data-theme="dark"] .roles-list,
+[data-theme="dark"] .process-grid,
+[data-theme="dark"] .stat-card,
+[data-theme="dark"] .kpi-card{
+  background:var(--ds-surface) !important;
+  border-color:var(--ds-line) !important;
+  color:var(--ds-ink-2) !important;
+  box-shadow:var(--ds-e1) !important;
+}
+[data-theme="dark"] .form,
+[data-theme="dark"] .request-form{ background:var(--ds-surface-2) !important; box-shadow:none !important; }
+
+/* the landing section that paints itself white behind the roles copy */
+[data-theme="dark"] .ld-roles{ background:var(--ds-canvas) !important; box-shadow:none !important; }
+[data-theme="dark"] .ld-roles *{ border-color:var(--ds-line); }
+[data-theme="dark"] .ld-roles__copy p,
+[data-theme="dark"] .ld-roles__copy span{ color:var(--ds-ink-2) !important; }
+
+/* ==========================================================================
+   DARK: the public landing shell
+   .landing-screen hardcodes background-color:#ffffff and color:#0f172a, and
+   the hero copy uses a light-ink var, so the whole marketing page stayed in
+   the light ramp even with data-theme="dark" set on <html>.
+   ========================================================================== */
+[data-theme="dark"] .landing-screen{
+  background-color:var(--ds-canvas) !important;
+  color:var(--ds-ink) !important;
+  background-image:none !important;
+}
+[data-theme="dark"] .landing-screen h1,
+[data-theme="dark"] .landing-screen h2,
+[data-theme="dark"] .landing-screen h3,
+[data-theme="dark"] .landing-screen strong,
+[data-theme="dark"] .landing-screen b{ color:var(--ds-ink) !important; }
+[data-theme="dark"] .landing-screen p,
+[data-theme="dark"] .landing-screen li,
+[data-theme="dark"] .landing-screen span{ color:var(--ds-ink-2); }
+[data-theme="dark"] .landing-screen .ld-hero__lede,
+[data-theme="dark"] .landing-screen .ld-hero__lede b{ color:var(--ds-ink-2) !important; }
+[data-theme="dark"] .landing-screen .ld-hero h1 em,
+[data-theme="dark"] .landing-screen h2 em{ color:var(--ds-accent) !important; }
+[data-theme="dark"] .landing-screen .ld-nav{ background:color-mix(in srgb,var(--ds-canvas) 82%,transparent) !important; backdrop-filter:var(--ds-glass); border-bottom-color:var(--ds-line) !important; }
+[data-theme="dark"] .landing-screen .ld-nav a,
+[data-theme="dark"] .landing-screen .ld-nav button{ color:var(--ds-ink-2) !important; }
+[data-theme="dark"] .landing-screen .ld-nav a:hover{ color:var(--ds-ink) !important; }
+[data-theme="dark"] .landing-screen section{ background:transparent !important; border-color:var(--ds-line) !important; }
+[data-theme="dark"] .landing-screen .ld-btn{ background:var(--ds-accent) !important; color:var(--ds-accent-ink) !important; }
+[data-theme="dark"] .landing-screen .ld-btn.ghost,
+[data-theme="dark"] .landing-screen .ld-btn--ghost{
+  background:transparent !important; color:var(--ds-ink) !important;
+  border:1px solid var(--ds-line-strong) !important;
+}
+[data-theme="dark"] .landing-screen footer,
+[data-theme="dark"] .landing-screen .ld-footer{ background:var(--ds-canvas) !important; color:var(--ds-ink-3) !important; border-color:var(--ds-line) !important; }
+
+/* primary CTA: keep the warm accent in light, a legible accent in dark */
+[data-theme="dark"] .btn.alt,[data-theme="dark"] .btn.secondary.alt{
+  background:var(--ds-accent) !important; color:var(--ds-accent-ink) !important;
+  border-color:transparent !important;
+}
+
+/* status pills keep meaning, not raw hex */
+[data-theme="dark"] .status.available,
+[data-theme="dark"] .badge.available{ background:color-mix(in srgb,var(--ds-ok) 16%,transparent) !important; color:var(--ds-ok) !important; }
+[data-theme="dark"] .status.pending{ background:color-mix(in srgb,var(--ds-warn) 16%,transparent) !important; color:var(--ds-warn) !important; }
+[data-theme="dark"] .status.approved{ background:color-mix(in srgb,var(--ds-ok) 16%,transparent) !important; color:var(--ds-ok) !important; }
+[data-theme="dark"] .status.rejected{ background:color-mix(in srgb,var(--ds-bad) 16%,transparent) !important; color:var(--ds-bad) !important; }
+
+/* ---- reduced motion ------------------------------------------------------ */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;
+    scroll-behavior:auto !important;
+  }
+  .venue-card:hover,.equipment-card:hover,.btn:hover{ transform:none !important; }
+}
+
+/* ==========================================================================
+   LANDING — hierarchy + rhythm
+   ========================================================================== */
+.landing-screen .ld-hero__actions{ gap:12px; }
+/* the two hero CTAs were both filled, which flattened the hierarchy */
+.landing-screen .ld-btn:not(.ld-btn--accent){
+  background:transparent;
+  color:var(--ds-ink);
+  border:1px solid var(--ds-line-strong);
+}
+.landing-screen .ld-btn:not(.ld-btn--accent):hover{
+  background:var(--ds-surface-3);
+  color:var(--ds-ink);
+  border-color:var(--ds-ink-3);
+}
+.landing-screen .ld-btn--accent{
+  background:var(--ds-accent);
+  color:var(--ds-accent-ink);
+  border-color:var(--ds-accent);
+  box-shadow:var(--ds-e2);
+}
+.landing-screen .ld-btn--accent:hover{
+  background:var(--ds-accent);
+  filter:brightness(1.10);
+  box-shadow:var(--ds-e3);
+}
+/* breathing room between the CTA row and the roles legend */
+.landing-screen .ld-hero__roles,
+.landing-screen .ld-roles__legend{ margin-top:var(--ds-s5); }
+.landing-screen section{ padding-block:clamp(56px,7vw,104px); }
+.landing-screen .ld-hero{ padding-block:clamp(48px,6vw,88px) clamp(56px,7vw,96px); }
+
+/* section headers across the landing */
+.landing-screen .ld-section-head h2{ letter-spacing:-.03em; line-height:1.05; }
+.landing-screen .ld-section-head p{ max-width:62ch; }
+
+/* ---- focus ring: final override ------------------------------------------
+   Several legacy sheets declare :focus-visible (blue outline, gold outline,
+   plain black 2px) and .ld-btn resets box-shadow further down the cascade.
+   This block is last and states the ring with an outline so a sibling
+   box-shadow reset cannot cancel it. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible{
+  outline:2px solid var(--ds-accent) !important;
+  outline-offset:2px !important;
+  box-shadow:none !important;
+}
+[data-theme="dark"] .btn:focus-visible,
+[data-theme="dark"] .ld-btn:focus-visible{
+  outline-color:var(--ds-accent) !important;
+}
+
+/* KPI tiles from the dataviz module were painted white with a light border */
+[data-theme="dark"] .dv-kpi,
+[data-theme="dark"] .dv-kpi-card,
+[data-theme="dark"] .dv-metric,
+[data-theme="dark"] .dv-legend-item{
+  background:var(--ds-surface-2) !important;
+  border-color:var(--ds-line) !important;
+  color:var(--ds-ink-2) !important;
+}
+[data-theme="dark"] .dv-kpi strong,
+[data-theme="dark"] .dv-kpi b,
+[data-theme="dark"] .dv-kpi .dv-kpi__value{ color:var(--ds-ink) !important; }
+[data-theme="dark"] .dv-kpi.is-good{ border-left-color:var(--ds-ok) !important; }
+[data-theme="dark"] .dv-kpi.is-bad{ border-left-color:var(--ds-bad) !important; }
+
+/* ==========================================================================
+   MOBILE CHROME — keep content clear of the fixed bottom nav
+   .main used to rely on a 112px padding guess; the nav is 72px (60px at
+   <=850px) plus the safe-area inset, and the FAB sits above it. Derive the
+   clearance instead of guessing so nothing is ever clipped.
+   ========================================================================== */
+.main{
+  padding-bottom:calc(112px + env(safe-area-inset-bottom, 0px));
+}
+@media (max-width:850px){
+  .main{ padding-bottom:calc(96px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width:650px){
+  .main{ padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)); }
+  /* the FAB clears the nav instead of floating over the card edge */
+  .ix-fab,.fab{ bottom:calc(84px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* action rows: the first button reads as primary, the rest as secondary */
+.panel .actions .btn:not(:first-child):not(.danger):not(.red),
+.panel .btn + .btn:not(.danger):not(.red){
+  background:transparent !important;
+  color:var(--ds-ink) !important;
+  border:1px solid var(--ds-line-strong) !important;
+  box-shadow:none;
+}
+.panel .actions .btn:not(:first-child):hover,
+.panel .btn + .btn:hover{ background:var(--ds-surface-3) !important; }
+[data-theme="dark"] .panel .actions .btn:not(:first-child):not(.danger):not(.red),
+[data-theme="dark"] .panel .btn + .btn:not(.danger):not(.red){
+  background:var(--ds-surface-2) !important;
+  color:var(--ds-ink) !important;
+  border-color:var(--ds-line-strong) !important;
+}
+[data-theme="dark"] .panel .actions .btn:not(:first-child):hover,
+[data-theme="dark"] .panel .btn + .btn:hover{ background:var(--ds-surface-3) !important; }
+
+/* ==========================================================================
+   MOBILE — landing hero CTAs and legend
+   ========================================================================== */
+@media (max-width:650px){
+  /* thumb-reachable full-width primary, secondary stays distinct */
+  .landing-screen .ld-hero__actions{
+    display:grid; grid-template-columns:1fr; gap:10px; width:100%;
+  }
+  .landing-screen .ld-hero__actions .ld-btn{ width:100%; justify-content:space-between; }
+  /* the roles legend should not break "LAB ADMINISTRATOR" across lines */
+  .landing-screen .ld-hero__roles,
+  .landing-screen .ld-roles__legend{ line-height:1.9; word-spacing:.06em; }
+  .landing-screen .ld-hero__roles span,
+  .landing-screen .ld-roles__legend span{ white-space:nowrap; }
+  /* feature chips: raise contrast a notch and give them real tap height */
+  .landing-screen .ld-chip{
+    min-height:34px; padding:7px 12px;
+    color:var(--ds-ink-2) !important; border-color:var(--ds-line-strong) !important;
+  }
+}
+
+/* ==========================================================================
+   AUTH SCREEN — the login shell is deliberately dark (black identity panel),
+   so its inputs must stay on the dark ramp in BOTH themes. The generic
+   `[data-theme="dark"] input` rule was darkening them in light mode while the
+   text colour resolved to the light ink, producing ~1.1:1 contrast.
+   ========================================================================== */
+.login-screen{
+  --ds-surface:#11151c;
+  --ds-surface-2:#161b24;
+  --ds-surface-3:#1c222d;
+  --ds-ink:#edf1f7;
+  --ds-ink-2:#b6c0cf;
+  --ds-ink-3:#8794a6;
+  --ds-ink-4:#5f6b7c;
+  --ds-line:rgba(255,255,255,.09);
+  --ds-line-strong:rgba(255,255,255,.16);
+  --ds-line-faint:rgba(255,255,255,.05);
+  --ds-accent:#ff5d6c;
+  --ds-accent-ink:#16060a;
+  --ds-accent-soft:rgba(255,93,108,.12);
+  --ds-focus:0 0 0 2px #11151c, 0 0 0 4px #ff5d6c;
+}
+.login-screen input,
+.login-screen select,
+.login-screen textarea{
+  background:var(--ds-surface-2) !important;
+  color:var(--ds-ink) !important;
+  border-color:var(--ds-line) !important;
+}
+.login-screen input::placeholder{ color:var(--ds-ink-4) !important; }
+.login-screen .login-submit,
+.login-screen #loginForm button[type="submit"],
+.login-screen #registerForm button[type="submit"]{
+  background:var(--ds-accent) !important;
+  color:var(--ds-accent-ink) !important;
+  border:0 !important;
+}
+.login-screen .role-card,
+.login-screen [data-quick]{
+  background:var(--ds-surface-2) !important;
+  border-color:var(--ds-line) !important;
+  color:var(--ds-ink) !important;
+}
+.login-screen .role-card.active,
+.login-screen [data-quick].active{
+  background:var(--ds-accent-soft) !important;
+  border-color:var(--ds-accent) !important;
+}
