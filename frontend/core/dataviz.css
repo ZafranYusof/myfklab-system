@@ -314,3 +314,106 @@ html.mx-motion-on .dv-seg{animation:dv-seg-in .8s cubic-bezier(.3,.7,.3,1) both}
   position:absolute;left:0;top:-8px;font-family:var(--font-mono);font-size:var(--text-3xs);
   font-style:normal;color:#94a3b8;background:#fff;padding:0 4px;line-height:1;
 }
+
+/* ---------- rotated axis labels must live inside the card ----------
+   styles.css gives `.bar-chart` a fixed height:155px while `.dv-col-label` is
+   absolutely positioned at top:100% of its column, i.e. BELOW that box. The
+   label therefore overflowed the card and got sliced at its bottom edge.
+   Give the wrapper room to grow and reserve padding under the columns. */
+.chart-card .bar-chart,
+.chart-card > .bar-chart {
+  height: auto;
+  min-height: 205px;
+  overflow: visible;
+}
+.chart-card .dv-columns {
+  min-height: 148px;
+  padding-bottom: 46px;
+}
+.chart-card .dv-col .dv-col-label {
+  margin-top: 7px;
+  max-width: 76px;
+  white-space: nowrap;
+  font-size: 10px;
+}
+/* keep the panel tall enough for the reserved label band on small screens */
+@media (max-width: 850px) {
+  .chart-card .bar-chart { min-height: 190px; }
+  .chart-card .dv-columns { min-height: 132px; padding-bottom: 42px; }
+}
+
+/* ==========================================================================
+   Operational report strip
+   #operationalReport had zero styling, so its four metrics rendered as one
+   glued run of raw text ("08:00 · 3Peak slot 0Overdue returns ...").
+   ========================================================================== */
+.operational-report-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: #e6e9ef;
+  border: 1px solid #e6e9ef;
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 14px 0 16px;
+}
+.report-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 13px 15px;
+  background: #fff;
+  min-width: 0;
+}
+.report-metric b {
+  font-family: var(--font-display, 'Space Grotesk', sans-serif);
+  font-size: 19px;
+  line-height: 1.15;
+  font-weight: 700;
+  color: #0b0e13;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+}
+.report-metric span {
+  font-family: var(--font-mono, monospace);
+  font-size: 9px;
+  line-height: 1.4;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+  color: #7a828f;
+}
+.analytics-controls .btn.alt {
+  font-size: 11px;
+  padding: 7px 11px;
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .operational-report-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .operational-report-grid { grid-template-columns: 1fr; }
+}
+
+/* Venue bars encode a free ratio, so at 100% the fill spans the whole track and
+   reads as a filled block rather than "this venue is empty". Keep a visible
+   track and cap the fill so the ratio still reads. */
+.chart-card .dv-bars { gap: 16px; }
+.chart-card .dv-bar-track {
+  height: 9px;
+  background: #eef1f5;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.chart-card .dv-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  /* a full ratio still leaves the track visible at the right edge */
+  max-width: calc(100% - 8px);
+}
+.chart-card .venue-chart {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 14px;
+  height: 100%;
+}

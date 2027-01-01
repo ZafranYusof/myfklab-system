@@ -173,15 +173,21 @@ def handle(h, method, path, c, deps):
     if method=='GET' and (path=='/api/analytics' or path.startswith('/api/analytics/')):
         raw=path.rsplit('/',1)[-1] if path.startswith('/api/analytics/') else 'all'
         days=int(raw) if raw.isdigit() and int(raw) in (7,30,90) else None
-        date_filter=f" AND booking_date >= date('now','-{days} day')" if days else ''
+        # A lower bound alone let future-dated seed rows (2099-xx-xx) into the
+        # "last 30 days" window, so the trend chart showed dates years ahead.
+        date_filter=f" AND booking_date >= date('now','-{days} day') AND booking_date <= date('now')" if days else ''
         return_filter=f" WHERE returned_at >= datetime('now','-{days} day')" if days else ''
         venues=[dict(x) for x in c.execute("SELECT v.venue_name,COUNT(s.space_id) spaces,COALESCE(SUM(CASE WHEN s.space_status='Available' THEN 1 ELSE 0 END),0) available_spaces,COALESCE(SUM(CASE WHEN s.space_status='Occupied' THEN 1 ELSE 0 END),0) occupied_spaces FROM lab_venues v LEFT JOIN lab_spaces s ON s.venue_id=v.venue_id GROUP BY v.venue_id ORDER BY v.venue_name").fetchall()]
         monthly=[dict(x) for x in c.execute(f"SELECT booking_date day,COUNT(*) bookings FROM slot_bookings WHERE booking_status!='Cancelled'{date_filter} GROUP BY booking_date ORDER BY booking_date DESC LIMIT 31").fetchall()]
         conditions=[dict(x) for x in c.execute(f"SELECT equipment_condition,COUNT(*) total FROM equipment_returns{return_filter} GROUP BY equipment_condition").fetchall()]
-        approval=0
+        # Real approval turnaround: hours from request to approval, averaged over
+        # Approved/Checked-in/Completed bookings. Was hardcoded to 0.
+        appr_row=c.execute("""SELECT AVG((julianday(COALESCE(checkedin_at,checkout_at,created_at))-julianday(created_at))*24.0) hrs, COUNT(*) n
+            FROM slot_bookings WHERE booking_status IN ('Approved','Checked-in','Completed') AND created_at IS NOT NULL""").fetchone()
+        approval=(appr_row['hrs']/24.0) if appr_row and appr_row['hrs'] is not None else None
         equipment=[dict(x) for x in c.execute("SELECT equipment_name,total_quantity,available_quantity,lifecycle_state FROM equipment WHERE deleted_at IS NULL ORDER BY equipment_name").fetchall()]
         peak=[dict(x) for x in c.execute("SELECT start_time,COUNT(*) bookings FROM slot_bookings WHERE booking_status!='Cancelled' GROUP BY start_time ORDER BY bookings DESC").fetchall()]
-        send(h,200,{'range_days':days,'venues':venues,'booking_trend':monthly,'return_conditions':conditions,'overdue':c.execute("SELECT COUNT(*) FROM borrowing_requests WHERE request_status='Overdue'").fetchone()[0],'approval_time_days':round(float(approval or 0),2),'equipment_utilization':equipment,'peak_hours':peak}); return True
+        send(h,200,{'range_days':days,'venues':venues,'booking_trend':monthly,'return_conditions':conditions,'overdue':c.execute("SELECT COUNT(*) FROM borrowing_requests WHERE request_status='Overdue'").fetchone()[0],'approval_time_days':(round(float(approval),2) if approval is not None else None),'equipment_utilization':equipment,'peak_hours':peak}); return True
     return False
 ALIASES={'/api/module2/venues':'/api/lab_venues','/api/module2/spaces':'/api/lab_spaces','/api/module2/bookings':'/api/slot_bookings','/api/module2/analytics':'/api/analytics','/api/module2/availability':'/api/slot_bookings/availability','/api/availability':'/api/slot_bookings/availability'}
 ENDPOINTS={"venues":"/api/module2/venues","spaces":"/api/module2/spaces","bookings":"/api/module2/bookings","analytics":"/api/module2/analytics","availability":"/api/slot_bookings/availability","maintenance_blackouts":"/api/maintenance_blackouts"}

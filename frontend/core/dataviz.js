@@ -246,7 +246,8 @@
       '<svg viewBox="0 0 120 120" role="img" aria-label="' +
       esc(segs.map(function (s) { return s.label + ' ' + s.value; }).join(', ')) + '">' +
       '<circle class="dv-donut-base" cx="60" cy="60" r="' + R + '"/>' + rings + '</svg>' +
-      '<div class="dv-donut-centre"><b>' + total + '</b><span>' + esc(opts.unit || 'total') + '</span></div>' +
+      '<div class="dv-donut-centre"><b>' + total + '</b><span>' +
+        esc(total === 1 ? String(opts.unit || 'total').replace(/s$/, '') : (opts.unit || 'total')) + '</span></div>' +
       '</div><ul class="dv-legend">' + legend + '</ul></div>';
   }
 

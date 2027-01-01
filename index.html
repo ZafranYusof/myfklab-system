@@ -9,8 +9,9 @@
 <link rel="stylesheet" href="/frontend/core/fx.css?v=fx-v4">
 <link rel="stylesheet" href="/frontend/core/anim.css?v=anim-v2">
 <link rel="stylesheet" href="/frontend/core/type.css?v=type-v13">
-<link rel="stylesheet" href="/frontend/core/dataviz.css?v=dv-v7">
+<link rel="stylesheet" href="/frontend/core/dataviz.css?v=dv-v15">
 <link rel="stylesheet" href="/frontend/core/interaction.css?v=ix-v12">
+<link rel="stylesheet" href="/frontend/core/landing.css?v=ld-v11">
 <style>
 /* Walkthrough composition override */
 .walkthrough-panel{width:100%;min-height:360px;margin-top:28px;display:block}.walkthrough-view{grid-template-columns:38% 62%;min-height:360px;animation:walkthrough-in .5s cubic-bezier(.22,.61,.36,1) both}.walkthrough-copy{padding:42px 38px;display:flex;flex-direction:column;justify-content:center}.walkthrough-copy h3{font-size:clamp(28px,3vw,43px);line-height:1.02;max-width:300px;margin:14px 0}.walkthrough-copy p{max-width:290px}.walkthrough-canvas{padding:38px 42px;display:flex;flex-direction:column;justify-content:center;background:#111}.walkthrough-row{display:grid;grid-template-columns:1fr auto;align-items:center;min-height:58px;padding:15px 0;font-size:13px;animation:walkthrough-row-in .42s cubic-bezier(.22,.61,.36,1) both}.walkthrough-row:nth-child(2){animation-delay:.06s}.walkthrough-row:nth-child(3){animation-delay:.12s}.walkthrough-row strong{font-size:14px}.walkthrough-row span{font-family:var(--font-mono);font-size:12px;color:#fff;white-space:nowrap}.walkthrough-row i{width:8px;height:8px;vertical-align:1px}.walkthrough-tabs{margin-top:8px}.walkthrough-tab{transition:color .25s ease,border-color .25s ease,box-shadow .35s ease}.walkthrough-tabs input:checked+label{box-shadow:inset 0 -2px 0 #b00020}@keyframes walkthrough-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}@keyframes walkthrough-row-in{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:translateX(0)}}@media(max-width:850px){.walkthrough-panel{min-height:0}.walkthrough-view{grid-template-columns:1fr;min-height:0}.walkthrough-copy{padding:28px 22px}.walkthrough-copy h3{max-width:none;font-size:31px}.walkthrough-canvas{padding:18px 22px}.walkthrough-row{grid-template-columns:minmax(0,1fr) auto;gap:12px}.walkthrough-row strong{font-size:12px}.walkthrough-row span{font-size:10px}}
@@ -203,8 +204,538 @@ body:not(.authenticated)>.login-screen{z-index:999!important}
 })();
 </script>
 
-<body><div class="landing-screen" id="landingScreen"><header class="landing-nav"><div class="landing-brand"><img src="/assets/logos/fklab-logo.svg" class="landing-logo" width="24" height="24" alt="">MyFKLab <span>Faculty Laboratory Operations</span></div><button class="landing-login-link" type="button" onclick="openLogin()">Sign in</button></header><nav class="landing-anchor-nav" aria-label="Landing page sections"><a href="#landingOverview">Overview</a><a href="#landingHowItWorks">How it works</a><a href="#landingRoles">Roles</a></nav><main class="landing-main" id="landingOverview"><section class="landing-hero"><div class="hero-index">/ 01</div><div class="landing-kicker"><i></i> Laboratory operations, organised</div><h1>One workspace<br>for every <em>lab.</em></h1><p class="landing-lede">Reserve spaces, manage equipment and keep laboratory operations moving — from one clear, connected system.</p>
-<div class="landing-lottie"><dotlottie-player src="/assets/landing/lab-experiment.lottie" background="transparent" speed="1" style="width:96px;height:96px" loop autoplay></dotlottie-player></div><div class="landing-actions"><button class="landing-primary" type="button" onclick="openLogin()">Enter workspace <span>→</span></button><button class="landing-secondary" type="button" onclick="document.getElementById('landingFeatures').scrollIntoView({behavior:'smooth'})">Explore system</button></div><div class="landing-trust"><span>Built for</span><b>Students</b><b>Faculty</b><b>Lab teams</b></div></section><section class="landing-diagram landing-asset-panel" aria-label="Interactive 3D laboratory asset"><div class="diagram-topline"><span>FIG. 01 / LAB ASSET</span><b>INTERACTIVE MODEL</b></div><div class="landing-model-stage"><div class="landing-model-copy"><span class="model-kicker">LAB BENCH / 01</span><h2>Inspect equipment<br><em>before it moves.</em></h2><p>Interactive 3D preview for the equipment workflow. Drag, rotate and inspect the laboratory bench asset.</p><div class="model-status"><i></i><span>EQUIPMENT READY</span><b>GLB / CC0</b></div></div><div class="landing-model-view"><model-viewer src="/assets/landing/lab-bench-microscope.glb" camera-controls auto-rotate rotation-per-second="12deg" camera-orbit="0deg 68deg 3.6m" camera-target="0m 0.62m 0m" field-of-view="32deg" shadow-intensity="0.35" exposure="0.9" interaction-prompt="none" alt="Interactive 3D laboratory bench with microscope"></model-viewer><span class="model-hint">DRAG TO INSPECT</span></div></div></section></main><section class="landing-features" id="landingFeatures"><div class="landing-section-label">The workspace</div><div class="feature-grid"><article><b>01</b><div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="--ip-len:140"><path d="M4 19h16M4 19V8a2 2 0 0 1 2-2h5l2 3h5a2 2 0 0 1 2 2v8"/><path d="M8 14l2 2 4-4"/></svg></div><h3>Book with clarity</h3><p>See open spaces and time slots before creating a reservation.</p><span class="feature-outcome">SPACE / AVAILABLE</span></article><article><b>02</b><div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="--ip-len:120"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h10M7 14h6"/></svg></div><h3>Track every item</h3><p>Borrowing, returns and equipment status stay visible to your team.</p><span class="feature-outcome">EQUIPMENT / TRACEABLE</span></article><article><b>03</b><div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="--ip-len:110"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></svg></div><h3>Run the lab</h3><p>Role-based tools keep students, faculty and technical staff focused.</p><span class="feature-outcome">OPERATIONS / CONNECTED</span></article></div></section><style id="landing-improvement-styles">.landing-anchor-nav{width:min(1280px,90vw);margin:0 auto;padding:13px 0;border-bottom:1px solid #ddd;display:flex;gap:24px;justify-content:flex-end}.landing-anchor-nav a{color:#666;text-decoration:none;text-transform:uppercase;letter-spacing:1.4px;font-family:var(--font-body);font-size:10px}.landing-anchor-nav a:hover,.landing-anchor-nav a:focus-visible{color:#b00020}.landing-improvement-section{width:min(1280px,90vw);margin:0 auto;padding:70px 0;border-bottom:1px solid #ddd}.improvement-heading{display:flex;justify-content:space-between;gap:30px;align-items:end;margin-bottom:28px}.improvement-heading h2{font-family:var(--font-display);font-size:clamp(30px,4vw,52px);line-height:.98;margin:8px 0 0;letter-spacing:-1px}.improvement-heading h2 em{color:#b00020;font-style:italic}.improvement-heading p{max-width:330px;margin:0;color:#666;font-size:13px;line-height:1.6}.improvement-kicker{color:#b00020;font-family:var(--font-body);font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase}.walkthrough-tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #000;border-bottom:1px solid #000}.walkthrough-tabs input{position:absolute;width:1px;height:1px;opacity:0}.walkthrough-tab{padding:18px 16px 16px 0;margin-right:16px;border-right:1px solid #ddd;cursor:pointer;color:#aaa;font-family:var(--font-body);font-size:11px;line-height:1.35}.walkthrough-tab:last-of-type{border-right:0}.walkthrough-tab b{display:block;color:#000;font-family:var(--font-display);font-size:28px;margin-bottom:9px}.walkthrough-tab span{display:block;text-transform:uppercase;letter-spacing:1.2px}.walkthrough-tabs input:checked+label{color:#000;border-top:2px solid #b00020;margin-top:-1px}.walkthrough-tabs input:checked+label b{color:#b00020}.walkthrough-panel{margin-top:24px;border:1px solid #000;background:#000;color:#fff;min-height:250px}.walkthrough-view{display:none;grid-template-columns:1fr 1.25fr;min-height:250px}.walkthrough-tabs input:nth-of-type(1):checked~.walkthrough-panel .walkthrough-view-1,.walkthrough-tabs input:nth-of-type(2):checked~.walkthrough-panel .walkthrough-view-2,.walkthrough-tabs input:nth-of-type(3):checked~.walkthrough-panel .walkthrough-view-3,.walkthrough-tabs input:nth-of-type(4):checked~.walkthrough-panel .walkthrough-view-4{display:grid}.walkthrough-copy{padding:28px;border-right:1px solid #333}.walkthrough-copy small{color:#ccc;text-transform:uppercase;letter-spacing:1.5px;font-family:var(--font-mono);font-size:10px}.walkthrough-copy h3{font-family:var(--font-display);font-size:28px;margin:12px 0 9px}.walkthrough-copy p{max-width:270px;color:#ddd;font-family:var(--font-body);font-size:13px;line-height:1.6;margin:0}.walkthrough-canvas{padding:24px;display:grid;align-content:center}.walkthrough-row{display:flex;justify-content:space-between;gap:14px;border-bottom:1px solid #333;padding:12px 0;color:#888;font-family:var(--font-body);font-size:11px}.walkthrough-row strong{color:#fff}.walkthrough-row i{width:7px;height:7px;background:#000;display:inline-block;margin-right:8px}.problem-solution{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #000}.problem-solution article{padding:28px 30px 25px 0}.problem-solution article+article{padding:28px 0 25px 30px;border-left:1px solid #ddd}.problem-solution h3{font-family:var(--font-display);font-size:26px;margin:0 0 12px}.problem-solution p{max-width:440px;color:#666;font-family:var(--font-body);font-size:14px;line-height:1.65;margin:0}.problem-label,.solution-label{font-family:var(--font-body);font-size:10px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;margin-bottom:14px}.problem-label{color:#b00020}.solution-label{color:#007a3d}.blueprint-wrap{display:grid;grid-template-columns:1.45fr .55fr;gap:34px;align-items:stretch}.blueprint{position:relative;border:1px solid #888;background-color:#f5f5f5;background-image:linear-gradient(rgba(22,22,22,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(22,22,22,.09) 1px,transparent 1px);background-size:24px 24px;min-height:310px;padding:18px}.blueprint svg{width:100%;height:100%;min-height:270px;display:block}.blueprint-legend{border-top:1px solid #888;margin-top:10px;padding-top:9px;display:flex;gap:17px;color:#666;font-family:var(--font-body);font-size:var(--text-3xs);text-transform:uppercase;letter-spacing:1px}.blueprint-legend i{display:inline-block;width:7px;height:7px;border:1px solid #b00020;margin-right:5px}.blueprint-legend i.active{background:#b00020}.room-list{border-top:1px solid #000}.room-list div{padding:15px 0;border-bottom:1px solid #ddd}.room-list b{display:block;font-family:var(--font-display);font-size:17px}.room-list span{display:block;margin-top:5px;color:#666;font-family:var(--font-body);font-size:11px;line-height:1.45}@media(max-width:850px){.landing-anchor-nav{width:calc(100% - 36px);justify-content:space-between;gap:8px;overflow:auto}.landing-anchor-nav a{font-size:var(--text-3xs);letter-spacing:.8px;white-space:nowrap}.landing-improvement-section{width:calc(100% - 36px);padding:50px 0}.improvement-heading{display:block}.improvement-heading p{margin-top:18px}.walkthrough-tabs{grid-template-columns:1fr 1fr}.walkthrough-tab:nth-of-type(2){border-right:0}.walkthrough-tab:nth-of-type(n+3){border-top:1px solid #ddd}.walkthrough-view{grid-template-columns:1fr}.walkthrough-copy{border-right:0;border-bottom:1px solid #333}.problem-solution{display:block}.problem-solution article,.problem-solution article+article{padding:25px 0;border-left:0}.problem-solution article+article{border-top:1px solid #ddd}.blueprint-wrap{grid-template-columns:1fr;gap:24px}.blueprint{min-height:260px}}</style><section class="landing-improvement-section landing-walkthrough" aria-labelledby="walkthroughTitle"><div class="improvement-heading"><div><div class="improvement-kicker">03 / Product walkthrough</div><h2 id="walkthroughTitle">From request<br>to <em>ready.</em></h2></div><p>Follow one lab task through MyFKLab. Select a step to see what stays clear at each handoff.</p></div><div class="walkthrough-tabs" role="tablist" aria-label="Product walkthrough steps"><input id="walkthrough-step-1" type="radio" name="walkthrough" checked><label class="walkthrough-tab" for="walkthrough-step-1" role="tab"><b>01</b><span>Choose a space</span></label><input id="walkthrough-step-2" type="radio" name="walkthrough"><label class="walkthrough-tab" for="walkthrough-step-2" role="tab"><b>02</b><span>Send a request</span></label><input id="walkthrough-step-3" type="radio" name="walkthrough"><label class="walkthrough-tab" for="walkthrough-step-3" role="tab"><b>03</b><span>Review the plan</span></label><input id="walkthrough-step-4" type="radio" name="walkthrough"><label class="walkthrough-tab" for="walkthrough-step-4" role="tab"><b>04</b><span>Keep it moving</span></label><div class="walkthrough-panel" aria-live="polite"><div class="walkthrough-view walkthrough-view-1"><div class="walkthrough-copy"><small>Workspace / availability</small><h3>See the room before you ask.</h3><p>Compare open spaces and time slots in one view, then choose a lab that fits the session.</p></div><div class="walkthrough-canvas"><div class="walkthrough-row"><strong><i></i>Computer Laboratory 1</strong><span>08:00 — 10:00</span></div><div class="walkthrough-row"><strong><i></i>Electronics Laboratory</strong><span>10:00 — 12:00</span></div><div class="walkthrough-row"><strong><i></i>General Laboratory</strong><span>14:00 — 16:00</span></div></div></div><div class="walkthrough-view walkthrough-view-2"><div class="walkthrough-copy"><small>Workspace / request</small><h3>Give every request enough context.</h3><p>Add purpose, date and space details once. Everyone receives the same clear record.</p></div><div class="walkthrough-canvas"><div class="walkthrough-row"><strong>Space</strong><span>Computer Laboratory 1</span></div><div class="walkthrough-row"><strong>Date</strong><span>Thursday, 14 March</span></div><div class="walkthrough-row"><strong>Purpose</strong><span>Project work</span></div></div></div><div class="walkthrough-view walkthrough-view-3"><div class="walkthrough-copy"><small>Workspace / review</small><h3>Keep decisions in view.</h3><p>Staff can review bookings, equipment needs and timing without chasing separate messages.</p></div><div class="walkthrough-canvas"><div class="walkthrough-row"><strong><i></i>Reservation request</strong><span>Pending review</span></div><div class="walkthrough-row"><strong>Equipment note</strong><span>Equipment attached</span></div><div class="walkthrough-row"><strong>Next action</strong><span>Faculty review</span></div></div></div><div class="walkthrough-view walkthrough-view-4"><div class="walkthrough-copy"><small>Workspace / handoff</small><h3>Close the loop after the session.</h3><p>Approvals, check-outs, returns and condition notes remain connected to the original work.</p></div><div class="walkthrough-canvas"><div class="walkthrough-row"><strong><i></i>Session status</strong><span>Ready for check-in</span></div><div class="walkthrough-row"><strong>Equipment</strong><span>Return recorded</span></div><div class="walkthrough-row"><strong>Record</strong><span>Activity updated</span></div></div></div></div></div></section><section class="landing-improvement-section landing-problem-solution" aria-labelledby="problemSolutionTitle"><div class="improvement-heading"><div><div class="improvement-kicker">04 / Why it matters</div><h2 id="problemSolutionTitle">Less chasing.<br><em>More doing.</em></h2></div><p>A lab runs better when requests, spaces and equipment share one readable thread.</p></div><div class="problem-solution"><article><div class="problem-label">Without a shared view</div><h3>Work gets scattered.</h3><p>Availability lives in one place, borrowing notes in another, and staff spend time reconciling details before work can begin.</p></article><article><div class="solution-label">With MyFKLab</div><h3>Work stays connected.</h3><p>Reservations, equipment requests and role-based actions meet in one workspace built around the way faculty labs operate.</p></article></div></section><section class="landing-improvement-section landing-blueprint" aria-labelledby="blueprintTitle"><div class="improvement-heading"><div><div class="improvement-kicker">05 / Blueprint lab</div><h2 id="blueprintTitle">A clearer map<br>for <em>every room.</em></h2></div><p>See the lab as a working system: spaces, handoffs and people connected by the same plan.</p></div><div class="blueprint-wrap"><div class="blueprint"><svg viewBox="0 0 760 300" role="img" aria-label="Blueprint of connected laboratory rooms"><path d="M28 24H732V274H28Z M28 142H732 M265 24V142 M510 24V142 M265 142V274 M510 142V274" fill="none" stroke="#666" stroke-width="2"/><path d="M105 142v-24h38v24 M345 142v-24h38v24 M590 142v-24h38v24 M265 207h28v38h-28 M510 207h28v38h-28" fill="none" stroke="#b00020" stroke-width="1.5"/><g><circle cx="146" cy="82" r="13" fill="#b00020"/><text x="146" y="86" fill="#fff" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace">01</text></g><g><circle cx="388" cy="82" r="13" fill="#000"/><text x="388" y="86" fill="#000" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace">02</text></g><g><circle cx="630" cy="82" r="13" fill="#000"/><text x="630" y="86" fill="#000" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace">03</text></g><g><circle cx="390" cy="210" r="13" fill="#000"/><text x="390" y="214" fill="#000" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace">04</text></g><text x="83" y="48" fill="#666" font-size="11" font-family="Space Grotesk, Inter, sans-serif" letter-spacing="1">COMPUTER LAB</text><text x="320" y="48" fill="#666" font-size="11" font-family="Space Grotesk, Inter, sans-serif" letter-spacing="1">ELECTRONICS LAB</text><text x="575" y="48" fill="#666" font-size="11" font-family="Space Grotesk, Inter, sans-serif" letter-spacing="1">GENERAL LAB</text><text x="318" y="185" fill="#666" font-size="11" font-family="Space Grotesk, Inter, sans-serif" letter-spacing="1">EQUIPMENT DESK</text><text x="47" y="255" fill="#b00020" font-size="9" font-family="monospace" letter-spacing="1">FACULTY LAB OPERATIONS / PLAN VIEW</text></svg><div class="blueprint-legend"><span><i class="active"></i>Active workspace</span><span><i></i>Connected room</span></div></div><div class="room-list"><div><b>01 / Computer Lab</b><span>Reservations and session planning</span></div><div><b>02 / Electronics Lab</b><span>Practical work and equipment needs</span></div><div><b>03 / General Lab</b><span>Shared space and access planning</span></div><div><b>04 / Equipment Desk</b><span>Borrowing, returns and condition</span></div></div></div></section><section class="landing-process" id="landingHowItWorks"><div class="landing-section-label">How the workspace works</div><div class="process-grid"><article><span>01</span><h3>Find a space</h3><p>Check venue availability and choose a suitable lab slot.</p></article><article><span>02</span><h3>Make a request</h3><p>Submit reservation or equipment request with clear details.</p></article><article><span>03</span><h3>Get organised</h3><p>Staff review bookings, equipment and operational activity.</p></article><article><span>04</span><h3>Keep moving</h3><p>Track approvals, check-outs, returns and lab status in one place.</p></article></div></section><section class="landing-roles" id="landingRoles"><div class="landing-section-label">One system, different responsibilities</div><div class="roles-layout"><div><h2>Everyone sees<br><em>what matters.</em></h2><p>MyFKLab keeps each laboratory role focused on the work they own, without burying important actions in a crowded interface.</p></div><div class="roles-list"><div><b>STUDENT</b><span>Book spaces · Borrow equipment</span></div><div><b>FACULTY</b><span>Plan sessions · Manage bookings</span></div><div><b>ADMIN</b><span>Manage venues · Monitor operations</span></div><div><b>TECHNICAL</b><span>Process returns · Track condition</span></div></div></div></section><section class="landing-final-cta"><div><span class="eyebrow">Ready when your lab is</span><h2>Bring every lab<br><em>into focus.</em></h2></div><button class="landing-primary" type="button" onclick="openLogin()">Enter workspace <span>→</span></button></section><section class="landing-role-section" id="landingRoles" aria-labelledby="roleTitle"><div class="landing-section-label">Role-based workspace</div><div class="role-switcher"><div class="role-switcher-copy"><div class="improvement-kicker">07 / Built around your work</div><h2 id="roleTitle">One system.<br><em>Different priorities.</em></h2><p id="roleDescription">Find a space, submit a request and keep your equipment return visible.</p><button class="landing-primary" onclick="openLogin()">Enter as <span id="roleCta">Student</span> →</button></div><div class="role-switcher-tabs" role="tablist" aria-label="Workspace roles"><button class="role-switch active" data-role-view="student" onclick="switchLandingRole('student')">01 <span>Student</span></button><button class="role-switch" data-role-view="faculty" onclick="switchLandingRole('faculty')">02 <span>Faculty</span></button><button class="role-switch" data-role-view="admin" onclick="switchLandingRole('admin')">03 <span>Admin</span></button><button class="role-switch" data-role-view="technician" onclick="switchLandingRole('technician')">04 <span>Technician</span></button></div></div></section><footer class="landing-footer"><div><strong>MYFKLAB</strong><span>Faculty Laboratory Operations</span></div><nav><a href="#landingOverview">Overview</a><a href="#landingFeatures">Workspace</a><a href="#landingRoles">Roles</a></nav><div><span>SPACE · EQUIPMENT · PEOPLE</span><small>© 2026 MyFKLab</small></div></footer></div><div class="lab-mode-overlay" id="labModeOverlay" hidden><button class="lab-mode-close" onclick="closeLabMode()">CLOSE / EXIT</button><div class="eyebrow">MYFKLAB / PHYSICAL DISPLAY</div><h1 id="labModeTitle">Laboratory<br><em>operations.</em></h1><div class="lab-mode-grid"><div class="lab-mode-cell"><strong id="labModeRooms">—</strong><span>Rooms available</span></div><div class="lab-mode-cell"><strong id="labModeRequests">—</strong><span>Requests under review</span></div><div class="lab-mode-cell"><strong id="labModeReturns">—</strong><span>Returns due today</span></div></div><div class="lab-mode-room-strip" id="labModeRoomStrip"></div></div><div class="login-screen" id="loginScreen"><div class="login-box"><div class="auth-identity"><div class="auth-identity-mark">MYFKLAB</div><div class="auth-identity-rule"></div><div class="auth-identity-title">Faculty Laboratory<br>Operations</div><div class="auth-identity-meta">SPACE / EQUIPMENT / ACCESS</div><div class="auth-identity-index">AUTH / 01</div></div><div class="login-form-panel"><div class="login-brand">MyFKLab</div><div class="login-kicker">Faculty Laboratory Operations</div><div id="authLoginPanel"><form id="loginForm"><label for="loginRole">Login as</label><div class="role-cards" id="roleCards" role="radiogroup" aria-label="Choose account role"><button type="button" class="role-card is-selected" data-role="student" role="radio" aria-checked="true"><strong>Student</strong><small>Book spaces</small></button><button type="button" class="role-card" data-role="faculty" role="radio" aria-checked="false"><strong>Faculty Staff</strong><small>Submit bookings</small></button><button type="button" class="role-card" data-role="admin" role="radio" aria-checked="false"><strong>Lab Admin</strong><small>Manage operations</small></button><button type="button" class="role-card" data-role="technician" role="radio" aria-checked="false"><strong>Technical Staff</strong><small>Track equipment</small></button></div><select id="loginRole" class="visually-hidden-select" aria-hidden="true" tabindex="-1"><option value="student">Student</option><option value="faculty">Faculty Staff</option><option value="admin">Lab Administrator</option><option value="technician">Lab Technical Staff</option></select><label for="loginUser">Username</label><input id="loginUser" autocomplete="username" placeholder="Email or university ID" required><span class="field-error" id="loginUserError"></span><label for="loginPass">Password</label><div class="password-wrap"><input id="loginPass" type="password" autocomplete="current-password" placeholder="Enter password" required><button type="button" class="password-toggle" data-password-target="loginPass" aria-label="Show password">Show</button></div><span class="field-error" id="loginPassError"></span><button class="login-submit" type="submit"><span>Sign in</span><b aria-hidden="true">→</b></button><div class="login-error" id="loginError"></div></form><button type="button" class="auth-switch" onclick="showRegisterPanel()">Create account</button><details class="demo-accounts"><summary>Demo access</summary><div class="demo-copy">Use pre-configured role accounts for testing.</div><div class="quick-login"><button type="button" data-quick="student">Student</button><button type="button" data-quick="faculty">Faculty Staff</button><button type="button" data-quick="admin">Lab Admin</button><button type="button" data-quick="technician">Technical Staff</button></div></details><div id="authRegisterPanel" style="display:none"><div class="login-kicker">Create student account</div><h2 class="auth-form-title">Request laboratory access</h2><p class="auth-form-help">Create an account for spaces, equipment and operational requests.</p><form id="registerForm"><div class="register-grid"><div><label for="registerName">Full name</label><input id="registerName" required><span class="field-error" id="registerNameError"></span></div><div><label for="registerUniversityId">University ID</label><input id="registerUniversityId"></div><div class="register-full"><label for="registerEmail">Email</label><input id="registerEmail" type="email" required><span class="field-error" id="registerEmailError"></span></div><div><label for="registerPassword">Password</label><div class="password-wrap"><input id="registerPassword" type="password" minlength="8" required><button type="button" class="password-toggle" data-password-target="registerPassword" aria-label="Show password">Show</button></div><span class="password-hint" id="passwordHint">Minimum 8 characters</span></div><div><label for="registerConfirm">Confirm password</label><div class="password-wrap"><input id="registerConfirm" type="password" minlength="8" required><button type="button" class="password-toggle" data-password-target="registerConfirm" aria-label="Show password">Show</button></div><span class="field-error" id="registerConfirmError"></span></div></div><button class="login-submit" type="submit"><span>Register</span><b aria-hidden="true">→</b></button><div class="login-error" id="registerError"></div></form><button type="button" class="auth-switch" onclick="showLoginPanel()">Back to login</button></div></div></div></div></div>
+<body><div class="landing-screen" id="landingScreen">
+
+  <!-- ===================== NAVIGATION ===================== -->
+  <header class="ld-nav" id="ldNav">
+    <div class="ld-nav__inner">
+      <a class="ld-brand" href="#top" aria-label="MyFKLab home">
+        <span class="ld-brand__mark" aria-hidden="true">M</span>
+        <span class="ld-brand__text">
+          <span class="ld-brand__name">MyFKLab</span>
+          <span class="ld-brand__sub">Faculty Laboratory Operations</span>
+        </span>
+      </a>
+
+      <nav class="ld-nav__links" id="ldNavLinks" aria-label="Page sections">
+        <a class="ld-nav__link" href="#ld-capabilities">Capabilities</a>
+        <a class="ld-nav__link" href="#ld-workflow">Workflow</a>
+        <a class="ld-nav__link" href="#ld-roles">Roles</a>
+        <a class="ld-nav__link" href="#ld-proof">System</a>
+      </nav>
+
+      <div class="ld-nav__actions">
+        <a class="ld-nav__link" href="#ld-capabilities">See what's inside</a>
+        <button class="ld-btn ld-btn--sm" type="button" onclick="openLogin()">
+          Sign in <span class="ld-btn__arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+
+    <!-- ===================== HERO ===================== -->
+    <section class="ld-hero" aria-labelledby="ldHeroTitle">
+      <div class="ld-wrap ld-hero__grid">
+
+        <div class="ld-hero__copy">
+          <div class="ld-label ld-in">Laboratory operations platform</div>
+
+          <h1 class="ld-in" data-d="1" id="ldHeroTitle">
+            Every lab,<br>one <span class="ld-hero__accent">workspace</span>.
+          </h1>
+
+          <p class="ld-hero__lede ld-in" data-d="2">
+            MyFKLab is the faculty laboratory system for <b>spaces, reservations and
+            equipment</b>. Students book a slot, faculty plan the session, technicians
+            check the kit out and back in — and every handoff stays on one record.
+          </p>
+
+          <div class="ld-hero__actions ld-in" data-d="3">
+            <button class="ld-btn" type="button" onclick="openLogin()">
+              Enter workspace <span class="ld-btn__arrow" aria-hidden="true">→</span>
+            </button>
+            <a class="ld-btn ld-btn--quiet" href="#ld-capabilities">See the screens</a>
+          </div>
+
+          <p class="ld-hero__note ld-in" data-d="3">
+            Roles: student · faculty staff · lab administrator · technical staff
+          </p>
+
+          <div class="ld-roles-chips ld-in" data-d="4" aria-label="What the workspace covers">
+            <span class="ld-chip">Venue directory</span>
+            <span class="ld-chip">Reservation calendar</span>
+            <span class="ld-chip">Equipment catalogue</span>
+            <span class="ld-chip">QR check-in</span>
+            <span class="ld-chip">Return condition</span>
+            <span class="ld-chip">Penalty points</span>
+            <span class="ld-chip">Audit log</span>
+          </div>
+        </div>
+
+        <!-- hero visual: the real 3D catalogue viewer, not a mock screenshot -->
+        <div class="ld-visual ld-in" data-d="2" id="ldHeroVisual">
+          <div class="ld-hero-view">
+            <div class="ld-hero-view__bar">
+              <span class="ld-frame__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="ld-frame__url">equipment catalogue / bench + microscope</span>
+              <span class="ld-frame__live">Registered</span>
+            </div>
+
+            <div class="ld-hero-view__stage">
+              <model-viewer src="/assets/landing/lab-bench-microscope.glb"
+                            camera-controls
+                            auto-rotate
+                            rotation-per-second="9deg"
+                            camera-orbit="24deg 79deg 7.4m"
+                            camera-target="0m 0.66m 0m"
+                            field-of-view="24deg"
+                            shadow-intensity="1.4"
+                            shadow-softness="0.85"
+                            exposure="1.28"
+                            tone-mapping="neutral"
+                            environment-image="neutral"
+                            interaction-prompt="none"
+                            loading="eager"
+                            reveal="auto"
+                            alt="Interactive 3D laboratory bench with microscope, from the equipment catalogue"></model-viewer>
+              <span class="ld-hero-view__hint">Drag to rotate</span>
+            </div>
+
+            <div class="ld-hero-view__spec">
+              <div><span>Asset type</span><b>Lab bench</b></div>
+              <div><span>Includes</span><b>Microscope</b></div>
+              <div><span>Format</span><b>GLB · CC0</b></div>
+            </div>
+          </div>
+
+          <p class="ld-visual__caption">
+            A registered catalogue asset, rendered in the same viewer students see before reserving.
+          </p>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================== PROOF STRIP (real values only) ===================== -->
+    <section class="ld-section ld-section--tight" id="ld-proof" aria-label="System at a glance">
+      <div class="ld-wrap">
+        <div class="ld-proof">
+          <div class="ld-proof__cell">
+            <b>4</b>
+            <span>Roles, each with its own console</span>
+          </div>
+          <div class="ld-proof__cell">
+            <b>6</b>
+            <span>Two-hour booking slots, 08:00–20:00</span>
+          </div>
+          <div class="ld-proof__cell">
+            <b>5</b>
+            <span>Reservation states, request to check-in</span>
+          </div>
+          <div class="ld-proof__cell">
+            <b>QR</b>
+            <span>Equipment issued against a scanned code</span>
+          </div>
+        </div>
+        <p class="ld-proof__note">Figures describe the configured system — not usage statistics.</p>
+      </div>
+    </section>
+
+    <!-- ===================== CAPABILITIES (bento) ===================== -->
+    <section class="ld-section ld-section--rule" id="ld-capabilities" aria-labelledby="ldCapTitle">
+      <div class="ld-wrap">
+        <div class="ld-head ld-reveal">
+          <div>
+            <div class="ld-label">What's inside</div>
+            <h2 id="ldCapTitle">Built around how a lab<br>actually <em>runs</em>.</h2>
+          </div>
+          <p class="ld-head__aside">
+            Six working areas, not six marketing promises. Each one maps to a screen an
+            operator opens during a normal week.
+          </p>
+        </div>
+
+        <div class="ld-bento">
+
+          <article class="ld-card ld-card--wide ld-reveal">
+            <div class="ld-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18M9 15l2 2 4-4"/></svg>
+            </div>
+            <h3>Reservations with a real calendar</h3>
+            <p>
+              A week grid of every venue and space. Requests carry date, slot, purpose and
+              requester, then move through pending, approved, checked-in, completed or
+              cancelled — with clashes visible before they block a session.
+            </p>
+            <div class="ld-card__meta"><span>Slots a day</span><b>6 × two hours</b></div>
+            <div class="ld-card__states" aria-label="Reservation states">
+              <span>Pending</span><span>Approved</span><span>Checked in</span><span>Completed</span><span>Cancelled</span>
+            </div>
+          </article>
+
+          <article class="ld-card ld-reveal" data-d="1">
+            <div class="ld-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V6l7-3 7 3v15M9 21v-5h6v5"/></svg>
+            </div>
+            <h3>Venue and space directory</h3>
+            <p>
+              Register venues with type, location and capacity, then split them into
+              numbered spaces. Searchable, filterable by status, editable in place.
+            </p>
+            <div class="ld-card__meta"><span>Fields</span><b>Type · location · capacity</b></div>
+          </article>
+
+          <article class="ld-card ld-reveal" data-d="2">
+            <div class="ld-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11v10H4zM15 10h3l2 3v4h-5"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>
+            </div>
+            <h3>Equipment borrowing</h3>
+            <p>
+              A catalogue with live stock counts. Every request records quantity,
+              expected return and who holds it, so the item is never a mystery.
+            </p>
+            <div class="ld-card__meta"><span>Stock</span><b>Reserved → checked out</b></div>
+          </article>
+
+          <article class="ld-card ld-reveal" data-d="1">
+            <div class="ld-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM19 19h2M19 14h2M14 19h2"/></svg>
+            </div>
+            <h3>QR issue and return</h3>
+            <p>
+              Scan or paste a reference to check equipment out and back in. Condition is
+              captured at return — good, minor damage, severe damage or missing.
+            </p>
+            <div class="ld-card__meta"><span>Capture</span><b>Condition on return</b></div>
+          </article>
+
+          <article class="ld-card ld-card--wide ld-reveal" data-d="2">
+            <div class="ld-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v6c0 5 3.8 8.4 9 9 5.2-.6 9-4 9-9V7z"/><path d="M12 8v5M12 16h.01"/></svg>
+            </div>
+            <h3>Penalty rules and access restriction</h3>
+            <p>
+              Four violation types carry configurable points and suspension windows. Points
+              accumulate per user and raise a restriction automatically — so a blocked
+              account is a computed consequence, not a manual flag.
+            </p>
+            <div class="ld-card__meta"><span>Active rules</span><b>Late · damage · loss · breach</b></div>
+          </article>
+
+          <article class="ld-card ld-card--half ld-reveal" data-d="1">
+            <div class="ld-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h8V3H3zM13 21h8v-8h-8zM13 3h8v6h-8zM3 21h6v-6H3z"/></svg>
+            </div>
+            <h3>Analytics from live records</h3>
+            <p>
+              Booking trend, venue availability share and return condition are computed
+              from the reservation and return tables for a chosen range. Export to CSV.
+            </p>
+            <div class="ld-card__meta"><span>Range</span><b>7 · 30 · 90 · all</b></div>
+          </article>
+
+          <article class="ld-card ld-card--half ld-reveal" data-d="2">
+            <div class="ld-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+            </div>
+            <h3>Audit trail and approvals</h3>
+            <p>
+              Registering a user creates a pending account that an administrator approves.
+              Every action lands in the audit log with actor, target and timestamp.
+            </p>
+            <div class="ld-card__meta"><span>Accounts</span><b>Pending → approved</b></div>
+          </article>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== WORKFLOW (alternating) ===================== -->
+    <section class="ld-section ld-section--rule" id="ld-workflow" aria-labelledby="ldFlowTitle">
+      <div class="ld-wrap">
+        <div class="ld-head ld-reveal">
+          <div>
+            <div class="ld-label">One request, end to end</div>
+            <h2 id="ldFlowTitle">From booking to <em>returned</em>.</h2>
+          </div>
+          <p class="ld-head__aside">
+            The same thread runs through four screens. Nobody has to reconstruct what
+            happened from messages.
+          </p>
+        </div>
+
+        <div class="ld-flow ld-reveal">
+          <div class="ld-flow__copy">
+            <div class="ld-label">01 — Choose a space</div>
+            <h3>Availability first, request second.</h3>
+            <p>
+              The reservation queue opens on a calendar, not a form. Pick the venue, the
+              space and the slot, and the request is created against something that exists.
+            </p>
+            <ul class="ld-flow__list">
+              <li><b>01</b><span>Venue and space selected from the live directory</span></li>
+              <li><b>02</b><span>Date and one of six two-hour slots</span></li>
+              <li><b>03</b><span>Purpose recorded with the requester's name</span></li>
+            </ul>
+          </div>
+          <div class="ld-flow__media ld-media-plain">
+            <div class="ld-slots">
+              <div class="ld-slots__head">
+                <span>Block A · Lab 1</span><span>Mon 28</span><span>Tue 29</span><span>Wed 30</span><span>Thu 31</span>
+              </div>
+              <div class="ld-slots__row"><span>08:00–10:00</span><i class="on"></i><i></i><i class="on"></i><i></i></div>
+              <div class="ld-slots__row"><span>10:00–12:00</span><i></i><i class="on"></i><i></i><i class="on"></i></div>
+              <div class="ld-slots__row"><span>12:00–14:00</span><i></i><i></i><i class="on"></i><i></i></div>
+              <div class="ld-slots__row"><span>14:00–16:00</span><i class="on"></i><i></i><i></i><i></i></div>
+              <div class="ld-slots__row"><span>16:00–18:00</span><i></i><i></i><i></i><i class="held"></i></div>
+              <div class="ld-slots__row"><span>18:00–20:00</span><i></i><i></i><i></i><i></i></div>
+              <p class="ld-slots__key"><b></b>Booked <b class="held"></b>Held</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="ld-flow ld-flow--flip ld-reveal">
+          <div class="ld-flow__copy">
+            <div class="ld-label">02 — Review and approve</div>
+            <h3>Staff see the whole picture.</h3>
+            <p>
+              Administrators and faculty review pending bookings beside the operations
+              feed, approve or reject them, and the calendar updates in the same view.
+            </p>
+            <ul class="ld-flow__list">
+              <li><b>01</b><span>Pending bookings grouped with the operations feed</span></li>
+              <li><b>02</b><span>Approval, rejection and check-in from the row</span></li>
+              <li><b>03</b><span>Venue availability recalculated on every change</span></li>
+            </ul>
+          </div>
+          <div class="ld-flow__media ld-media-plain">
+            <div class="ld-states">
+              <div class="ld-states__rail">
+                <span class="ld-state is-done">Pending</span>
+                <span class="ld-state is-done">Approved</span>
+                <span class="ld-state is-now">Checked in</span>
+                <span class="ld-state">Completed</span>
+              </div>
+              <div class="ld-states__alt">
+                <span class="ld-state is-alt">Cancelled</span>
+                <span class="ld-states__note">reachable from Pending, Approved or Checked in</span>
+              </div>
+              <p class="ld-states__cap">Five states. Nothing skips a step.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="ld-flow ld-reveal">
+          <div class="ld-flow__copy">
+            <div class="ld-label">03 — Issue, return, record</div>
+            <h3>The equipment does not disappear.</h3>
+            <p>
+              Technical staff scan the borrowing reference to check the item out, then scan
+              again on return to record condition. Overdue and damaged items surface on the
+              same dashboard.
+            </p>
+            <ul class="ld-flow__list">
+              <li><b>01</b><span>QR reference issued per borrowing</span></li>
+              <li><b>02</b><span>Condition captured at the return step</span></li>
+              <li><b>03</b><span>Overdue and damage roll into penalty points</span></li>
+            </ul>
+          </div>
+          <div class="ld-flow__media ld-media-plain">
+            <div class="ld-chain">
+              <div class="ld-chain__item">
+                <span class="ld-chain__k">01</span>
+                <b>QR reference</b>
+                <span>BR-253B issued per borrowing</span>
+              </div>
+              <div class="ld-chain__item">
+                <span class="ld-chain__k">02</span>
+                <b>Condition</b>
+                <span>Good · minor · severe · missing</span>
+              </div>
+              <div class="ld-chain__item">
+                <span class="ld-chain__k">03</span>
+                <b>Penalty points</b>
+                <span>Late · damage · loss · breach</span>
+              </div>
+              <div class="ld-chain__item">
+                <span class="ld-chain__k">04</span>
+                <b>Restriction</b>
+                <span>Raised automatically at the threshold</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== CONSOLE (real screenshot, full width) ===================== -->
+    <section class="ld-section ld-section--rule" aria-labelledby="ldAssetTitle">
+      <div class="ld-wrap">
+        <div class="ld-head ld-reveal">
+          <div>
+            <div class="ld-label">The administrator console</div>
+            <h2 id="ldAssetTitle">Every number on this screen<br>comes from a <em>live record</em>.</h2>
+          </div>
+          <p class="ld-head__aside">
+            Not a mockup. This is the analytics panel with a real range applied — bookings in
+            range, busiest slot, spaces open right now and overdue returns, all computed from
+            the reservation and return tables.
+          </p>
+        </div>
+
+        <figure class="ld-console ld-reveal">
+          <div class="ld-console__bar">
+            <span class="ld-frame__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="ld-frame__url">myfklab / lab administrator / analytics</span>
+            <span class="ld-frame__live">Live data</span>
+          </div>
+          <div class="ld-console__body">
+            <img src="/assets/landing/shots/hero-console.png" width="2285" height="1047"
+                 alt="Administrator analytics panel: four KPI tiles, a booking trend chart, venue availability bars and a return condition donut"
+                 decoding="async">
+          </div>
+          <figcaption class="ld-console__cap">
+            <span>Booking trend</span>
+            <span>Venue availability</span>
+            <span>Return condition</span>
+            <span class="ld-console__src">Captured from the running application</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ===================== ROLES ===================== -->
+    <section class="ld-section ld-section--rule" id="ld-roles" aria-labelledby="ldRolesTitle">
+      <div class="ld-wrap">
+        <div class="ld-head ld-reveal">
+          <div>
+            <div class="ld-label">Role-based workspace</div>
+            <h2 id="ldRolesTitle">Four roles.<br>Four <em>consoles</em>.</h2>
+          </div>
+          <p class="ld-head__aside">
+            Not one dashboard with things hidden. Each role gets the screens and the
+            actions its job actually needs.
+          </p>
+        </div>
+
+        <div class="ld-roles ld-reveal">
+          <div class="ld-roles__copy">
+            <div class="ld-label">Select a role</div>
+            <h2 id="roleTitle">One system.<br><em>Different priorities.</em></h2>
+            <p id="roleDescription">Find a space, submit a request and keep your equipment return visible.</p>
+
+            <div class="ld-roles__tabs role-switcher-tabs" role="tablist" aria-label="Workspace roles">
+              <button class="ld-roles__tab role-switch active" type="button" role="tab"
+                      aria-selected="true" data-role-view="student"
+                      onclick="switchLandingRole('student')">
+                <b>01</b> Student
+              </button>
+              <button class="ld-roles__tab role-switch" type="button" role="tab"
+                      aria-selected="false" data-role-view="faculty"
+                      onclick="switchLandingRole('faculty')">
+                <b>02</b> Faculty Staff
+              </button>
+              <button class="ld-roles__tab role-switch" type="button" role="tab"
+                      aria-selected="false" data-role-view="admin"
+                      onclick="switchLandingRole('admin')">
+                <b>03</b> Lab Administrator
+              </button>
+              <button class="ld-roles__tab role-switch" type="button" role="tab"
+                      aria-selected="false" data-role-view="technician"
+                      onclick="switchLandingRole('technician')">
+                <b>04</b> Technical Staff
+              </button>
+            </div>
+
+            <button class="ld-btn" type="button" onclick="openLogin()" style="margin-top:auto; align-self:flex-start;">
+              Enter as <span id="roleCta">Student</span> <span class="ld-btn__arrow" aria-hidden="true">→</span>
+            </button>
+          </div>
+
+          <div class="ld-roles__media" id="ldRoleMedia">
+            <img class="is-shown" data-role-img="student" src="/assets/landing/shots/hero-console.png"
+                 alt="Student workspace showing live availability and booking activity" decoding="async">
+            <img data-role-img="faculty" src="/assets/landing/shots/hero-console.png"
+                 alt="Faculty view of the reservation calendar" decoding="async">
+            <img data-role-img="admin" src="/assets/landing/shots/hero-console.png"
+                 alt="Administrator analytics console" decoding="async">
+            <img data-role-img="technician" src="/assets/landing/shots/hero-console.png"
+                 alt="Technical staff view of equipment returns and penalties" decoding="async">
+            <div class="ld-roles__caption">
+              <span id="ldRoleCaption">Student / available spaces</span>
+              <span>Recreated from the running app</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== FINAL CTA ===================== -->
+    <section class="ld-section ld-section--tight" aria-labelledby="ldCtaTitle">
+      <div class="ld-wrap">
+        <div class="ld-cta ld-reveal">
+          <div class="ld-cta__copy">
+            <div class="ld-label">Ready when the lab is</div>
+            <h2 id="ldCtaTitle">Bring every lab<br>into <em>focus</em>.</h2>
+            <p>
+              Sign in with a faculty account, or open a demo role to walk the same screens
+              an operator uses. No installation, no import step.
+            </p>
+          </div>
+          <div class="ld-cta__actions">
+            <button class="ld-btn" type="button" onclick="openLogin()">
+              Enter workspace <span class="ld-btn__arrow" aria-hidden="true">→</span>
+            </button>
+            <button class="ld-btn ld-btn--ghost" type="button" onclick="openLogin()">Open demo roles</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================== FOOTER ===================== -->
+  <footer class="ld-footer">
+    <div class="ld-wrap">
+      <div class="ld-footer__top">
+        <div class="ld-footer__brand">
+          <span class="ld-brand__mark" aria-hidden="true">M</span>
+          <div>
+            <span class="ld-brand__name">MyFKLab</span>
+            <p>Faculty laboratory operations — spaces, reservations, equipment and the record that ties them together.</p>
+          </div>
+        </div>
+
+        <div class="ld-footer__col">
+          <h4>Workspace</h4>
+          <a href="#ld-capabilities">Capabilities</a>
+          <a href="#ld-workflow">Workflow</a>
+          <a href="#ld-roles">Roles</a>
+          <a href="#ld-proof">System figures</a>
+        </div>
+
+        <div class="ld-footer__col">
+          <h4>Modules</h4>
+          <span>M1 · Users &amp; equipment</span>
+          <span>M2 · Venues &amp; reservations</span>
+          <span>M3 · Borrowing &amp; returns</span>
+          <span>M4 · Penalties &amp; restrictions</span>
+        </div>
+      </div>
+
+      <div class="ld-footer__bottom">
+        <span>© 2026 MyFKLab · Faculty Laboratory Operations</span>
+        <span>Space · Equipment · People</span>
+      </div>
+    </div>
+  </footer>
+
+</div>
+
+
+<div class="lab-mode-overlay" id="labModeOverlay" hidden><button class="lab-mode-close" onclick="closeLabMode()">CLOSE / EXIT</button><div class="eyebrow">MYFKLAB / PHYSICAL DISPLAY</div><h1 id="labModeTitle">Laboratory<br><em>operations.</em></h1><div class="lab-mode-grid"><div class="lab-mode-cell"><strong id="labModeRooms">—</strong><span>Rooms available</span></div><div class="lab-mode-cell"><strong id="labModeRequests">—</strong><span>Requests under review</span></div><div class="lab-mode-cell"><strong id="labModeReturns">—</strong><span>Returns due today</span></div></div><div class="lab-mode-room-strip" id="labModeRoomStrip"></div></div><div class="login-screen" id="loginScreen"><div class="login-box"><div class="auth-identity"><div class="auth-identity-mark">MYFKLAB</div><div class="auth-identity-rule"></div><div class="auth-identity-title">Faculty Laboratory<br>Operations</div><div class="auth-identity-meta">SPACE / EQUIPMENT / ACCESS</div><div class="auth-identity-index">AUTH / 01</div></div><div class="login-form-panel"><div class="login-brand">MyFKLab</div><div class="login-kicker">Faculty Laboratory Operations</div><div id="authLoginPanel"><form id="loginForm"><label for="loginRole">Login as</label><div class="role-cards" id="roleCards" role="radiogroup" aria-label="Choose account role"><button type="button" class="role-card is-selected" data-role="student" role="radio" aria-checked="true"><strong>Student</strong><small>Book spaces</small></button><button type="button" class="role-card" data-role="faculty" role="radio" aria-checked="false"><strong>Faculty Staff</strong><small>Submit bookings</small></button><button type="button" class="role-card" data-role="admin" role="radio" aria-checked="false"><strong>Lab Admin</strong><small>Manage operations</small></button><button type="button" class="role-card" data-role="technician" role="radio" aria-checked="false"><strong>Technical Staff</strong><small>Track equipment</small></button></div><select id="loginRole" class="visually-hidden-select" aria-hidden="true" tabindex="-1"><option value="student">Student</option><option value="faculty">Faculty Staff</option><option value="admin">Lab Administrator</option><option value="technician">Lab Technical Staff</option></select><label for="loginUser">Username</label><input id="loginUser" autocomplete="username" placeholder="Email or university ID" required><span class="field-error" id="loginUserError"></span><label for="loginPass">Password</label><div class="password-wrap"><input id="loginPass" type="password" autocomplete="current-password" placeholder="Enter password" required><button type="button" class="password-toggle" data-password-target="loginPass" aria-label="Show password">Show</button></div><span class="field-error" id="loginPassError"></span><button class="login-submit" type="submit"><span>Sign in</span><b aria-hidden="true">→</b></button><div class="login-error" id="loginError"></div></form><button type="button" class="auth-switch" onclick="showRegisterPanel()">Create account</button><details class="demo-accounts"><summary>Demo access</summary><div class="demo-copy">Use pre-configured role accounts for testing.</div><div class="quick-login"><button type="button" data-quick="student">Student</button><button type="button" data-quick="faculty">Faculty Staff</button><button type="button" data-quick="admin">Lab Admin</button><button type="button" data-quick="technician">Technical Staff</button></div></details><div id="authRegisterPanel" style="display:none"><div class="login-kicker">Create student account</div><h2 class="auth-form-title">Request laboratory access</h2><p class="auth-form-help">Create an account for spaces, equipment and operational requests.</p><form id="registerForm"><div class="register-grid"><div><label for="registerName">Full name</label><input id="registerName" required><span class="field-error" id="registerNameError"></span></div><div><label for="registerUniversityId">University ID</label><input id="registerUniversityId"></div><div class="register-full"><label for="registerEmail">Email</label><input id="registerEmail" type="email" required><span class="field-error" id="registerEmailError"></span></div><div><label for="registerPassword">Password</label><div class="password-wrap"><input id="registerPassword" type="password" minlength="8" required><button type="button" class="password-toggle" data-password-target="registerPassword" aria-label="Show password">Show</button></div><span class="password-hint" id="passwordHint">Minimum 8 characters</span></div><div><label for="registerConfirm">Confirm password</label><div class="password-wrap"><input id="registerConfirm" type="password" minlength="8" required><button type="button" class="password-toggle" data-password-target="registerConfirm" aria-label="Show password">Show</button></div><span class="field-error" id="registerConfirmError"></span></div></div><button class="login-submit" type="submit"><span>Register</span><b aria-hidden="true">→</b></button><div class="login-error" id="registerError"></div></form><button type="button" class="auth-switch" onclick="showLoginPanel()">Back to login</button></div></div></div></div></div>
 <div class="app" id="appShell">
 <aside class="side" id="appSidebar" aria-label="Primary navigation"><div class="brand">MyFKLab<small>Lab management system</small></div><button class="sidebar-toggle" id="sidebarToggle" type="button" onclick="toggleSidebar()" aria-controls="appSidebar" aria-expanded="true"><span class="toggle-wide">Collapse sidebar</span><span class="toggle-compact">Close menu</span></button><div class="rule"></div><nav class="nav"><button class="active" data-view="dashboard" data-short="DB" aria-label="Dashboard"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="--ip-len:120"><path d="M3 13h8V3H3zM13 21h8v-8h-8zM13 3h8v6h-8zM3 21h6v-6H3z"/></svg><span>Dashboard</span></button><button data-view="venues" data-short="VS" aria-label="Venues and Spaces"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="--ip-len:120"><path d="M3 21h18M5 21V6l7-3 7 3v15M9 21v-5h6v5"/></svg><span>Venues &amp; Spaces</span></button><button data-view="reservations" data-short="RS" aria-label="Reservations"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="--ip-len:120"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18M9 15l2 2 4-4"/></svg><span>Reservations</span></button><button data-view="borrowing" data-short="BR" aria-label="Borrowing and Return"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="--ip-len:120"><path d="M4 7h11v10H4zM15 10h3l2 3v4h-5"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>Borrowing &amp; Return</span></button><button data-view="module1" data-short="UE" aria-label="Users and Equipment"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="--ip-len:120"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M17 8h4M19 6v4"/></svg><span>Users &amp; Equipment</span></button><button data-view="module4" data-short="PN" aria-label="Penalties"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="--ip-len:120"><path d="M12 2 3 7v6c0 5 3.8 8.4 9 9 5.2-.6 9-4 9-9V7z"/><path d="M12 8v5M12 16h.01"/></svg><span>Penalties</span></button><button data-view="audit" data-short="AL" aria-label="Audit Log"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="--ip-len:120"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg><span>Audit Log</span></button></nav><div class="sidefoot">Prototype build<br>Module 2 + Module 3<br>Local data session</div></aside><button class="drawer-scrim" id="drawerScrim" type="button" aria-label="Close navigation" onclick="closeMobileNav()"></button><nav class="mobile-nav" id="mobileNav" aria-label="Mobile navigation"><button data-view="dashboard" aria-label="Dashboard"><span>Dashboard</span></button><button data-view="reservations" aria-label="Reservations"><span>Reservations</span></button><button data-view="borrowing" aria-label="Borrowing and Return"><span>Borrowing</span></button><button id="mobileMenuToggle" type="button" onclick="toggleSidebar()" aria-controls="appSidebar" aria-expanded="false"><span>Menu</span></button></nav>
 <main class="main">
@@ -226,7 +757,7 @@ body:not(.authenticated)>.login-screen{z-index:999!important}
   <div class="stats admin-stats"><div class="stat"><b id="venueCount">0</b><span>Active venues</span></div><div class="stat"><b id="spaceCount">0</b><span>Available spaces</span></div><div class="stat"><b id="reservationCount">0</b><span>Confirmed bookings</span></div><div class="stat"><b id="borrowCount">0</b><span>Active borrowings</span></div></div>
   <div class="grid"><div class="panel"><h3>Venue Availability</h3><div id="availability"></div></div><div class="panel"><h3>Reservation Operations</h3><div id="activity"></div></div></div>
   <div class="panel feature-panel operations-ticker"><div class="analytics-heading"><div><div class="eyebrow">Realtime feed</div><h3>Live Operations</h3></div><span class="realtime-status" id="operationsTickerStatus">Connecting</span></div><div id="operationsTickerList" class="operations-ticker-list"></div></div>
-  <div class="panel feature-panel admin-analytics"><div class="analytics-heading"><div><div class="eyebrow">Live operations</div><h3>Administrator Analytics</h3></div><div class="analytics-controls"><select id="analyticsRange" onchange="loadAnalytics(this.value)"><option value="all">All time</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select><span class="analytics-updated" id="analyticsUpdated">Live database</span></div></div><div id="operationalReport" class="operational-report-grid" aria-live="polite"><div class="report-metric"><b id="reportPeakHour">—</b><span>Peak slot</span></div><div class="report-metric"><b id="reportOverdue">—</b><span>Overdue returns</span></div><div class="report-metric"><b id="reportApproval">—</b><span>Avg approval days</span></div><div class="report-metric"><button class="btn alt" onclick="exportOperationalAnalytics()">Export analytics CSV</button></div></div><div id="analyticsKpis" class="dv-kpi-grid" aria-live="polite"></div><div class="analytics-grid"><div class="chart-card"><div class="chart-title"><div><div class="dv-title-row"><span class="dv-title-icon" data-dv-icon="trend"></span><b>Booking trend</b></div><small>Reservations per day in the selected range</small></div></div><div id="bookingTrend" class="bar-chart"></div></div><div class="chart-card"><div class="chart-title"><div><div class="dv-title-row"><span class="dv-title-icon" data-dv-icon="venue"></span><b>Venue availability</b></div><small>Free spaces as a share of each venue's capacity</small></div></div><div id="venueAnalytics" class="venue-chart"></div></div><div class="chart-card condition-chart-card"><div class="chart-title"><div><div class="dv-title-row"><span class="dv-title-icon" data-dv-icon="condition"></span><b>Return condition</b></div><small>Recorded equipment condition on return</small></div></div><div id="returnAnalytics" class="donut-wrap"></div></div></div></div>
+  <div class="panel feature-panel admin-analytics"><div class="analytics-heading"><div><div class="eyebrow">Live operations</div><h3>Administrator Analytics</h3></div><div class="analytics-controls"><select id="analyticsRange" onchange="loadAnalytics(this.value)"><option value="all" selected>All time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select><button class="btn alt" onclick="exportOperationalAnalytics()">Export CSV</button><span class="analytics-updated" id="analyticsUpdated">Live database</span></div></div><div id="operationalReport" class="operational-report-grid" aria-live="polite"><div class="report-metric"><b id="reportApproval">—</b><span>Avg approval turnaround, days</span></div><div class="report-metric"><b id="reportIdle">—</b><span>Units available, of total</span></div></div><div id="analyticsKpis" class="dv-kpi-grid" aria-live="polite"></div><div class="analytics-grid"><div class="chart-card"><div class="chart-title"><div><div class="dv-title-row"><span class="dv-title-icon" data-dv-icon="trend"></span><b>Booking trend</b></div><small>Booked days in range, oldest first</small></div></div><div id="bookingTrend" class="bar-chart"></div></div><div class="chart-card"><div class="chart-title"><div><div class="dv-title-row"><span class="dv-title-icon" data-dv-icon="venue"></span><b>Venue availability</b></div><small>Free spaces as a share of each venue's capacity</small></div></div><div id="venueAnalytics" class="venue-chart"></div></div><div class="chart-card condition-chart-card"><div class="chart-title"><div><div class="dv-title-row"><span class="dv-title-icon" data-dv-icon="condition"></span><b>Return condition</b></div><small>Recorded equipment condition on return</small></div></div><div id="returnAnalytics" class="donut-wrap"></div></div></div></div>
 </div>
 <div id="staffDashboard" class="role-dashboard role-dashboard-staff" data-role-shell="staff">
   <div class="dashboard-intro"><div><div class="eyebrow" data-dashboard-eyebrow>Technical operations</div><h2 data-dashboard-heading>Equipment & Lab Operations</h2><p class="section-note" data-dashboard-note>Monitor equipment availability, borrowing flow and active penalty cases from one desk.</p></div><div class="dashboard-actions"><button id="staffPrimaryAction" class="btn" onclick="show('borrowing');toggleForm('borrowForm')">+ Record borrowing</button><button id="staffSecondaryAction" class="btn alt" onclick="show('module1')">Manage equipment</button></div></div>
@@ -255,5 +786,6 @@ document.addEventListener('DOMContentLoaded',hydrateDvIcons);</script>
 <script src="/frontend/core/interaction-app.js?v=ix-v12"></script><script src="/frontend/module2/module2.js?v=20261216c"></script><script src="/frontend/module2/venue-management.js?v=20261216c"></script><script src="/frontend/module2/reservation-management.js?v=20261216c"></script><script src="/frontend/module2/reservation-charts.js?v=20261216c"></script><script src="/frontend/module3/module3.js?v=20261216c"></script><script src="/frontend/module3/equipment-catalogue.js?v=20261216c"></script>
 <script src="/frontend/module3/equipment-3d.js?v=3d-v2"></script><script src="/frontend/module3/borrowing-management.js?v=20261216c"></script><script src="/frontend/module3/return-management.js?v=20261216c"></script><script src="/frontend/module3/borrowing-charts.js?v=dv-v1"></script><script src="/frontend/module3/student-dashboard.js?v=20261216c"></script><script src="/frontend/core/bootstrap.js?v=20261216c"></script>
 
+<script src="/frontend/core/landing.js?v=ld-v11"></script>
 <script src="/frontend/core/motion.js?v=motion-v2"></script><script src="/frontend/core/anim.js?v=anim-v2"></script>
 </body></html>
