@@ -506,15 +506,19 @@ class Handler(SimpleHTTPRequestHandler):
     def do_PATCH(self): api(self,'PATCH',urlparse(self.path).path) if self.path.startswith('/api/') else send(self,404,{'error':'Not found'})
     def do_DELETE(self): api(self,'DELETE',urlparse(self.path).path) if self.path.startswith('/api/') else send(self,404,{'error':'Not found'})
     def end_headers(self):
-        # static assets are versioned with ?v= in the HTML, so they can be
-        # cached hard; the HTML itself must revalidate.
+        # Static assets are content-versioned: the bundles carry a hash in the
+        # filename (bundle-<hash>.css, inline-overrides-<hash>.css) and the
+        # vendor copy is pinned by version, so they can be cached immutably.
+        # Only the HTML shell has to revalidate.
         path = urlparse(self.path).path
         if path.endswith(('.js', '.css')):
-            self.send_header('Cache-Control', 'public, max-age=3600')
+            self.send_header('Cache-Control', 'public, max-age=31536000, immutable')
+        elif path.startswith('/vendor/'):
+            self.send_header('Cache-Control', 'public, max-age=31536000, immutable')
         elif path.startswith('/assets/fonts/'):
             self.send_header('Cache-Control', 'public, max-age=31536000, immutable')
         elif path.startswith('/assets/'):
-            self.send_header('Cache-Control', 'public, max-age=86400')
+            self.send_header('Cache-Control', 'public, max-age=2592000, stale-while-revalidate=604800')
         elif path == '/' or path.endswith('.html'):
             self.send_header('Cache-Control', 'no-cache, must-revalidate')
         super().end_headers()
