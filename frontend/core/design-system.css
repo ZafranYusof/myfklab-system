@@ -1137,3 +1137,111 @@ textarea:focus-visible,
 .profile-trigger-copy strong{ font-size:13px; color:var(--ds-ink) !important; }
 .profile-trigger-copy small{ font-size:10px; letter-spacing:.06em; color:var(--ds-ink-3) !important; }
 .profile-trigger:hover{ background:var(--ds-surface-2) !important; border-radius:var(--ds-r-sm); }
+
+/* ==========================================================================
+   LANDING CONTROLS — contrast + hierarchy
+   Three measured failures on mobile dark:
+   - the nav "Sign in" pill was accent-filled with muted grey text (~2.5:1)
+   - .ld-chip painted itself rgba(255,255,255,.55) but kept muted text on it
+   - both hero CTAs resolved to the same filled accent, so the pair had no
+     primary/secondary read even though the markup said --quiet
+   ========================================================================== */
+/* the nav pill lost to [data-theme="dark"] .landing-screen .ld-nav a (4 classes)
+   even with !important on colour, because specificity decides among importants */
+/* Only ONE filled accent per screen. The hero already owns "Enter workspace",
+   so the nav "Sign in" becomes an outlined chip: same affordance, no competing
+   primary. */
+[data-theme="dark"] .landing-screen .ld-nav .ld-btn,
+[data-theme="dark"] .landing-screen .ld-nav .ld-btn--sm,
+[data-theme="dark"] .landing-screen .ld-nav button{
+  background:var(--ds-surface-2) !important;
+  color:var(--ds-ink) !important;
+  border:1px solid var(--ds-line-strong) !important;
+  box-shadow:none !important;
+}
+[data-theme="dark"] .landing-screen .ld-nav .ld-btn span,
+[data-theme="dark"] .landing-screen .ld-nav button span{
+  color:var(--ds-ink) !important;
+}
+[data-theme="dark"] .landing-screen .ld-nav .ld-btn:hover,
+[data-theme="dark"] .landing-screen .ld-nav button:hover{
+  background:var(--ds-surface-3) !important;
+  border-color:var(--ds-accent) !important;
+  color:var(--ds-accent) !important;
+}
+.landing-screen .ld-nav .ld-btn{
+  background:transparent;
+  color:var(--ds-ink);
+  border:1px solid var(--ds-line-strong);
+  box-shadow:none;
+}
+.landing-screen .ld-nav .ld-btn:hover{ background:var(--ds-surface-3); border-color:var(--ds-accent); color:var(--ds-accent); }
+[data-theme="dark"] .ld-chip{
+  background:var(--ds-surface-2) !important;
+  color:var(--ds-ink-2) !important;
+  border-color:var(--ds-line-strong) !important;
+}
+.ld-chip{ background:var(--ds-surface-3); color:var(--ds-ink-2); border-color:var(--ds-line); }
+.ld-btn--quiet,
+.ld-btn.ghost,
+.ld-btn--ghost{
+  background:transparent !important;
+  color:var(--ds-ink) !important;
+  border:1px solid var(--ds-line-strong) !important;
+  box-shadow:none !important;
+}
+.ld-btn--quiet:hover{ background:var(--ds-surface-3) !important; }
+[data-theme="dark"] .landing-screen .ld-btn--quiet,
+[data-theme="dark"] .landing-screen .ld-btn.ld-btn--quiet{
+  background:transparent !important;
+  color:var(--ds-ink) !important;
+  border-color:var(--ds-line-strong) !important;
+  box-shadow:none !important;
+}
+[data-theme="dark"] .ld-btn--quiet:hover{ background:var(--ds-surface-3) !important; }
+
+/* the roles legend broke "LAB ADMINISTRATOR" across two lines on mobile */
+@media (max-width:650px){
+  .landing-screen .ld-hero__roles,
+  .landing-screen .ld-roles__legend{
+    display:flex; flex-wrap:wrap; gap:4px 10px;
+  }
+  .landing-screen .ld-hero__roles > *,
+  .landing-screen .ld-roles__legend > *{ white-space:nowrap; }
+}
+
+/* The light-mode rule `.landing-screen .ld-btn:not(.ld-btn--accent)` turned the
+   hero primary transparent too, because the markup has no --accent class — the
+   first child IS the primary by position. Restore it. */
+.landing-screen .ld-hero__actions .ld-btn:first-child{
+  background:var(--ds-accent) !important;
+  color:var(--ds-accent-ink) !important;
+  border-color:var(--ds-accent) !important;
+  box-shadow:var(--ds-e2);
+}
+.landing-screen .ld-hero__actions .ld-btn:first-child:hover{
+  background:var(--ds-accent) !important;
+  color:var(--ds-accent-ink) !important;
+  filter:brightness(1.08);
+  box-shadow:var(--ds-e3);
+}
+.landing-screen .ld-hero__actions .ld-btn:not(:first-child){
+  background:transparent !important;
+  color:var(--ds-ink) !important;
+  border:1px solid var(--ds-line-strong) !important;
+  box-shadow:none !important;
+}
+.landing-screen .ld-hero__actions .ld-btn:not(:first-child):hover{
+  background:var(--ds-surface-3) !important;
+  color:var(--ds-ink) !important;
+}
+[data-theme="dark"] .landing-screen .ld-hero__actions .ld-btn:first-child{
+  background:var(--ds-accent) !important;
+  color:var(--ds-accent-ink) !important;
+  border-color:var(--ds-accent) !important;
+}
+[data-theme="dark"] .landing-screen .ld-hero__actions .ld-btn:not(:first-child){
+  background:transparent !important;
+  color:var(--ds-ink) !important;
+  border-color:var(--ds-line-strong) !important;
+}
