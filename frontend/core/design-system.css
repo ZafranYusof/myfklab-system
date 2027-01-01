@@ -1245,3 +1245,134 @@ textarea:focus-visible,
   color:var(--ds-ink) !important;
   border-color:var(--ds-line-strong) !important;
 }
+
+/* "+N MORE" chips read as disabled because of the dashed border + muted ink.
+   They are informational, so give them a real (non-interactive) chip surface
+   and normal ink instead of the disabled look. */
+.ld-chip.is-more,
+.ld-chip[class*="more"],
+.ld-chip.dashed{
+  border-style:solid !important;
+  border-color:var(--ds-line-strong) !important;
+  background:var(--ds-surface-3) !important;
+  color:var(--ds-ink-2) !important;
+  opacity:1 !important;
+}
+[data-theme="dark"] .landing-screen .ld-chip.is-more,
+[data-theme="dark"] .landing-screen .ld-chip[class*="more"]{
+  background:var(--ds-surface-3) !important;
+  color:var(--ds-ink-2) !important;
+  border-color:var(--ds-line-strong) !important;
+}
+
+/* ==========================================================================
+   BODY BACKGROUND — pin it to the token ramp
+   The legacy sheets paint body five different ways (#f8fafc, #f4f4f6,
+   #f3f3f5, var(--paper), var(--ds-canvas)) across print, panel and misc
+   blocks. In light mode those literals were resolving against a dark ramp and
+   leaving the page background dark while every token said light. Pin body to
+   the token with !important so no later literal can win.
+   ========================================================================== */
+html,body{
+  background-color:var(--ds-canvas) !important;
+  color:var(--ds-ink) !important;
+}
+html,body{ background-image:none !important; }
+[data-theme="dark"] html,
+[data-theme="dark"] body{
+  background-color:var(--ds-canvas) !important;
+  color:var(--ds-ink) !important;
+}
+/* The landing shell paints its own paper colour. Keep ONE light rule and ONE
+   dark rule with matching specificity (both keyed on the element id) so neither
+   can outrank the other by accident. */
+.landing-screen{
+  background-color:#fbfaf6 !important;
+  color:var(--ld-ink,#0b0e13) !important;
+}
+[data-theme="dark"] .landing-screen{
+  background-color:var(--ds-canvas) !important;
+  color:var(--ds-ink) !important;
+}
+@media print{
+  body{ background:#fff !important; color:#000 !important; }
+}
+
+/* ==========================================================================
+   THEME TRANSITION — scope it to the properties that actually change
+   `transition: all` on html/body/.landing-screen meant a theme swap animated
+   every property, including background-color on deeply nested elements. The
+   computed value then sat on the OLD colour for the whole duration and, with
+   components that re-render on theme change, could stay stuck there. List the
+   colour properties explicitly and keep the duration short.
+   ========================================================================== */
+html,body{ transition:none !important; }
+body{
+  transition:background-color var(--ds-dur-2) var(--ds-ease),
+             color var(--ds-dur-2) var(--ds-ease) !important;
+}
+[data-theme] .panel,
+[data-theme] .card,
+[data-theme] .sidebar,
+[data-theme] .mobile-nav,
+[data-theme] .top{
+  transition:background-color var(--ds-dur-2) var(--ds-ease),
+             border-color var(--ds-dur-2) var(--ds-ease),
+             color var(--ds-dur-2) var(--ds-ease) !important;
+}
+/* .landing-screen must NOT transition: its computed background stayed pinned at
+   the outgoing theme's colour while the CSSTransition was 'running', so a
+   theme swap appeared to do nothing on the landing page only. */
+.landing-screen,
+#landingScreen{ transition:none !important; }
+@media (prefers-reduced-motion:reduce){
+  html,body,.landing-screen,.panel,.card,.sidebar,.mobile-nav,.top{ transition:none !important; }
+}
+
+/* ==========================================================================
+   LANDING NAV — push the action cluster to the right edge
+   .ld-nav__inner is a plain flex row with no justify-content, and
+   .ld-nav__actions is flex:none, so at every width the brand + links + actions
+   packed left and left a dead gap on the right. Give the link list the flexible
+   slot and let the actions sit flush right.
+   ========================================================================== */
+.ld-nav__inner{ justify-content:flex-start; }
+.ld-nav__links{ flex:1 1 auto; }
+.ld-nav__actions{ margin-left:auto; flex:none; }
+@media (max-width:720px){
+  .ld-nav__actions .ld-nav__link{ display:none; }
+}
+
+/* ==========================================================================
+   HERO VIEW SPEC STRIP — readable in dark
+   .ld-hero-view__spec keeps its cream paper background in both themes (it is
+   meant to read as a printed caption under the 3D frame), but the dark pass had
+   pushed its text to --ds-ink, i.e. near-white on cream (~1.05:1). The markup
+   is  .ld-hero-view__spec > div > span(label) + b(value)  — key the colours to
+   the landing paper ramp in both themes.
+   ========================================================================== */
+.ld-hero-view__spec,
+.landing-screen .ld-hero-view__spec{ background-color:#fbfaf6 !important; }
+.ld-hero-view__spec span,
+.landing-screen .ld-hero-view__spec span{ color:#5f6672 !important; }
+.ld-hero-view__spec b,
+.landing-screen .ld-hero-view__spec b,
+[data-theme="dark"] .landing-screen .ld-hero-view__spec b,
+[data-theme="dark"] .landing-screen .ld-hero-view__spec strong{
+  color:#0b0e13 !important;
+}
+[data-theme="dark"] .landing-screen .ld-hero-view__spec span{ color:#5f6672 !important; }
+
+/* ==========================================================================
+   .feature-panel — the dark text rule leaked into light mode
+   A [data-theme="dark"] pass had painted .feature-panel descendants with
+   --ds-ink (near-white) without a theme guard, so in light mode the panel kept
+   its white surface and the text vanished (~1.02:1). Scope the light default.
+   ========================================================================== */
+.feature-panel{ background:var(--ds-surface) !important; color:var(--ds-ink) !important; }
+.feature-panel *{ color:inherit; }
+.feature-panel h1,.feature-panel h2,.feature-panel h3,.feature-panel h4,
+.feature-panel strong,.feature-panel b{ color:var(--ds-ink) !important; }
+.feature-panel p,.feature-panel li,.feature-panel span,.feature-panel small{ color:var(--ds-ink-2) !important; }
+.feature-panel a{ color:var(--ds-accent) !important; }
+.feature-panel .badge{ color:inherit; }
