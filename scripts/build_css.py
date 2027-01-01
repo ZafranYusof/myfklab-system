@@ -69,14 +69,27 @@ def main() -> int:
         if name.startswith("bundle-") and name.endswith(".css") and os.path.join(OUT, name) != versioned:
             os.remove(os.path.join(OUT, name))
 
-    links = "".join(
-        f'<link rel="stylesheet" href="{p}">' for p in paths
-    )  # only used to strip the originals
+    tag = f'<link rel="stylesheet" href="/frontend/bundle-{digest}.css">'
+
+    # Where the bundle goes matters. <head> has 10 stylesheet links followed by
+    # ~15 inline <style> overrides (the auth layout fixes, the landing overrides,
+    # etc). The inline blocks come LAST in the original cascade, so they win.
+    # Dropping the bundle right before </head> put all 10 files AFTER those
+    # inline blocks and inverted the cascade: .login-box:before{display:none}
+    # (inline) lost to .login-box:before{display:flex} (bundle), the pseudo
+    # element became a grid item, column 1 ballooned to 733px and the login
+    # form column collapsed to 124px on desktop / 0px on a phone.
+    # The bundle must therefore replace the FIRST stylesheet link in place.
     new_html = re.sub(LINK, "", html)
     new_html = re.sub(r'<link rel="stylesheet" href="/frontend/bundle-[^"]*\.css">\n?', "", new_html)
-    tag = f'<link rel="stylesheet" href="/frontend/bundle-{digest}.css">'
-    # keep the bundle in <head>, right before </head>, so it still blocks paint
-    new_html = new_html.replace("</head>", tag + "\n</head>", 1)
+
+    anchor = new_html.find("<style")
+    head_end = new_html.find("</head>")
+    if anchor != -1 and (head_end == -1 or anchor < head_end):
+        new_html = new_html[:anchor] + tag + "\n" + new_html[anchor:]
+    else:
+        print("no inline <style> in <head>; appending bundle before </head>", file=sys.stderr)
+        new_html = new_html.replace("</head>", tag + "\n</head>", 1)
     open(INDEX, "w", encoding="utf-8", newline="").write(new_html)
 
     print(f"css bundle: frontend/bundle-{digest}.css  {os.path.getsize(versioned)/1024:.1f} KB "
