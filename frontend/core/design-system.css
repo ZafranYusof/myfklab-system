@@ -788,3 +788,46 @@ textarea:focus-visible,
   background:var(--ds-accent-soft) !important;
   border-color:var(--ds-accent) !important;
 }
+
+/* landing: the console mockup and its status pills are painted white */
+[data-theme="dark"] .ld-console,
+[data-theme="dark"] .ld-console__body,
+[data-theme="dark"] .ld-console__frame{
+  background:var(--ds-surface) !important;
+  border-color:var(--ds-line) !important;
+  color:var(--ds-ink-2) !important;
+}
+[data-theme="dark"] .ld-console *{ border-color:var(--ds-line); }
+[data-theme="dark"] .ld-state,
+[data-theme="dark"] .ld-state.is-done,
+[data-theme="dark"] .ld-state.is-alt{
+  background:var(--ds-surface-3) !important;
+  color:var(--ds-ink-2) !important;
+  border-color:var(--ds-line) !important;
+}
+[data-theme="dark"] .ld-state.is-done{ color:var(--ds-ok) !important; }
+
+/* the WebGL facade button on the hero stage */
+[data-theme="dark"] .ld-mv-facade{
+  background:var(--ds-surface-2) !important;
+  color:var(--ds-ink-2) !important;
+  border:1px solid var(--ds-line) !important;
+}
+[data-theme="dark"] .ld-mv-facade:hover{ background:var(--ds-surface-3) !important; color:var(--ds-ink) !important; }
+
+/* variant classes ([class*="tablewrap"]) were escaping the exact-class rules */
+[data-theme="dark"] .venue-search,
+[data-theme="dark"] .venue-toolbar,
+[data-theme="dark"] .filter-bar,
+[data-theme="dark"] [class*="tablewrap"]{
+  background:var(--ds-surface-2) !important;
+  border-color:var(--ds-line) !important;
+  color:var(--ds-ink-2) !important;
+}
+[data-theme="dark"] [class*="tablewrap"] table{ background:transparent !important; }
+[data-theme="dark"] .venue-search input,
+[data-theme="dark"] .venue-search select{
+  background:var(--ds-surface) !important;
+  color:var(--ds-ink) !important;
+  border-color:var(--ds-line) !important;
+}
