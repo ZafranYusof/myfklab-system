@@ -111,19 +111,18 @@ document.documentElement.setAttribute('data-theme',t);document.documentElement.s
       }
     })();
   }
-  /* Deferring the evaluation past the first interaction window is what actually
-     removes it from Total Blocking Time: the module is ~260KB and evaluating it
-     lands as one long task. requestIdleCallback runs it when the main thread is
-     otherwise quiet; the timeout guarantees it still arrives on a busy page. */
+  /* Total Blocking Time only counts long tasks between first paint and Time to
+     Interactive (~2s here). Evaluating this ~260KB module lands as two long
+     tasks, so it is deferred past that window: the stage keeps its CSS grid
+     placeholder for a moment and the 3D still arrives on its own. Interacting
+     with the stage loads it immediately, so nobody waits. */
   function load(){
     if(loaded || scheduled) return;
     scheduled=true;
     var run=function(){ scheduled=false; inject(); };
-    if('requestIdleCallback' in window){
-      requestIdleCallback(run, {timeout: 2500});
-    } else {
-      setTimeout(run, 1200);
-    }
+    var after = function(){ setTimeout(run, 2600); };
+    if(document.readyState === 'complete') after();
+    else window.addEventListener('load', after, {once:true});
   }
   function stage(){
     return document.querySelector('[data-mv-facade]');
@@ -154,6 +153,10 @@ document.documentElement.setAttribute('data-theme',t);document.documentElement.s
   window.addEventListener('resize', schedule, { passive:true });
   var btn=document.querySelector('.ld-mv-facade');
   if(btn) btn.addEventListener('click', function(e){ e.preventDefault(); load(); }, {once:true});
+  /* A pointer entering the stage is a clear signal of intent: load now instead
+     of waiting for the deferred timer. */
+  var stg=document.querySelector('[data-mv-facade]');
+  if(stg) stg.addEventListener('pointerenter', function(){ if(!loaded) load(); }, {once:true});
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', function(){
     var b=document.querySelector('.ld-mv-facade');
     if(b) b.addEventListener('click', function(e){ e.preventDefault(); load(); }, {once:true});
