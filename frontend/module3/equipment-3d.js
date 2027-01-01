@@ -13,7 +13,7 @@
   var MODELS = {
     'Arduino Uno Kit': {
       file: '/assets/equipment/arduino-uno.glb',
-      photo: 'assets/equipment/arduino.jpg',
+      photo: 'assets/equipment/arduino.webp',
       spec: 'Microcontroller board',
       tri: '156',
       orbit: '34deg 66deg 0.135m',
@@ -21,7 +21,7 @@
     },
     'Digital Multimeter': {
       file: '/assets/equipment/digital-multimeter.glb',
-      photo: 'assets/equipment/multimeter.jpg',
+      photo: 'assets/equipment/multimeter.webp',
       spec: 'Measurement instrument',
       tri: '376',
       orbit: '26deg 66deg 0.34m',
@@ -30,7 +30,7 @@
     'Raspberry Pi 4 Kit': {
       file: '/assets/equipment/raspberry-pi-4.gltf',
       format: 'glTF',
-      photo: 'assets/equipment/raspberry.jpg',
+      photo: 'assets/equipment/raspberry.webp',
       spec: 'Single-board computer',
       tri: '264',
       orbit: '34deg 64deg 0.165m',
@@ -158,7 +158,7 @@
           '<span class="eq3d-hint">' + hintText() + '</span>' +
         '</div>' +
         '<div class="eq3d-foot">' +
-          '<img id="eq3dPhoto" alt="">' +
+          '<img id="eq3dPhoto" alt="" width="56" height="44" loading="lazy" decoding="async">' +
           '<div><span class="eq3d-meta" id="eq3dMeta"></span>' +
           '<small>Low-poly model built for this catalogue. Drag to inspect the shape before reserving.</small></div>' +
         '</div>' +

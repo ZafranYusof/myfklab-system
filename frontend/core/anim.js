@@ -15,6 +15,13 @@
 
   var BASE = '/assets/lottie/';
   var SIZE = { loading: 56, success: 20, error: 20, 'empty-flask': 92, 'pulse-dot': 16 };
+  /* Clips that are cheaper as CSS/SVG than as a Lottie: the dot is a 16px
+     circle, and routing it through dotlottie-player pulled 360KB of parsed JS
+     (player + 5 lazy chunks) from unpkg for a single 2KB clip. */
+  /* empty-flask was the last clip still routed through dotlottie-player, which
+     cost 360KB of parsed JS (player + 5 lazy chunks) from unpkg. A static SVG
+     flask reads the same in an empty state and costs zero requests. */
+  var CSS_ONLY = { 'pulse-dot': 1, 'empty-flask': 1 };
   var SVG_ONLY = { success: 1, error: 1 };
 
   /* Single source of truth: motion.js owns the preference and stamps it on
@@ -48,6 +55,13 @@
     var size = opts.size || SIZE[name] || 48;
     var cls = 'mfx mfx-' + name + (opts.className ? ' ' + opts.className : '');
     var style = 'width:' + size + 'px;height:' + size + 'px' + (opts.style ? ';' + opts.style : '');
+    if (name === 'empty-flask') {
+      return '<span class="' + cls + ' mfx-static" style="' + style + '" aria-hidden="true">' +
+        staticGlyph(name) + '</span>';
+    }
+    if (CSS_ONLY[name]) {
+      return '<span class="' + cls + ' mfx-dot" style="' + style + '" aria-hidden="true"></span>';
+    }
     if (SVG_ONLY[name]) {
       return '<span class="' + cls + ' mfx-svgmark" style="' + style + '" aria-hidden="true">' +
         svgMark(name) + '</span>';

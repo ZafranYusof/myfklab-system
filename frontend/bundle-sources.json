@@ -1,0 +1,30 @@
+{
+  "order": [
+    "/frontend/core/api.js",
+    "/frontend/core/realtime.js",
+    "/frontend/core/exports.js",
+    "/frontend/core/dataviz.js",
+    "/frontend/core/interaction.js",
+    "/frontend/core/shared-ui.js",
+    "/frontend/module1-module4.js",
+    "/frontend/core/navigation.js",
+    "/frontend/core/auth.js",
+    "/frontend/core/interaction-app.js",
+    "/frontend/module2/module2.js",
+    "/frontend/module2/venue-management.js",
+    "/frontend/module2/reservation-management.js",
+    "/frontend/module2/reservation-charts.js",
+    "/frontend/module3/module3.js",
+    "/frontend/module3/equipment-catalogue.js",
+    "/frontend/module3/equipment-3d.js",
+    "/frontend/module3/borrowing-management.js",
+    "/frontend/module3/return-management.js",
+    "/frontend/module3/borrowing-charts.js",
+    "/frontend/module3/student-dashboard.js",
+    "/frontend/core/bootstrap.js",
+    "/frontend/core/landing.js",
+    "/frontend/core/motion.js",
+    "/frontend/core/anim.js"
+  ],
+  "note": "Source order matters: these files share globals and are concatenated verbatim."
+}

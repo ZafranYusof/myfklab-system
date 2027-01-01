@@ -175,3 +175,24 @@ html:not(.mx-motion-on) .mfx-mark .mk-b{animation:none!important;stroke-dashoffs
    The floorplan / model status dots get a pulse ring, no layout shift. */
 .live-dot-wrap{display:inline-flex;align-items:center;gap:6px}
 .live-dot-wrap dotlottie-player{width:12px!important;height:12px!important;display:block}
+
+
+/* ---------------------------------------------------------- CSS dot
+   Replaces the dotlottie-player for the pulse-dot slot: the player cost
+   360KB of parsed JS from unpkg to draw a 16px circle. Transform+opacity
+   only, so it composites on the GPU and honours reduced motion. */
+.mfx-dot{
+  display:inline-block;border-radius:50%;
+  background:var(--mfx-dot,#007a3d);
+  animation:mfxDotPulse 2s ease-in-out infinite;
+  transform:translateZ(0);will-change:transform,opacity;
+}
+@keyframes mfxDotPulse{
+  0%,100%{opacity:1;transform:scale(1)}
+  50%{opacity:.55;transform:scale(.82)}
+}
+@media (prefers-reduced-motion:reduce){
+  .mfx-dot{animation:none}
+}
+html[data-mx='off'] .mfx-dot{animation:none}
+

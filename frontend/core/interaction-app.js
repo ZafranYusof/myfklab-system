@@ -30,13 +30,16 @@
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot);
   else boot();
 
-  /* the shell mounts after a successful login — poll briefly, then settle */
-  var tries = 0;
-  var poll = setInterval(function () {
-    tries++;
-    if (wired || tries > 120) { clearInterval(poll); return; }
+  /* The authenticated shell is in the static HTML (.nav and #appSidebar both
+     exist at parse time), so boot() succeeds on the first try. This poll used
+     to spin 120x at 250ms — 30 seconds of pointless timers on every load.
+     Keep two late passes for anything mounted asynchronously, then stop. */
+  var lateTries = 0;
+  var latePoll = setInterval(function () {
+    lateTries++;
+    if (wired || lateTries > 4) { clearInterval(latePoll); return; }
     boot();
-  }, 250);
+  }, 400);
 
   var palette = null;
 
@@ -217,8 +220,13 @@
     restoreKpiOrder();
     initKpiSort();
 
-    /* re-bind table context menus whenever a view renders */
-    var viewObs = new MutationObserver(function () { rebind(); });
+    /* re-bind table context menus whenever a view renders. Ignore attribute
+       churn (the app toggles a lot of classes) — only childList matters here. */
+    var viewObs = new MutationObserver(function (muts) {
+      for (var i = 0; i < muts.length; i++) {
+        if (muts[i].addedNodes && muts[i].addedNodes.length) { rebind(); return; }
+      }
+    });
     viewObs.observe(doc.querySelector('.main') || doc.body, { childList: true, subtree: true });
   }
 
@@ -239,15 +247,16 @@
   }
 
   /* ---- lightweight re-scan on view changes ------------------------------ */
-  var rebindQueued = false;
+  var rebindTimer = 0;
   function rebind() {
-    if (rebindQueued) return;
-    rebindQueued = true;
-    /* No requestAnimationFrame: an occluded tab never fires it, and a missed
-       rebind leaves freshly rendered controls unwired. Batch with a 0ms timer
-       only when timers are trustworthy, otherwise run straight away. */
+    /* MutationObserver fires on every subtree change, and a view render is
+       hundreds of them. Without a delay each one queued a full re-scan of the
+       document (roveNav, scrollEdges, context-menu rows, KPI sort), so the main
+       thread did that work continuously while a table was painting. Debounce
+       it so a burst of mutations costs one pass. */
+    if (rebindTimer) clearTimeout(rebindTimer);
     var run = function () {
-      rebindQueued = false;
+      rebindTimer = 0;
       roveNav();
       ix.scrollEdges(doc);
       bindRowContextMenu();
@@ -255,7 +264,7 @@
       restoreKpiOrder();
       initKpiSort();
     };
-    if (!doc.hidden) setTimeout(run, 0); else run();
+    if (!doc.hidden) rebindTimer = setTimeout(run, 60); else run();
   }
   window.ixRebind = rebind;
 
@@ -267,7 +276,10 @@
 
   /* ---- row context menu ------------------------------------------------- */
   function bindRowContextMenu() {
-    Array.prototype.forEach.call(doc.querySelectorAll('.tablewrap tbody tr'), function (tr) {
+    /* Only rows that have not been wired yet: this runs on every DOM mutation,
+       and querySelectorAll over the whole document each time was the single
+       most expensive repeated operation in the app. */
+    Array.prototype.forEach.call(doc.querySelectorAll('.tablewrap tbody tr:not([data-ix-context])'), function (tr) {
       if (tr.__ixCtx || tr.querySelector('td[colspan]')) return;
       tr.__ixCtx = true;
       tr.setAttribute('data-ix-context', '');

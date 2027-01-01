@@ -486,6 +486,11 @@ def api(h, method, path):
     finally: c.close()
 
 class Handler(SimpleHTTPRequestHandler):
+    # SimpleHTTPRequestHandler defaults to HTTP/1.0, which closes the socket
+    # after every response: 25 script + 10 css requests meant 35 TCP handshakes
+    # and no keep-alive reuse. HTTP/1.1 keeps the connection and pipelines.
+    protocol_version = 'HTTP/1.1'
+
     def do_GET(self):
         path=urlparse(self.path).path
         if path == '/ws' and self.headers.get('Upgrade','').lower() == 'websocket':
@@ -500,6 +505,20 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self): api(self,'POST',urlparse(self.path).path) if self.path.startswith('/api/') else send(self,404,{'error':'Not found'})
     def do_PATCH(self): api(self,'PATCH',urlparse(self.path).path) if self.path.startswith('/api/') else send(self,404,{'error':'Not found'})
     def do_DELETE(self): api(self,'DELETE',urlparse(self.path).path) if self.path.startswith('/api/') else send(self,404,{'error':'Not found'})
+    def end_headers(self):
+        # static assets are versioned with ?v= in the HTML, so they can be
+        # cached hard; the HTML itself must revalidate.
+        path = urlparse(self.path).path
+        if path.endswith(('.js', '.css')):
+            self.send_header('Cache-Control', 'public, max-age=3600')
+        elif path.startswith('/assets/fonts/'):
+            self.send_header('Cache-Control', 'public, max-age=31536000, immutable')
+        elif path.startswith('/assets/'):
+            self.send_header('Cache-Control', 'public, max-age=86400')
+        elif path == '/' or path.endswith('.html'):
+            self.send_header('Cache-Control', 'no-cache, must-revalidate')
+        super().end_headers()
+
     def log_message(self,*args): pass
 
 if __name__=='__main__':
