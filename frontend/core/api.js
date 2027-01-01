@@ -15,5 +15,31 @@ function openNotificationInbox(){renderNotificationInbox();const modal=$('notifi
 function closeNotificationInbox(){const modal=$('notificationModal');if(modal){modal.classList.remove('open');modal.setAttribute('aria-hidden','true')}}
 function openNotificationTarget(id,view){notificationState.read.add(id);if(String(id).startsWith('server-'))request('/api/notifications/'+String(id).slice(7),{method:'PATCH'}).catch(()=>{});localStorage.setItem('myfklab_notifications_read',JSON.stringify([...notificationState.read]));updateNotificationCount();closeNotificationInbox();show(view)}
 function markNotificationsRead(){notificationItems().forEach(x=>notificationState.read.add(x.id));request('/api/notifications/read-all',{method:'POST'}).catch(()=>{});localStorage.setItem('myfklab_notifications_read',JSON.stringify([...notificationState.read]));updateNotificationCount();renderNotificationInbox()}
-async function request(url,opts={}){const aliases={'/api/venues':'/api/module2/venues','/api/spaces':'/api/module2/spaces','/api/reservations':'/api/module2/bookings','/api/borrowings':'/api/module3/borrowings'};const mapped=Object.keys(aliases).find(k=>url===k||url.startsWith(k+'/'));const finalUrl=mapped?aliases[mapped]+url.slice(mapped.length):url;const headers={'Content-Type':'application/json'};const token=typeof currentUser!=='undefined'&&currentUser?.token||sessionStorage.getItem('myfklab_token');if(token)headers.Authorization='Bearer '+token;const r=await fetch(finalUrl,{...opts,headers:{...headers,...(opts.headers||{})}});let x={};try{x=await r.json()}catch(_){x={}}if(!r.ok)throw Error(x.error||(r.status>=500?'Server error (HTTP '+r.status+'). Try again in a moment.':'Request failed (HTTP '+r.status+')'));return x}
-async function load(){const authToken=typeof currentUser!=='undefined'&&currentUser?.token||sessionStorage.getItem('myfklab_token');if(!authToken)return;const rows=['venueRows','reservationRows','borrowRows','auditRows','module1Users','module4Penalties','module4Rules','module4Restrictions'];rows.forEach(id=>{const n=$(id);if(n&&n.offsetParent!==null)renderSkeletonRows(id,3)});try{[data.summary,data.venues,data.spaces,data.reservations,data.borrowings,data.equipment,data.audit]=await Promise.all([request('/api/summary'),request('/api/venues').then(normalizeVenueRows),request('/api/spaces').then(normalizeSpaceRows),request('/api/reservations'),request('/api/borrowings'),request('/api/equipment').then(normalizeEquipmentRows),request('/api/audit_logs')]);render();updateNotificationCount();loadServerNotifications();loadAnalytics()}catch(error){rows.forEach(id=>renderErrorState(id,'Database unavailable. Check connection and retry.'));toast(error.message,'error');throw error}}
+const __getInFlight=new Map();
+async function request(url,opts={}){
+  /* Two views can ask for the same list in the same tick (approval-queue and
+     the module renderer both pull /api/slot_bookings). Sharing the promise
+     for an identical GET in flight avoids the duplicate call. POST/PATCH
+     keep their own semantics and are never coalesced. */
+  const isGet=!opts.method||String(opts.method).toUpperCase()==='GET';
+  const key=isGet?url+JSON.stringify(opts.headers||{}):null;
+  if(isGet&&__getInFlight.has(key))return __getInFlight.get(key);
+  const p=__requestInner(url,opts);
+  if(isGet){__getInFlight.set(key,p);p.finally(()=>__getInFlight.delete(key)).catch(()=>{});}
+  return p;
+}
+async function __requestInner(url,opts={}){const aliases={'/api/venues':'/api/module2/venues','/api/spaces':'/api/module2/spaces','/api/reservations':'/api/module2/bookings','/api/borrowings':'/api/module3/borrowings'};const mapped=Object.keys(aliases).find(k=>url===k||url.startsWith(k+'/'));const finalUrl=mapped?aliases[mapped]+url.slice(mapped.length):url;const headers={'Content-Type':'application/json'};const token=typeof currentUser!=='undefined'&&currentUser?.token||sessionStorage.getItem('myfklab_token');if(token)headers.Authorization='Bearer '+token;const r=await fetch(finalUrl,{...opts,headers:{...headers,...(opts.headers||{})}});let x={};try{x=await r.json()}catch(_){x={}}if(!r.ok)throw Error(x.error||(r.status>=500?'Server error (HTTP '+r.status+'). Try again in a moment.':'Request failed (HTTP '+r.status+')'));return x}
+let __loadInFlight=null,__loadAt=0;
+async function load(){
+  /* load() is called from three places (bootstrap on session restore, auth
+     after login, approval-queue after an action). A login triggered from the
+     dashboard fires auth+approval-queue within the same tick, which used to
+     run the whole 8-endpoint fan-out twice — ~26 duplicate API calls per
+     session. Coalesce calls that land within 1.5s of each other. */
+  if(__loadInFlight) return __loadInFlight;
+  if(Date.now()-__loadAt<1500) return null;
+  __loadAt=Date.now();
+  __loadInFlight=(async()=>{try{return await __loadBody()}finally{__loadInFlight=null}})();
+  return __loadInFlight;
+}
+async function __loadBody(){const authToken=typeof currentUser!=='undefined'&&currentUser?.token||sessionStorage.getItem('myfklab_token');if(!authToken)return;const rows=['venueRows','reservationRows','borrowRows','auditRows','module1Users','module4Penalties','module4Rules','module4Restrictions'];rows.forEach(id=>{const n=$(id);if(n&&n.offsetParent!==null)renderSkeletonRows(id,3)});try{[data.summary,data.venues,data.spaces,data.reservations,data.borrowings,data.equipment,data.audit]=await Promise.all([request('/api/summary'),request('/api/venues').then(normalizeVenueRows),request('/api/spaces').then(normalizeSpaceRows),request('/api/reservations'),request('/api/borrowings'),request('/api/equipment').then(normalizeEquipmentRows),request('/api/audit_logs')]);render();updateNotificationCount();loadServerNotifications();loadAnalytics()}catch(error){rows.forEach(id=>renderErrorState(id,'Database unavailable. Check connection and retry.'));toast(error.message,'error');throw error}}
