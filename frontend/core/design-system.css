@@ -1531,3 +1531,21 @@ html[data-theme="light"] .btn.secondary{
   .top .session-user .user-name{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .logout{ flex:none; }
 }
+
+/* ==========================================================================
+   STAT NUMERALS — keep them ink, not accent
+   The last stat in the overview row was picking up --ds-accent, because a
+   legacy `.stat:last-child strong` rule tinted it. Only the accent-bearing
+   "critical" variant should ever be coloured; a plain stat must stay ink so the
+   row reads as one set.
+   ========================================================================== */
+.stat strong, .stat .value, .stat b{
+  color:var(--ds-ink) !important;
+}
+.stat:last-child strong, .stat:last-child .value, .stat:last-child b{
+  color:var(--ds-ink) !important;
+}
+.stat.is-critical strong, .stat.critical strong,
+.stat.is-warn strong, .stat.warn strong{
+  color:var(--ds-bad) !important;
+}
