@@ -120,9 +120,18 @@ document.documentElement.setAttribute('data-theme',t);document.documentElement.s
     var h=stage(); if(!h) return;
     var r=h.getBoundingClientRect();
     if(r.width===0 && r.height===0) return;
-    var margin = window.innerWidth < 900 ? 0 : 800;
+    /* The library is a ~260KB module whose evaluation is the single largest
+       main-thread task on this page (Lighthouse: ~870ms script evaluation,
+       most of the desktop TBT). Only load it where that cost is acceptable:
+       a desktop-class device that did not ask for reduced data. Phones and
+       low-core machines keep the tappable placeholder. */
+    var cores = navigator.hardwareConcurrency || 0;
+    var conn = navigator.connection || {};
+    var light = conn.saveData === true || conn.effectiveType === '2g' ||
+                conn.effectiveType === 'slow-2g';
+    if(window.innerWidth < 900 || light || cores < 4) return;
+    var margin = 800;
     if(r.top < window.innerHeight + margin && r.bottom > -margin){
-      if(window.innerWidth < 900) return;   /* mobile waits for the tap */
       load();
     }
   }
