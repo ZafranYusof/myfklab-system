@@ -1376,3 +1376,62 @@ body{
 .feature-panel p,.feature-panel li,.feature-panel span,.feature-panel small{ color:var(--ds-ink-2) !important; }
 .feature-panel a{ color:var(--ds-accent) !important; }
 .feature-panel .badge{ color:inherit; }
+
+/* ==========================================================================
+   BUTTON HIERARCHY — .btn.alt is secondary, not a second primary
+   The dark pass had a blanket ".btn:not(.secondary)" -> accent rule, and the
+   legacy secondary class in this app is `.alt` (not `.secondary`), so every
+   alternate action rendered as a filled coral primary. Measured on the audit
+   view: 8 of 8 buttons rgb(255,93,108), no hierarchy at all.
+   ========================================================================== */
+.btn.alt,
+.btn.ghost,
+.btn.secondary,
+.btn.tertiary{
+  background:var(--ds-surface-2) !important;
+  color:var(--ds-ink) !important;
+  border:1px solid var(--ds-line-strong) !important;
+  box-shadow:none !important;
+}
+.btn.alt:hover,
+.btn.ghost:hover,
+.btn.secondary:hover,
+.btn.tertiary:hover{
+  background:var(--ds-surface-3) !important;
+  border-color:var(--ds-accent) !important;
+  color:var(--ds-accent) !important;
+}
+[data-theme="dark"] .btn.alt,
+[data-theme="dark"] .btn.ghost,
+[data-theme="dark"] .btn.secondary,
+[data-theme="dark"] .btn.tertiary{
+  background:var(--ds-surface-2) !important;
+  color:var(--ds-ink) !important;
+  border-color:var(--ds-line-strong) !important;
+}
+[data-theme="dark"] .btn.alt:hover,
+[data-theme="dark"] .btn.ghost:hover,
+[data-theme="dark"] .btn.secondary:hover{
+  background:var(--ds-surface-3) !important;
+  border-color:var(--ds-accent) !important;
+  color:var(--ds-accent) !important;
+}
+
+/* ==========================================================================
+   BOTTOM NAV CLEARANCE
+   .mobile-nav is position:fixed, 56px tall, but the app shell had
+   padding-bottom:0 — the last card and its buttons sat under the bar (measured
+   on the dashboard at 429px viewport height). Reserve the bar's height plus
+   the safe-area inset on the shell, and a little extra so the last row is not
+   flush against the bar.
+   ========================================================================== */
+/* the bar only exists at <=850px, so the clearance is scoped to that range —
+   a global rule would add dead space on desktop where there is no bottom nav */
+@media (max-width:850px){
+  .app, .main, #appShell{
+    padding-bottom:calc(84px + env(safe-area-inset-bottom,0px)) !important;
+  }
+  .view{
+    padding-bottom:calc(24px + env(safe-area-inset-bottom,0px)) !important;
+  }
+}
