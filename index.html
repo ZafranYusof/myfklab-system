@@ -238,10 +238,27 @@ document.documentElement.setAttribute('data-theme',t);document.documentElement.s
     window.show.__motion=true;
   };
 
-  const boot = ()=>{register(document);watchCounters();hookShow();};
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot,{once:true});
-  else boot();
-  setTimeout(boot,400);
+  /* Motion is purely decorative: registering hundreds of reveal targets and
+     wiring MutationObservers on every counter is real work that lands inside
+     the first-interaction window on a phone (Lighthouse mobile: a ~470ms long
+     task attributed to the document itself). Deferring it to an idle callback
+     keeps the effect identical for the user but stops it from blocking input.
+     The 400ms re-run is gone - boot() was being executed twice, so every node
+     was walked and every observer attached twice on load. */
+  let booted=false;
+  const boot = ()=>{
+    if(booted) return; booted=true;
+    register(document); watchCounters(); hookShow();
+  };
+  const idle = (fn)=>{
+    if('requestIdleCallback' in window) requestIdleCallback(fn,{timeout:1500});
+    else setTimeout(fn,300);
+  };
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',()=>idle(boot),{once:true});
+  } else {
+    idle(boot);
+  }
 })();
 </script>
 
