@@ -120,9 +120,12 @@ small,.muted,.meta{ color:var(--ds-ink-3); }
 }
 
 /* ---- buttons ------------------------------------------------------------- */
+/* .btn is the primary action: accent, not the ink brand mark. Using --ds-mark
+   made every primary render near-black in light mode, which read as a neutral
+   button and left the page with no accent at all. */
 .btn{
-  background:var(--ds-mark) !important;
-  color:#fff !important;
+  background:var(--ds-accent) !important;
+  color:var(--ds-accent-ink) !important;
   border:1px solid transparent !important;
   border-radius:var(--ds-r-sm) !important;
   padding:11px 18px !important;
@@ -1393,6 +1396,20 @@ body{
   border:1px solid var(--ds-line-strong) !important;
   box-shadow:none !important;
 }
+/* the dark block below re-pins .alt to surface-2, but a couple of legacy
+   selectors set .panel .btn + .btn to --ds-surface-2 only on :first-child
+   logic, leaving some alternates on a dark literal in light mode. Make the
+   light mapping explicit so it cannot inherit the dark ramp. */
+:root:not([data-theme="dark"]) .btn.alt,
+:root:not([data-theme="dark"]) .btn.ghost,
+:root:not([data-theme="dark"]) .btn.secondary,
+html[data-theme="light"] .btn.alt,
+html[data-theme="light"] .btn.ghost,
+html[data-theme="light"] .btn.secondary{
+  background:#fafaf9 !important;
+  color:#0d1117 !important;
+  border-color:rgba(13,17,23,.12) !important;
+}
 .btn.alt:hover,
 .btn.ghost:hover,
 .btn.secondary:hover,
@@ -1434,4 +1451,35 @@ body{
   .view{
     padding-bottom:calc(24px + env(safe-area-inset-bottom,0px)) !important;
   }
+}
+
+/* ==========================================================================
+   FAB — demote to a utility surface
+   The quick-actions FAB was a filled accent, so every view carried two filled
+   primaries (the page CTA and the FAB) competing at equal weight. It is a
+   utility launcher, not the primary task: surface-2 disc, accent icon, accent
+   rim on hover.
+   ========================================================================== */
+.ix-fab-main, .fab-main{
+  background:var(--ds-surface-2) !important;
+  color:var(--ds-accent) !important;
+  border:1px solid var(--ds-line-strong) !important;
+  box-shadow:var(--ds-e2) !important;
+}
+.ix-fab-main svg, .fab-main svg{ stroke:var(--ds-accent) !important; }
+.ix-fab-main:hover, .fab-main:hover{
+  background:var(--ds-surface-3) !important;
+  border-color:var(--ds-accent) !important;
+  box-shadow:var(--ds-e3) !important;
+}
+[data-theme="dark"] .ix-fab-main,
+[data-theme="dark"] .fab-main{
+  background:var(--ds-surface-2) !important;
+  color:var(--ds-accent) !important;
+  border-color:var(--ds-line-strong) !important;
+}
+[data-theme="dark"] .ix-fab-main:hover,
+[data-theme="dark"] .fab-main:hover{
+  background:var(--ds-surface-3) !important;
+  border-color:var(--ds-accent) !important;
 }
