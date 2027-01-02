@@ -1276,6 +1276,162 @@
 }
 
 
+
+
+
+/* ==========================================================================
+   7. DASHBOARD HEADER — no sticky page title
+   ==========================================================================
+   `.top` is `position: sticky` in design-system.css and it contains the page
+   H1. At 1536px that made the pinned bar 243px tall — 28% of an 864px viewport
+   — so on scroll it sat on top of the KPI row and the first chart, which read
+   as clipped content. `.top` is a page header, not a navigation bar, so it
+   scrolls with the document; only the sidebar and mobile nav stay fixed.
+   ========================================================================== */
+.top {
+  position: static !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: transparent !important;
+  border-bottom: 0 !important;
+}
+/* the rule under the header moves to the intro block it belongs to */
+.dashboard-intro {
+  border-bottom: 1px solid var(--ds-line);
+}
+/* if a view keeps a compact sticky bar, keep the KPI strip clear of it */
+.dv-kpi-grid { scroll-margin-top: 96px; }
+
+/* ==========================================================================
+   7a. DASHBOARD GRID BALANCE
+   ==========================================================================
+   `.grid` uses `repeat(auto-fit, 1fr)` and the default `align-items: stretch`,
+   so the short "Venue availability" panel was stretched to match its taller
+   neighbour — 500px of box around 187px of content, leaving a 293px void that
+   made the whole dashboard read as unfinished. Grid rows are not a reason to
+   pad a panel: let each one end where its content ends. */
+.dashboard-grid,
+.grid {
+  align-items: start !important;
+}
+/* the two-up venue/reservation row specifically */
+.main .grid > .panel,
+.main .dashboard-grid > .panel {
+  height: auto;
+  align-self: start;
+}
+
+/* ==========================================================================
+   7c. UTILIZATION HEATMAP (admin power tools)
+   ==========================================================================
+   Two defects made this table read as broken:
+
+   1. `.apt-heatmap` is `width:100%` and the only body cell column is `76px`,
+      so the WEEKDAY column absorbed every remaining pixel — 955px of width to
+      render the word "Monday", pushing the single data column to the far edge.
+   2. Only cells with a booking got an inline background. A zero-booking cell
+      had a transparent background, so the whole grid looked like empty space
+      instead of "no bookings".
+
+   Fix: shrink the label column to its content and always paint the data cells,
+   using a token for the zero state. */
+.apt-heatmap {
+  /* auto layout, but the label column is sized to its content so it cannot
+     swallow the row (it was absorbing 955px to render the word "Monday") */
+  table-layout: auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+.apt-heatmap thead th:first-child,
+.apt-heatmap tbody th {
+  /* max-content = shrink to the longest weekday name, no more. `width:1%`
+     collapsed it to 7px under auto layout. */
+  width: max-content !important;
+  min-width: 0 !important;
+  white-space: nowrap;
+  padding-right: 22px !important;
+  text-align: left;
+}
+/* the data columns should size to their content and stay tabular */
+.apt-heatmap thead th:not(:first-child),
+.apt-heatmap td {
+  /* a single week column stretched to 575px reads as a broken table; cap the
+     data column so the grid stays compact and the empty cells read as cells */
+  width: 96px !important;
+  min-width: 96px;
+  max-width: 96px;
+  font-variant-numeric: tabular-nums;
+}
+/* a zero-booking cell still needs to look like a cell */
+.apt-heatmap td {
+  background-color: var(--ds-surface-2);
+  transition: background-color var(--ds-dur-1) var(--ds-ease);
+}
+.apt-heatmap td:hover { outline: 1px solid var(--ds-line-strong); }
+/* keep the intensity ramp legible in dark mode: the inline colours are
+   light-theme values, so lift them with a theme-aware overlay */
+[data-theme="dark"] .apt-heatmap td[style*="background-color"] {
+  color: var(--ds-ink) !important;
+}
+/* a single-week grid in a 1133px panel leaves a dead zone on the right.
+   Let the data column fill the remaining space but cap it so one number does
+   not sit in a 500px cell. */
+.apt-heatmap {
+  width: 100% !important;
+}
+.apt-heatmap thead th:not(:first-child),
+.apt-heatmap td {
+  /* a single-week grid should use the available width instead of leaving a
+     dead zone, but cap it so one digit is not marooned in a 600px cell */
+  width: auto !important;
+  min-width: 96px;
+  max-width: 260px;
+}
+/* the utilization summary that fills the dead zone */
+.apt-heat-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ds-line);
+}
+.apt-heat-meta > div {
+  padding: 10px 12px;
+  border-left: 2px solid var(--ds-line-strong);
+  background: var(--ds-surface-2);
+  border-radius: var(--ds-r-xs);
+}
+.apt-heat-meta b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -.02em;
+  color: var(--ds-ink);
+  font-variant-numeric: tabular-nums;
+}
+.apt-heat-meta span {
+  display: block;
+  margin-top: 3px;
+  font-size: 9.5px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ds-ink-3);
+}
+@media (max-width: 720px) {
+  .apt-heat-meta { grid-template-columns: 1fr 1fr; }
+}
+.apt-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 10.5px;
+  letter-spacing: .04em;
+  color: var(--ds-ink-3);
+}
+
 /* ==========================================================================
    8. FILE / DOCUMENT PRESENTATION
    ==========================================================================

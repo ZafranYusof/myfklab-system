@@ -441,6 +441,36 @@
     scroll.appendChild(table);
     panel.appendChild(scroll);
 
+    /* Fill the dead zone beside a narrow grid: totals derived from the same
+       `grid` the table renders, so nothing new is fetched or invented. */
+    var totalBookings = 0, bestDow = -1, bestDowCount = 0, bestWeek = null, bestWeekCount = 0;
+    var dowTotals = [0, 0, 0, 0, 0, 0, 0];
+    weeks.forEach(function (w) {
+      var weekSum = 0;
+      grid[w].forEach(function (v, dow) {
+        totalBookings += v;
+        weekSum += v;
+        dowTotals[dow] += v;
+      });
+      if (weekSum > bestWeekCount) { bestWeekCount = weekSum; bestWeek = w; }
+    });
+    dowTotals.forEach(function (v, dow) {
+      if (v > bestDowCount) { bestDowCount = v; bestDow = dow; }
+    });
+    var dowNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+    var meta = el('div', 'apt-heat-meta');
+    function metaTile(value, label) {
+      var box = el('div');
+      box.appendChild(el('b', '', value));
+      box.appendChild(el('span', '', label));
+      meta.appendChild(box);
+    }
+    metaTile(String(totalBookings), 'Bookings in range');
+    metaTile(bestDow >= 0 && bestDowCount ? dowNames[bestDow] : '—', 'Busiest weekday');
+    metaTile(bestWeek && bestWeekCount ? bestWeek.slice(5) : '—', 'Busiest week');
+    panel.insertBefore(meta, legend);
+
     var legend = el('div', 'apt-legend');
     legend.appendChild(el('span', '', 'Fewer'));
     var low = el('span', 'apt-legend-swatch'); low.style.backgroundColor = heatColor(0.25);

@@ -1048,16 +1048,22 @@ textarea:focus-visible,
   color:var(--ds-bad) !important;
 }
 
+/* .badge.blue was mapped to --ds-accent, so an APPROVED booking rendered in
+   the same red as a rejection. Blue is the app's "informational/approved"
+   variant and must stay blue. */
 .badge.blue,
-.badge.info{
-  background:color-mix(in srgb,var(--ds-accent) 14%,transparent) !important;
-  color:var(--ds-accent) !important;
-  border-color:color-mix(in srgb,var(--ds-accent) 30%,transparent) !important;
+.badge.info,
+.badge[data-state="info"]{
+  background:color-mix(in srgb,var(--ds-info) 14%,transparent) !important;
+  color:var(--ds-info) !important;
+  border-color:color-mix(in srgb,var(--ds-info) 30%,transparent) !important;
 }
 [data-theme="dark"] .badge.blue,
-[data-theme="dark"] .badge.info{
-  background:color-mix(in srgb,var(--ds-accent) 18%,transparent) !important;
-  color:var(--ds-accent) !important;
+[data-theme="dark"] .badge.info,
+[data-theme="dark"] .badge[data-state="info"]{
+  background:color-mix(in srgb,var(--ds-info) 20%,transparent) !important;
+  color:var(--ds-info) !important;
+  border-color:color-mix(in srgb,var(--ds-info) 36%,transparent) !important;
 }
 
 /* the active rail row still carried a legacy blue border-left (rgb(96,165,250))
