@@ -684,6 +684,7 @@ textarea:focus-visible,
 [data-theme="dark"] .dv-kpi .dv-kpi__value{ color:var(--ds-ink) !important; }
 [data-theme="dark"] .dv-kpi.is-good{ border-left-color:var(--ds-ok) !important; }
 [data-theme="dark"] .dv-kpi.is-bad{ border-left-color:var(--ds-bad) !important; }
+[data-theme="dark"] .dv-kpi.is-warn{ border-left-color:var(--ds-warn) !important; }
 /* the generic `border-color` above also flattened the neutral accent rail */
 [data-theme="dark"] .dv-kpi:not(.is-good):not(.is-bad):not(.is-warn){
   border-left-color:var(--ds-accent) !important;
