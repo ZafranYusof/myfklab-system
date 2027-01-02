@@ -12,6 +12,7 @@
     "/frontend/core/landing.css",
     "/frontend/admin/admin-tools.css",
     "/frontend/core/design-tokens.css",
-    "/frontend/core/design-system.css"
+    "/frontend/core/design-system.css",
+    "/frontend/core/data-ui.css"
   ]
 }

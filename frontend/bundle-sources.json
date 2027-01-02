@@ -26,6 +26,7 @@
     "/frontend/core/landing.js",
     "/frontend/core/motion.js",
     "/frontend/core/anim.js",
-    "/frontend/admin/approval-queue.js"
+    "/frontend/admin/approval-queue.js",
+    "/frontend/core/data-ui.js"
   ]
 }

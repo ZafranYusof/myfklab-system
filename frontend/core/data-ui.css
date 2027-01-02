@@ -1,0 +1,1525 @@
+/* ============================================================================
+   data-ui.css — presentation layer for every data component in MyFKLab.
+
+   Scope rule: this file only ever ADDS or REFINES visual treatment. It never
+   hides information, never changes a column order, never alters a form control
+   into something the JS does not expect. Every selector is either an existing
+   markup hook (.tablewrap, .venue-card, .badge, .chart-card, …) or a class the
+   companion data-ui.js adds at runtime.
+
+   All colours come from the design tokens so light/dark stay in sync.
+   ========================================================================= */
+
+/* ==========================================================================
+   1. TABLE SYSTEM
+   ==========================================================================
+   The seven tables in the app share one shell. What was missing:
+     - a stable column rhythm (numeric columns were ragged)
+     - a header that stays put while the body scrolls
+     - a hover state that reads as "this row", not "this cell"
+     - a compact mode once the table is wider than its container
+   Nothing here changes markup; `data-dui-table` is added by data-ui.js.
+   ========================================================================= */
+
+.tablewrap {
+  position: relative;
+  border-radius: var(--ds-r-md);
+  /* the scroll shadow is drawn by two sticky pseudo columns below */
+  background:
+    linear-gradient(var(--ds-surface), var(--ds-surface)) padding-box;
+}
+
+/* ---- scroll affordance ---------------------------------------------------
+   A table that overflows sideways looked like a cropped table: the user had
+   no signal that more columns existed. Two 14px shadow rails fade in only on
+   the edge that can actually scroll there. data-dui-scroll="start|end|both"
+   is set by data-ui.js from real scrollLeft measurements. */
+.tablewrap[data-dui-scroll]::before,
+.tablewrap[data-dui-scroll]::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 22px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--ds-dur-2) var(--ds-ease);
+  z-index: 3;
+}
+.tablewrap[data-dui-scroll]::before {
+  left: 0;
+  background: linear-gradient(90deg, var(--ds-surface) 10%, transparent);
+}
+.tablewrap[data-dui-scroll]::after {
+  right: 0;
+  background: linear-gradient(270deg, var(--ds-surface) 10%, transparent);
+}
+.tablewrap[data-dui-scroll="start"]::before,
+.tablewrap[data-dui-scroll="both"]::before,
+.tablewrap[data-dui-scroll="end"]::after,
+.tablewrap[data-dui-scroll="both"]::after { opacity: 1; }
+
+/* ---- header --------------------------------------------------------------
+   Sticky was already declared but had no background separation, so scrolled
+   content showed through the 1px seam. Give the header its own plane. */
+.tablewrap thead th {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--ds-surface-2) !important;
+  box-shadow: inset 0 -1px 0 var(--ds-line);
+  /* header labels at 10.5px in --ds-ink-3 failed a contrast read on the light
+     theme; --ds-ink-2 keeps them quiet but legible */
+  color: var(--ds-ink-2) !important;
+  /* keep the label optically centred on its column, not on the padding box */
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+
+/* sortable headers are buttons; the whole cell must feel clickable */
+.tablewrap thead th[data-dui-sortable] {
+  cursor: pointer;
+  user-select: none;
+  padding-right: 26px !important; /* room for the caret */
+  position: sticky;              /* re-declared: position:relative would break it */
+  transition: color var(--ds-dur-1) var(--ds-ease),
+              background-color var(--ds-dur-1) var(--ds-ease);
+}
+.tablewrap thead th[data-dui-sortable]:hover {
+  color: var(--ds-ink) !important;
+  background: var(--ds-surface-3) !important;
+}
+.tablewrap thead th[data-dui-sortable]:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--ds-accent);
+}
+/* caret: neutral while unsorted, accent when active */
+.tablewrap thead th[data-dui-sortable]::after {
+  content: "";
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  /* a 12px chevron reads at any zoom; a 7px CSS triangle did not */
+  background: currentColor;
+  color: var(--ds-ink-2);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center/12px no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center/12px no-repeat;
+  opacity: .7;
+  transition: transform var(--ds-dur-2) var(--ds-ease-spring),
+              opacity var(--ds-dur-1) var(--ds-ease),
+              color var(--ds-dur-1) var(--ds-ease);
+}
+.tablewrap thead th[data-dui-sortable]:hover::after { opacity: 1; color: var(--ds-ink); }
+.tablewrap thead th[data-dui-sort="asc"]::after {
+  transform: rotate(180deg);
+  opacity: 1;
+  color: var(--ds-accent);
+}
+.tablewrap thead th[data-dui-sort="desc"]::after {
+  transform: rotate(0deg);
+  opacity: 1;
+  color: var(--ds-accent);
+}
+
+/* ---- body rows -----------------------------------------------------------
+   Hover used to recolour only the td background, which left the sticky first
+   column and the row border looking detached. Move the tint to the row and
+   add a leading accent bar so the eye can track a wide row. */
+.tablewrap tbody tr {
+  position: relative;
+  transition: background-color var(--ds-dur-1) var(--ds-ease);
+}
+.tablewrap tbody td,
+.tablewrap tbody th {
+  transition: color var(--ds-dur-1) var(--ds-ease);
+  vertical-align: middle;
+}
+.tablewrap tbody tr:hover > td,
+.tablewrap tbody tr:hover > th {
+  background: color-mix(in srgb, var(--ds-accent) 4%, var(--ds-surface-2)) !important;
+  color: var(--ds-ink) !important;
+}
+/* the accent rail lives on the first cell so it survives border-collapse */
+.tablewrap tbody tr:hover > td:first-child {
+  box-shadow: inset 3px 0 0 var(--ds-accent-line);
+}
+
+/* keyboard parity: a focused row must look hovered */
+.tablewrap tbody tr:focus-visible {
+  outline: none;
+}
+.tablewrap tbody tr:focus-visible > td {
+  background: var(--ds-surface-2) !important;
+}
+.tablewrap tbody tr:focus-visible > td:first-child {
+  box-shadow: inset 3px 0 0 var(--ds-accent);
+}
+
+/* selected row (checkbox / master-detail) */
+.tablewrap tbody tr[aria-selected="true"] > td {
+  background: color-mix(in srgb, var(--ds-accent) 8%, transparent) !important;
+}
+
+/* ---- numeric columns ----------------------------------------------------
+   `data-dui-num` is inferred by data-ui.js from the header label (Capacity,
+   Qty, Points, Fine, Total…). Tabular figures stop numbers from shifting
+   horizontally between rows, which is the main reason a data table "wobbles". */
+.tablewrap [data-dui-num] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  white-space: nowrap;
+}
+.tablewrap thead th[data-dui-num] { text-align: right; }
+
+/* ---- first-column emphasis ---------------------------------------------
+   Every one of these tables leads with an identifier (Venue, Reference,
+   Student, User, Violation). It should read as the row's title. */
+.tablewrap tbody td:first-child > strong,
+.tablewrap tbody td:first-child > .mono {
+  color: var(--ds-ink);
+  font-weight: 650;
+}
+
+/* ---- cell micro-patterns ----------------------------------------------- */
+
+/* a second line inside a cell (the .meta sub-label) */
+.tablewrap tbody td .meta,
+.tablewrap tbody td small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--ds-ink-3);
+  letter-spacing: 0;
+  text-transform: none;
+}
+/* reference codes read as data, not prose */
+.tablewrap .mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: -.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* action cells: buttons should not wrap onto three lines in a narrow column */
+.tablewrap tbody td:last-child {
+  white-space: nowrap;
+}
+/* The app's `.btn` is display:block (it is designed for forms), so three of
+   them stacked vertically and tripled the row height. In a table cell they are
+   inline actions — restore the flow without changing the component itself. */
+.tablewrap tbody td:last-child .btn,
+.tablewrap tbody td:last-child button,
+.tablewrap tbody td:last-child a.btn {
+  display: inline-flex !important;
+  align-items: center;
+  vertical-align: middle;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 28px;
+  padding: 0 10px !important;
+  font-size: 10.5px !important;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+.tablewrap tbody td:last-child > * + * { margin-left: 6px !important; }
+
+/* ---- expanded / detail rows -------------------------------------------- */
+.tablewrap tbody tr.venue-detail-row > td,
+.tablewrap tbody tr[data-dui-detail] > td {
+  background: var(--ds-surface-2) !important;
+  padding: 0 !important;
+  border-bottom: 1px solid var(--ds-line) !important;
+}
+.tablewrap tbody tr.venue-detail-row:hover > td,
+.tablewrap tbody tr[data-dui-detail]:hover > td {
+  background: var(--ds-surface-2) !important; /* detail rows do not hover-tint */
+}
+
+/* chevron on expandable rows */
+.row-chevron {
+  display: inline-block;
+  margin-right: 7px;
+  font-size: 15px;
+  line-height: 1;
+  color: var(--ds-ink-4);
+  transition: transform var(--ds-dur-2) var(--ds-ease-spring),
+              color var(--ds-dur-1) var(--ds-ease);
+  transform-origin: 50% 55%;
+}
+.row-chevron.open {
+  transform: rotate(90deg);
+  color: var(--ds-accent);
+}
+.tablewrap tbody tr:hover .row-chevron { color: var(--ds-ink-2); }
+
+/* ---- compact density once a table is scrolling -------------------------
+   When the wrapper is narrower than the table the row height was generous,
+   which pushed the last columns off-screen. Tighten the rhythm instead. */
+.tablewrap[data-dui-scroll] tbody td,
+.tablewrap[data-dui-scroll] tbody th { padding: 11px 12px !important; }
+.tablewrap[data-dui-scroll] thead th { padding: 10px 12px !important; }
+
+/* ==========================================================================
+   2. TABLE TOOLBAR (sort / filter / count)
+   ==========================================================================
+   Built by data-ui.js only when a table has ≥2 rows and no existing search
+   input in the same section, so it never duplicates the venue/reservation
+   filters that the app already ships.
+   ========================================================================= */
+.dui-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--ds-line);
+  background: var(--ds-surface);
+}
+.dui-toolbar__search {
+  position: relative;
+  flex: 1 1 180px;
+  min-width: 150px;
+  max-width: 300px;
+}
+.dui-toolbar__search input {
+  width: 100%;
+  height: 32px;
+  padding: 0 10px 0 30px !important;
+  font-size: 12px !important;
+  border-radius: var(--ds-r-sm) !important;
+  background: var(--ds-surface-2) !important;
+  border: 1px solid var(--ds-line) !important;
+  color: var(--ds-ink) !important;
+}
+.dui-toolbar__search input:focus {
+  border-color: var(--ds-accent) !important;
+  background: var(--ds-surface) !important;
+  box-shadow: 0 0 0 3px var(--ds-accent-soft) !important;
+}
+.dui-toolbar__search svg {
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 14px;
+  color: var(--ds-ink-4);
+  pointer-events: none;
+}
+.dui-toolbar__count {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ds-ink-3);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.dui-toolbar__count b {
+  color: var(--ds-ink);
+  font-weight: 650;
+}
+.dui-toolbar__spacer { flex: 1 1 auto; }
+.dui-toolbar__btn {
+  height: 30px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ds-ink-2);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-r-xs);
+  cursor: pointer;
+  transition: background-color var(--ds-dur-1) var(--ds-ease),
+              color var(--ds-dur-1) var(--ds-ease),
+              border-color var(--ds-dur-1) var(--ds-ease);
+}
+.dui-toolbar__btn:hover {
+  background: var(--ds-surface-3);
+  color: var(--ds-ink);
+  border-color: var(--ds-ink-4);
+}
+.dui-toolbar__btn[aria-pressed="true"] {
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent);
+  border-color: var(--ds-accent-line);
+}
+
+/* filtered-out rows and the no-match row */
+.tablewrap tbody tr[data-dui-hidden] { display: none; }
+.tablewrap tbody tr.dui-no-match > td {
+  padding: 34px 16px !important;
+  text-align: center;
+  color: var(--ds-ink-3);
+  font-size: 12.5px;
+}
+
+/* ==========================================================================
+   3. STATUS BADGES & INDICATORS
+   ==========================================================================
+   The app ships .badge.green / .amber / .red / .blue (and .ok/.warn/.bad in
+   the design system). They had no shared shape. This unifies them and adds a
+   leading dot so colour is never the only signal (colour-blind safety).
+   ========================================================================= */
+.badge,
+.dv-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.6;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.badge::before,
+.dv-status::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .85;
+  flex: 0 0 auto;
+}
+.dv-status::before { display: none; } /* dv-status draws its own <i> */
+
+/* map the legacy palette names onto the token set so both families agree */
+.badge.green, .badge.success, .badge.available, .badge.ok {
+  background: color-mix(in srgb, var(--ds-ok) 12%, transparent) !important;
+  color: var(--ds-ok) !important;
+  border-color: color-mix(in srgb, var(--ds-ok) 30%, transparent) !important;
+}
+.badge.amber, .badge.warn, .badge.warning {
+  background: color-mix(in srgb, var(--ds-warn) 14%, transparent) !important;
+  color: var(--ds-warn) !important;
+  border-color: color-mix(in srgb, var(--ds-warn) 32%, transparent) !important;
+}
+.badge.red, .badge.danger, .badge.bad {
+  background: color-mix(in srgb, var(--ds-bad) 12%, transparent) !important;
+  color: var(--ds-bad) !important;
+  border-color: color-mix(in srgb, var(--ds-bad) 30%, transparent) !important;
+}
+.badge.blue, .badge.info {
+  background: color-mix(in srgb, var(--ds-info) 11%, transparent) !important;
+  color: var(--ds-info) !important;
+  border-color: color-mix(in srgb, var(--ds-info) 28%, transparent) !important;
+}
+
+/* inline status pair (dot + label) used inside cells */
+.status-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  white-space: nowrap;
+}
+.status-inline i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  background: var(--ds-ink-4);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-ink-4) 14%, transparent);
+}
+.status-inline.available { color: var(--ds-ok); }
+.status-inline.available i {
+  background: var(--ds-ok);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-ok) 16%, transparent);
+}
+.status-inline.closed { color: var(--ds-bad); }
+.status-inline.closed i {
+  background: var(--ds-bad);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-bad) 14%, transparent);
+}
+
+/* availability pulse — only where the value is live state */
+@media (prefers-reduced-motion: no-preference) {
+  .status-inline.available i { animation: dui-pulse-ok 2.6s ease-in-out infinite; }
+}
+@keyframes dui-pulse-ok {
+  0%, 100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-ok) 16%, transparent); }
+  50%      { box-shadow: 0 0 0 5px color-mix(in srgb, var(--ds-ok) 6%, transparent); }
+}
+
+/* status action buttons in table cells (Close venue / Set available) */
+.status-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  border-radius: var(--ds-r-xs);
+  border: 1px solid var(--ds-line-strong);
+  background: var(--ds-surface);
+  color: var(--ds-ink-2);
+  cursor: pointer;
+  transition: background-color var(--ds-dur-1) var(--ds-ease),
+              color var(--ds-dur-1) var(--ds-ease),
+              border-color var(--ds-dur-1) var(--ds-ease),
+              transform var(--ds-dur-1) var(--ds-ease);
+}
+.status-action i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.status-action:hover { transform: translateY(-1px); }
+.status-action.close-action:hover {
+  background: color-mix(in srgb, var(--ds-bad) 7%, transparent);
+  color: var(--ds-bad);
+  border-color: color-mix(in srgb, var(--ds-bad) 32%, transparent);
+}
+.status-action.open-action:hover {
+  background: color-mix(in srgb, var(--ds-ok) 7%, transparent);
+  color: var(--ds-ok);
+  border-color: color-mix(in srgb, var(--ds-ok) 32%, transparent);
+}
+
+/* space chips inside an expanded venue row */
+.space-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.space-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: var(--ds-r-pill);
+  border: 1px solid var(--ds-line);
+  background: var(--ds-surface);
+  font-size: 11px;
+  color: var(--ds-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.space-chip i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ds-ink-4);
+}
+.space-chip b {
+  margin-left: 2px;
+  font-weight: 600;
+  font-size: 10px;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--ds-ink-3);
+}
+.space-chip.available i { background: var(--ds-ok); }
+.space-chip.available b { color: var(--ds-ok); }
+.space-chip.closed i,
+.space-chip.maintenance i { background: var(--ds-warn); }
+.space-chip.closed b,
+.space-chip.maintenance b { color: var(--ds-warn); }
+
+/* ==========================================================================
+   4. CARDS & STAT TILES
+   ========================================================================== */
+/* venue / equipment cards: give the accent edge a real hierarchy and a body
+   rhythm instead of a wall of equal-weight text */
+.venue-card,
+.equipment-card {
+  position: relative;
+  padding: 15px 16px 15px 18px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.venue-card > strong,
+.equipment-card > strong,
+.venue-card h3,
+.equipment-card h3 {
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 650;
+  letter-spacing: -.015em;
+  color: var(--ds-ink);
+  line-height: 1.3;
+  margin: 0;
+}
+.venue-card .meta,
+.equipment-card .meta {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ds-ink-3);
+}
+.venue-card .card-foot,
+.equipment-card .card-foot {
+  margin-top: 8px;
+  padding-top: 9px;
+  border-top: 1px solid var(--ds-line-faint);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* KPI tiles: the number is the message, the label is support */
+.stat strong,
+.stat .value {
+  font-size: 27px;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+.stat small,
+.stat .stat-meta {
+  font-family: var(--font-mono);
+  font-size: 10px !important;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ds-ink-3);
+}
+/* the counting state should not visually jitter */
+.stat .is-counting { will-change: contents; }
+
+.dv-kpi {
+  transition: box-shadow var(--ds-dur-2) var(--ds-ease),
+              border-color var(--ds-dur-2) var(--ds-ease),
+              transform var(--ds-dur-2) var(--ds-ease);
+}
+.dv-kpi:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--ds-e2);
+  border-color: var(--ds-line-strong);
+}
+.dv-kpi-body > b {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* equipment stock meter inside a card */
+.stock-bar,
+[class*="stock"] > i {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   5. MEDIA / IMAGES
+   ==========================================================================
+   Rules applied by markup the app already uses, plus `data-dui-media` which
+   data-ui.js sets on every <img> it finds. The frame is a CSS slot so an
+   image and its fallback occupy identical space — no layout shift on error.
+   ========================================================================= */
+[data-dui-media] {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: transform var(--ds-dur-3) var(--ds-ease),
+              opacity var(--ds-dur-3) var(--ds-ease),
+              filter var(--ds-dur-3) var(--ds-ease);
+  /* pre-decode state: fades in, never pops in at full weight */
+  opacity: 0;
+}
+[data-dui-media][data-dui-loaded] { opacity: 1; }
+
+.media-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--ds-r-md);
+  background: var(--ds-surface-3);
+  /* prevents the 1px white hairline some browsers draw under inline images */
+  line-height: 0;
+}
+.media-frame > img { border-radius: inherit; }
+
+/* hover zoom — only inside a hover-capable pointer */
+@media (hover: hover) and (pointer: fine) {
+  .media-zoom:hover [data-dui-media],
+  .media-frame.is-zoom:hover [data-dui-media] {
+    transform: scale(1.045);
+  }
+  .venue-card:hover [data-dui-media],
+  .equipment-card:hover [data-dui-media] { transform: scale(1.03); }
+  /* any media inside a link-like card gets a scrim lift */
+  .media-zoom:hover .media-scrim { opacity: 1; }
+}
+.media-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(6, 8, 12, .55), transparent 62%);
+  opacity: 0;
+  transition: opacity var(--ds-dur-2) var(--ds-ease);
+  pointer-events: none;
+  display: flex;
+  align-items: flex-end;
+  padding: 10px 12px;
+  color: #fff;
+  font-size: 11px;
+  letter-spacing: .04em;
+  z-index: 2;
+}
+
+/* expand affordance on clickable media */
+.media-frame[data-dui-lightbox] { cursor: zoom-in; }
+.media-frame[data-dui-lightbox]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ds-surface), 0 0 0 4px var(--ds-accent);
+}
+.media-frame[data-dui-lightbox]::after {
+  content: "";
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--ds-r-xs);
+  background: rgba(8, 10, 14, .62) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7'/%3E%3C/svg%3E") center/12px no-repeat;
+  opacity: 0;
+  transform: scale(.9);
+  transition: opacity var(--ds-dur-2) var(--ds-ease),
+              transform var(--ds-dur-2) var(--ds-ease-spring);
+  z-index: 3;
+}
+.media-frame[data-dui-lightbox]:hover::after,
+.media-frame[data-dui-lightbox]:focus-visible::after {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* ---- fallback tile ------------------------------------------------------
+   Rendered by data-ui.js when an <img> fails to load. Same box as the image,
+   so nothing reflows. */
+.dui-media-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  min-height: 84px;
+  background:
+    repeating-linear-gradient(135deg,
+      var(--ds-surface-3) 0 9px,
+      var(--ds-surface-2) 9px 18px);
+  color: var(--ds-ink-4);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  text-align: center;
+  border-radius: inherit;
+}
+.dui-media-fallback svg { width: 20px; height: 20px; opacity: .7; }
+
+/* ---- lightbox ----------------------------------------------------------- */
+.dui-lb {
+  position: fixed;
+  inset: 0;
+  z-index: 9800;
+  display: grid;
+  place-items: center;
+  padding: 4vmin;
+  background: rgba(6, 8, 12, .82);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity var(--ds-dur-2) var(--ds-ease);
+}
+.dui-lb.is-open { opacity: 1; }
+.dui-lb__fig {
+  margin: 0;
+  max-width: min(1100px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  transform: scale(.97);
+  transition: transform var(--ds-dur-3) var(--ds-ease-spring);
+}
+.dui-lb.is-open .dui-lb__fig { transform: scale(1); }
+.dui-lb__img {
+  max-width: 100%;
+  max-height: 82vh;
+  border-radius: var(--ds-r-sm);
+  box-shadow: 0 32px 80px -24px rgba(0, 0, 0, .6);
+  background: var(--ds-surface);
+}
+.dui-lb__cap {
+  color: rgba(255, 255, 255, .82);
+  font-size: 11.5px;
+  letter-spacing: .03em;
+  text-align: center;
+  max-width: 60ch;
+  line-height: 1.5;
+}
+.dui-lb__close,
+.dui-lb__nav {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .22);
+  background: rgba(14, 18, 26, .7);
+  color: #fff;
+  cursor: pointer;
+  transition: background-color var(--ds-dur-1) var(--ds-ease),
+              transform var(--ds-dur-1) var(--ds-ease);
+}
+.dui-lb__close:hover,
+.dui-lb__nav:hover { background: rgba(30, 38, 52, .92); transform: scale(1.06); }
+.dui-lb__close { top: 16px; right: 16px; }
+.dui-lb__nav.prev { left: 16px; top: 50%; margin-top: -19px; }
+.dui-lb__nav.next { right: 16px; top: 50%; margin-top: -19px; }
+.dui-lb__nav[hidden] { display: none; }
+
+/* ==========================================================================
+   6. AVATARS & PROFILE
+   ========================================================================== */
+.header-avatar,
+.profile-avatar,
+[class*="avatar"] {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  font-family: var(--font-display);
+  font-weight: 650;
+  letter-spacing: -.02em;
+  /* deterministic tint so every user's initials tile is stable app-wide */
+  background: linear-gradient(160deg,
+    color-mix(in srgb, var(--ds-accent) 16%, var(--ds-surface-3)),
+    var(--ds-surface-3));
+  color: var(--ds-ink);
+  border: 1px solid var(--ds-line);
+  box-shadow: var(--ds-rim);
+  overflow: hidden;
+  flex: 0 0 auto;
+  position: relative;
+}
+.header-avatar {
+  width: 30px;
+  height: 30px;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+.profile-avatar {
+  width: 84px;
+  height: 84px;
+  font-size: 28px;
+  text-transform: uppercase;
+}
+.profile-avatar img,
+[class*="avatar"] img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+/* online / verified ring */
+.avatar-ring-active {
+  box-shadow: 0 0 0 2px var(--ds-surface),
+              0 0 0 4px color-mix(in srgb, var(--ds-ok) 60%, transparent);
+}
+
+.profile-avatar-button { position: relative; }
+.profile-avatar-edit {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line-strong);
+  color: var(--ds-ink-2);
+  cursor: pointer;
+  box-shadow: var(--ds-e1);
+  transition: transform var(--ds-dur-1) var(--ds-ease-spring),
+              color var(--ds-dur-1) var(--ds-ease),
+              border-color var(--ds-dur-1) var(--ds-ease);
+}
+.profile-avatar-edit:hover {
+  transform: scale(1.08);
+  color: var(--ds-accent);
+  border-color: var(--ds-accent-line);
+}
+
+/* ---- profile field groups ----------------------------------------------
+   `.profile-fields` was an undifferentiated grid of label/value pairs. Split
+   into readable rows with a label column that does not compete with the value. */
+.profile-fields {
+  display: grid;
+  gap: 1px;
+  background: var(--ds-line-faint);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-sm);
+  overflow: hidden;
+}
+.profile-fields > div,
+.profile-fields > .field {
+  display: grid;
+  grid-template-columns: minmax(110px, 168px) 1fr;
+  gap: 12px;
+  align-items: baseline;
+  padding: 11px 14px;
+  background: var(--ds-surface);
+}
+.profile-fields > div > span:first-child,
+.profile-fields > .field > label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ds-ink-3);
+  margin: 0;
+}
+.profile-fields > div > strong,
+.profile-fields > .field > strong {
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--ds-ink);
+  word-break: break-word;
+}
+@media (max-width: 560px) {
+  .profile-fields > div,
+  .profile-fields > .field {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+}
+
+/* verification card */
+.verification-card {
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-md);
+  background: var(--ds-surface-2);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ==========================================================================
+   7. CHART REFINEMENT
+   ==========================================================================
+   The chart primitives already exist (window.dv). This layer fixes the things
+   that made them hard to read: no hover feedback, fractional grid lines, a
+   legend that competed with the data, and no shared typographic scale.
+   ========================================================================= */
+.dv-area svg { overflow: visible; }
+
+/* interactive dot: grows and rings on hover, with a real tooltip */
+.dv-dot {
+  transition: r var(--ds-dur-1) var(--ds-ease),
+              stroke-width var(--ds-dur-1) var(--ds-ease);
+  cursor: default;
+}
+.dv-dot:hover {
+  r: 2.2;
+  stroke-width: 1.8;
+  stroke: var(--ds-accent);
+}
+.dv-last {
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--ds-info) 55%, transparent));
+}
+
+/* columns: hover lifts the bar and brightens the value label */
+.dv-col {
+  cursor: default;
+  transition: transform var(--ds-dur-1) var(--ds-ease);
+}
+.dv-col-value {
+  transition: color var(--ds-dur-1) var(--ds-ease),
+              opacity var(--ds-dur-1) var(--ds-ease);
+  font-variant-numeric: tabular-nums;
+}
+.dv-col-bar {
+  transition: background-color var(--ds-dur-1) var(--ds-ease),
+              filter var(--ds-dur-1) var(--ds-ease);
+}
+.dv-col:hover .dv-col-value { color: var(--ds-ink); }
+.dv-col:hover .dv-col-bar { filter: brightness(1.08) saturate(1.1); }
+@media (prefers-reduced-motion: no-preference) {
+  .dv-col:hover { transform: translateY(-2px); }
+}
+
+/* grid lines: solid and quiet, labels legible against the card */
+.dv-grid-line {
+  border-top: 1px solid var(--ds-line-faint);
+}
+.dv-grid-line i {
+  background: var(--ds-surface);
+  color: var(--ds-ink-4);
+  font-size: 9.5px;
+  letter-spacing: .04em;
+  top: -6px;
+}
+
+/* bars: value column aligns right and never wraps */
+.dv-bar-val {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: color var(--ds-dur-1) var(--ds-ease);
+}
+.dv-bar-row {
+  transition: opacity var(--ds-dur-1) var(--ds-ease);
+}
+.dv-bars:hover .dv-bar-row { opacity: .62; }
+.dv-bars .dv-bar-row:hover { opacity: 1; }
+.dv-bar-track {
+  background: var(--ds-surface-3);
+  border-radius: var(--ds-r-pill);
+  overflow: hidden;
+}
+.dv-bar-fill { border-radius: var(--ds-r-pill); }
+
+/* donut: hovering a segment dims the others */
+.dv-donut-ring svg { overflow: visible; }
+.dv-seg {
+  transition: opacity var(--ds-dur-2) var(--ds-ease),
+              stroke-width var(--ds-dur-2) var(--ds-ease);
+}
+.dv-donut:hover .dv-seg { opacity: .42; }
+.dv-donut .dv-seg:hover { opacity: 1; stroke-width: 19; }
+.dv-legend-row {
+  border-radius: var(--ds-r-xs);
+  padding: 3px 5px;
+  margin: -3px -5px;
+  transition: background-color var(--ds-dur-1) var(--ds-ease);
+  cursor: default;
+}
+.dv-legend-row:hover { background: var(--ds-surface-2); }
+.dv-legend-row b { font-variant-numeric: tabular-nums; }
+
+/* chart card frame: consistent padding + a header that never wraps oddly */
+.chart-card {
+  padding: 16px 16px 14px !important;
+  gap: 12px;
+}
+.chart-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ds-line-faint);
+}
+.chart-title b {
+  font-size: 13.5px;
+  letter-spacing: -.01em;
+}
+.chart-title small {
+  font-size: 10.5px;
+  margin-top: 1px;
+}
+.chart-title .dv-meta {
+  font-size: 9.5px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding: 3px 7px;
+  border-radius: var(--ds-r-pill);
+  background: var(--ds-surface-2);
+  border: 1px solid var(--ds-line-faint);
+}
+
+/* tooltip shell shared by the dv hover handlers (data-ui.js) */
+.dui-chart-tip {
+  position: fixed;
+  z-index: 9700;
+  pointer-events: none;
+  padding: 6px 9px;
+  border-radius: var(--ds-r-xs);
+  /* --ds-mark flips to near-white in dark mode (it is a text-highlight token),
+     so it cannot be a tooltip plate. --ds-ink is the one token guaranteed to
+     contrast with the page in BOTH themes, and --ds-surface gives the label
+     the inverse colour. */
+  background: var(--ds-ink);
+  color: var(--ds-surface);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: .02em;
+  line-height: 1.45;
+  white-space: nowrap;
+  box-shadow: var(--ds-e3);
+  opacity: 0;
+  transform: translate(-50%, -118%) scale(.96);
+  transition: opacity var(--ds-dur-1) var(--ds-ease),
+              transform var(--ds-dur-1) var(--ds-ease);
+}
+.dui-chart-tip.is-on { opacity: 1; transform: translate(-50%, -128%) scale(1); }
+.dui-chart-tip b { font-weight: 700; }
+.dui-chart-tip i {
+  font-style: normal;
+  color: color-mix(in srgb, var(--ds-surface) 62%, transparent);
+  margin-left: 5px;
+}
+
+
+/* ==========================================================================
+   7b. AUDIT TIMELINE (the Audit Log is a card list, not a table)
+   ==========================================================================
+   #auditRows is a stack of .audit-entry divs: a mark, a title with a role
+   badge, a meta line and a detail line. It was rendered as a plain list with
+   1px bottom rules — no rhythm, no grouping, and the timestamp sat in the same
+   run of text as the actor. Turn it into a proper log: a rail, aligned times,
+   and the detail on its own line. */
+.audit-list {
+  position: relative;
+  display: grid;
+  gap: 0;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-md);
+  background: var(--ds-surface);
+  overflow: hidden;
+}
+.audit-entry {
+  position: relative;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 12px;
+  padding: 13px 16px 13px 14px !important;
+  border-bottom: 1px solid var(--ds-line-faint) !important;
+  transition: background-color var(--ds-dur-1) var(--ds-ease);
+}
+.audit-entry:last-child { border-bottom: 0 !important; }
+.audit-entry:hover { background: var(--ds-surface-2); }
+
+/* the rail: a vertical line joining every mark, drawn per entry */
+.audit-entry::before {
+  content: "";
+  position: absolute;
+  /* the rail must run through the DOT centre: padding-left 14px + 9px dot / 2
+     = 18.5px. It was placed at 26px (the grid track edge), which left the line
+     floating beside the dots instead of through them. */
+  left: 18px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  /* a 1px hairline at 16% alpha disappeared on a dark panel; 2px + a stronger
+     token reads as a deliberate rail in both themes */
+  background: var(--ds-line-strong);
+  z-index: 0;
+}
+.audit-entry:first-child::before { top: 18px; }
+.audit-entry:last-child::before { bottom: calc(100% - 18px); }
+
+.audit-mark {
+  width: 9px !important;
+  height: 9px !important;
+  margin-top: 5px !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: var(--ds-ink-4) !important;
+  box-shadow: 0 0 0 4px var(--ds-surface);
+  position: relative;
+  z-index: 2;
+}
+/* the newest entry is the "current" one — give it the accent ring */
+.audit-entry:first-child .audit-mark {
+  background: var(--ds-accent) !important;
+  box-shadow: 0 0 0 4px var(--ds-surface),
+              0 0 0 6px color-mix(in srgb, var(--ds-accent) 18%, transparent);
+}
+
+.audit-main { min-width: 0; }
+.audit-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.audit-title strong {
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 650;
+  letter-spacing: -.01em;
+  color: var(--ds-ink);
+}
+/* the actor/role pill sits beside the title, not as a loud badge */
+.audit-title .badge {
+  font-size: 9.5px !important;
+  padding: 1px 7px !important;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+/* meta line: "System · 11 · 2027-01-01 11:12:07" — the parts are worth
+   separating, so give it tabular figures and a quieter voice */
+.audit-entry .meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: .04em;
+  color: var(--ds-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.audit-entry .meta::before { content: ""; }
+
+.audit-detail {
+  margin-top: 6px;
+  padding: 5px 10px;
+  border-radius: var(--ds-r-xs);
+  /* a tinted strip with an accent edge reads as "record payload"; a full
+     border read as a form input */
+  background: color-mix(in srgb, var(--ds-surface-3) 70%, transparent);
+  border: 0;
+  border-left: 2px solid var(--ds-line-strong);
+  color: var(--ds-ink-2) !important;
+  font-size: 11.5px !important;
+  line-height: 1.45;
+  letter-spacing: 0 !important;
+  word-break: break-word;
+  font-family: var(--font-mono);
+}
+
+/* an empty audit list should not look like a broken table */
+.audit-list:empty::after,
+.audit-list > .empty-state { width: 100%; }
+
+@media (max-width: 560px) {
+  .audit-entry { grid-template-columns: 20px minmax(0, 1fr); padding: 12px 12px 12px 10px !important; }
+  .audit-entry::before { left: 15px; }
+  .audit-detail { font-size: 10.5px !important; }
+}
+
+
+/* --------------------------------------------------------------------------
+   3b. EQUIPMENT / VENUE CARD INTERNALS
+   --------------------------------------------------------------------------
+   The heading row is `display:flex; flex-wrap:nowrap`, so a long category
+   label plus an "Available" pill pushed the pill 18px past the card edge and
+   the card's `overflow:hidden` clipped it to "AVAILABL". Let the row wrap and
+   keep the pill from shrinking, so it always sits inside the card. */
+.equipment-card-heading {
+  /* one line: the category label truncates rather than pushing the status
+     pill onto a second row (which left card 1 ~24px taller than its siblings) */
+  flex-wrap: nowrap !important;
+  align-items: center;
+  justify-content: space-between;
+}
+.equipment-card-heading > :first-child {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.equipment-card .badge,
+.equipment-card-heading .badge {
+  flex: 0 0 auto;
+  max-width: 100%;
+  font-size: 9.5px !important;
+  padding: 3px 9px !important;
+  letter-spacing: .05em;
+  white-space: nowrap;
+}
+/* a card image is a fixed-ratio tile: never let the intrinsic file size
+   stretch the card, and crop to fill so the three cards read as a set */
+.equipment-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 11;
+  height: auto !important;
+  object-fit: cover;
+  border-radius: var(--ds-r-sm) var(--ds-r-sm) 0 0;
+  background: var(--ds-surface-2);
+}
+.equipment-card-body { min-width: 0; }
+
+/* ==========================================================================
+   8. FILE / DOCUMENT PRESENTATION
+   ==========================================================================
+   Verification rows currently print two raw filenames separated by a middle
+   dot. They become attachment chips with an extension glyph and a size, using
+   only the data already in the row.
+   ========================================================================= */
+.dui-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.dui-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 260px;
+  padding: 5px 10px 5px 6px;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-surface);
+  color: var(--ds-ink-2);
+  font-size: 11.5px;
+  line-height: 1.3;
+  text-decoration: none;
+  transition: border-color var(--ds-dur-1) var(--ds-ease),
+              background-color var(--ds-dur-1) var(--ds-ease),
+              transform var(--ds-dur-1) var(--ds-ease);
+}
+a.dui-file:hover,
+button.dui-file:hover {
+  border-color: var(--ds-line-strong);
+  background: var(--ds-surface-2);
+  transform: translateY(-1px);
+}
+.dui-file__ico {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  border-radius: var(--ds-r-xs);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  background: var(--ds-surface-3);
+  color: var(--ds-ink-2);
+  border: 1px solid var(--ds-line-faint);
+}
+/* type tint — the extension is the fastest recognisable signal */
+.dui-file[data-ext="pdf"] .dui-file__ico   { background: color-mix(in srgb, var(--ds-bad) 12%, transparent);  color: var(--ds-bad); }
+.dui-file[data-ext="img"] .dui-file__ico   { background: color-mix(in srgb, var(--ds-info) 12%, transparent); color: var(--ds-info); }
+.dui-file[data-ext="doc"] .dui-file__ico   { background: color-mix(in srgb, var(--ds-info) 12%, transparent); color: var(--ds-info); }
+.dui-file[data-ext="sheet"] .dui-file__ico { background: color-mix(in srgb, var(--ds-ok) 12%, transparent);   color: var(--ds-ok); }
+.dui-file[data-ext="arch"] .dui-file__ico  { background: color-mix(in srgb, var(--ds-warn) 14%, transparent); color: var(--ds-warn); }
+.dui-file__meta {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--ds-ink-4);
+  margin-top: 1px;
+}
+.dui-file__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 180px;
+}
+.dui-file--missing {
+  opacity: .72;
+  font-style: italic;
+}
+
+/* ==========================================================================
+   9. EMPTY / LOADING / ERROR STATES
+   ========================================================================== */
+.empty-state,
+.dv-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 34px 20px;
+  text-align: center;
+  border-radius: var(--ds-r-md);
+  background: var(--ds-surface-2);
+  border: 1px dashed var(--ds-line-strong);
+  color: var(--ds-ink-3);
+}
+.empty-state strong,
+.dv-empty b {
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 650;
+  letter-spacing: -.01em;
+  color: var(--ds-ink);
+}
+.empty-state > span,
+.dv-empty > span { font-size: 12px; line-height: 1.5; max-width: 46ch; }
+.empty-state .btn,
+.dv-empty .btn { margin-top: 4px; }
+/* inside a table cell the state should not double-pad */
+.tablewrap td > .empty-state,
+.tablewrap td > .dv-empty { padding: 26px 16px; background: none; border: 0; }
+
+/* skeletons: a moving sheen reads as "loading", a static grey reads as
+   "broken". Kept to opacity/transform so it costs nothing on the GPU. */
+.skeleton-line {
+  height: 9px;
+  border-radius: var(--ds-r-pill);
+  background: var(--ds-surface-3);
+  position: relative;
+  overflow: hidden;
+}
+.skeleton-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 2px 0;
+}
+.skeleton-line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg,
+    transparent, color-mix(in srgb, var(--ds-ink) 7%, transparent), transparent);
+  transform: translateX(-100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-line::after { animation: dui-sheen 1.35s var(--ds-ease) infinite; }
+}
+@keyframes dui-sheen {
+  100% { transform: translateX(100%); }
+}
+.mx-skel-line,
+.mx-skel-card { animation: dui-skel-pulse 1.5s ease-in-out infinite; }
+@keyframes dui-skel-pulse {
+  0%, 100% { opacity: .55; }
+  50%      { opacity: .9; }
+}
+
+/* ==========================================================================
+   10. RESPONSIVE TABLE MODE
+   ==========================================================================
+   Below 720px a 7-column table cannot work. Instead of hiding columns (which
+   would violate "do not remove information") each row becomes a stacked record
+   with the header label promoted from data-label. This is the same data, same
+   order, same actions — only the axis changes.
+   ========================================================================= */
+@media (max-width: 720px) {
+  .tablewrap { overflow: visible; }
+
+  /* The base stylesheet pins .tablewrap table to 560–720px so the columns stay
+     legible while scrolling. In stack mode there is nothing to scroll, and that
+     min-width would push every row past the viewport. */
+  .tablewrap table { min-width: 0 !important; width: 100% !important; }
+
+  .tablewrap table,
+  .tablewrap thead,
+  .tablewrap tbody,
+  .tablewrap tr,
+  .tablewrap th,
+  .tablewrap td { display: block; width: 100%; }
+
+  /* the header row becomes visually hidden but stays for screen readers */
+  .tablewrap thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .tablewrap tbody tr {
+    margin: 0 0 10px;
+    border: 1px solid var(--ds-line);
+    border-radius: var(--ds-r-md);
+    background: var(--ds-surface);
+    box-shadow: var(--ds-e1);
+    overflow: hidden;
+  }
+  .tablewrap tbody tr:last-child { margin-bottom: 0; }
+
+  .tablewrap tbody td {
+    display: grid;
+    grid-template-columns: 40% 1fr;
+    gap: 10px;
+    align-items: baseline;
+    padding: 9px 13px !important;
+    border-bottom: 1px solid var(--ds-line-faint) !important;
+    text-align: left !important;
+  }
+  .tablewrap tbody td:last-child { border-bottom: 0 !important; }
+
+  /* the label comes from the markup the renderers already emit */
+  .tablewrap tbody td[data-label]::before {
+    content: attr(data-label);
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--ds-ink-3);
+    align-self: center;
+  }
+  /* numeric cells stop being right-aligned once stacked */
+  .tablewrap [data-dui-num] {
+    text-align: left;
+    justify-self: start;
+  }
+
+  /* a full-width cell (detail row / empty state) spans the card */
+  .tablewrap tbody td[colspan] {
+    display: block;
+    padding: 0 !important;
+  }
+  .tablewrap tbody tr.venue-detail-row {
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+    margin-top: -10px;
+  }
+  .tablewrap tbody tr.venue-detail-row > td {
+    border: 1px solid var(--ds-line);
+    border-top: 0;
+    border-radius: 0 0 var(--ds-r-md) var(--ds-r-md);
+  }
+
+  /* hosts that never emitted data-label fall back to a stacked block */
+  .tablewrap tbody td:not([data-label]) {
+    display: block;
+    text-align: left !important;
+  }
+
+  /* the toolbar wraps to two rows on a phone */
+  .dui-toolbar { padding: 9px 10px; }
+  .dui-toolbar__search { flex: 1 1 100%; max-width: none; }
+
+  /* charts get more vertical room once the axis labels are rotated */
+  .chart-card { padding: 13px 12px 11px !important; }
+  .dv-kpi-grid { gap: 8px; }
+}
+
+@media (max-width: 430px) {
+  .dui-toolbar__count { display: none; }
+}
+
+/* ==========================================================================
+   11. PRINT
+   ==========================================================================
+   Tables are the most likely thing to be printed (audit logs, penalty
+   records). Sticky headers repeat correctly, hover tints are removed.
+   ========================================================================= */
+@media print {
+  .tablewrap { overflow: visible !important; box-shadow: none !important; }
+  .tablewrap thead th {
+    position: static;
+    background: #fff !important;
+    color: #000 !important;
+    border-bottom: 1px solid #999 !important;
+  }
+  .tablewrap tbody tr:hover > td { background: transparent !important; }
+  .tablewrap tbody tr:hover > td:first-child { box-shadow: none; }
+  .dui-toolbar,
+  .media-frame[data-dui-lightbox]::after { display: none !important; }
+  .badge, .dv-status { border: 1px solid #999 !important; background: #fff !important; color: #000 !important; }
+  [data-dui-media] { opacity: 1 !important; }
+}
