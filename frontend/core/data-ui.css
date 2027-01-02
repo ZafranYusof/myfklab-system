@@ -1539,6 +1539,28 @@ button.dui-file:hover {
 .dv-empty > span { font-size: 12px; line-height: 1.5; max-width: 46ch; }
 .empty-state .btn,
 .dv-empty .btn { margin-top: 4px; }
+/* the contextual empty state ships a 92px illustration, which made the block
+   281px tall for two lines of text and read as oversized. Cap it so the icon
+   is a quiet mark, not a hero image. */
+.empty-state-ill,
+.empty-state > img,
+.contextual-empty > img {
+  width: 56px !important;
+  height: 56px !important;
+  max-width: 56px;
+  object-fit: contain;
+  opacity: .85;
+  margin-bottom: 2px;
+}
+.empty-state > svg,
+.contextual-empty > svg {
+  width: 56px;
+  height: 56px;
+  opacity: .85;
+}
+/* the action button needs air so it never looks welded to the detail line */
+.empty-state .btn,
+.dv-empty .btn { margin-top: 10px !important; }
 /* inside a table cell the state should not double-pad */
 .tablewrap td > .empty-state,
 .tablewrap td > .dv-empty { padding: 26px 16px; background: none; border: 0; }
