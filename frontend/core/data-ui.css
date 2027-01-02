@@ -1552,12 +1552,21 @@ button.dui-file:hover {
   opacity: .85;
   margin-bottom: 2px;
 }
+/* the illustration is a span wrapper (.mfx-empty) holding a 100% svg, so
+   sizing the svg alone does nothing - the wrapper carries the 92px. */
 .empty-state > svg,
-.contextual-empty > svg {
-  width: 56px;
-  height: 56px;
+.contextual-empty > svg,
+.empty-state .mfx-empty,
+.empty-state .mfx,
+.contextual-empty .mfx-empty,
+.contextual-empty .mfx {
+  width: 56px !important;
+  height: 56px !important;
+  min-width: 56px;
   opacity: .85;
 }
+.empty-state .mfx-empty,
+.contextual-empty .mfx-empty { display: grid; place-items: center; }
 /* the action button needs air so it never looks welded to the detail line */
 .empty-state .btn,
 .dv-empty .btn { margin-top: 10px !important; }
