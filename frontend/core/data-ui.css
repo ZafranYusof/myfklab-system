@@ -530,6 +530,49 @@
 .space-chip.closed b,
 .space-chip.maintenance b { color: var(--ds-warn); }
 
+/* --------------------------------------------------------------------------
+   3b. EQUIPMENT / VENUE CARD INTERNALS
+   --------------------------------------------------------------------------
+   The heading row is `display:flex; flex-wrap:nowrap`, so a long category
+   label plus an "Available" pill pushed the pill 18px past the card edge and
+   the card's `overflow:hidden` clipped it to "AVAILABL". Let the row wrap and
+   keep the pill from shrinking, so it always sits inside the card. */
+.equipment-card-heading {
+  /* one line: the category label truncates rather than pushing the status
+     pill onto a second row (which left card 1 ~24px taller than its siblings) */
+  flex-wrap: nowrap !important;
+  align-items: center;
+  justify-content: space-between;
+}
+.equipment-card-heading > :first-child {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.equipment-card .badge,
+.equipment-card-heading .badge {
+  flex: 0 0 auto;
+  max-width: 100%;
+  font-size: 9.5px !important;
+  padding: 3px 9px !important;
+  letter-spacing: .05em;
+  white-space: nowrap;
+}
+/* a card image is a fixed-ratio tile: never let the intrinsic file size
+   stretch the card, and crop to fill so the three cards read as a set */
+.equipment-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 11;
+  height: auto !important;
+  object-fit: cover;
+  border-radius: var(--ds-r-sm) var(--ds-r-sm) 0 0;
+  background: var(--ds-surface-2);
+}
+.equipment-card-body { min-width: 0; }
+
 /* ==========================================================================
    4. CARDS & STAT TILES
    ========================================================================== */
@@ -1192,6 +1235,37 @@
 }
 
 /* an empty audit list should not look like a broken table */
+.audit-list > .empty {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 34px 20px !important;
+  text-align: center !important;
+  color: var(--ds-ink-3) !important;
+  font-size: 12.5px;
+  line-height: 1.5;
+  background:
+    radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--ds-accent) 7%, transparent), transparent 70%);
+}
+.audit-list > .empty::before {
+  content: "";
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px dashed var(--ds-line-strong);
+  background:
+    linear-gradient(var(--ds-ink-4), var(--ds-ink-4)) center/1px 10px no-repeat,
+    linear-gradient(var(--ds-ink-4), var(--ds-ink-4)) center/10px 1px no-repeat;
+  opacity: .8;
+}
+/* the empty message replaces the entry list, so drop the card chrome */
+.audit-list:has(> .empty) {
+  border-style: dashed;
+  background: transparent;
+}
+
 .audit-list:empty::after,
 .audit-list > .empty-state { width: 100%; }
 
@@ -1201,49 +1275,6 @@
   .audit-detail { font-size: 10.5px !important; }
 }
 
-
-/* --------------------------------------------------------------------------
-   3b. EQUIPMENT / VENUE CARD INTERNALS
-   --------------------------------------------------------------------------
-   The heading row is `display:flex; flex-wrap:nowrap`, so a long category
-   label plus an "Available" pill pushed the pill 18px past the card edge and
-   the card's `overflow:hidden` clipped it to "AVAILABL". Let the row wrap and
-   keep the pill from shrinking, so it always sits inside the card. */
-.equipment-card-heading {
-  /* one line: the category label truncates rather than pushing the status
-     pill onto a second row (which left card 1 ~24px taller than its siblings) */
-  flex-wrap: nowrap !important;
-  align-items: center;
-  justify-content: space-between;
-}
-.equipment-card-heading > :first-child {
-  min-width: 0;
-  flex: 1 1 auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.equipment-card .badge,
-.equipment-card-heading .badge {
-  flex: 0 0 auto;
-  max-width: 100%;
-  font-size: 9.5px !important;
-  padding: 3px 9px !important;
-  letter-spacing: .05em;
-  white-space: nowrap;
-}
-/* a card image is a fixed-ratio tile: never let the intrinsic file size
-   stretch the card, and crop to fill so the three cards read as a set */
-.equipment-image {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 11;
-  height: auto !important;
-  object-fit: cover;
-  border-radius: var(--ds-r-sm) var(--ds-r-sm) 0 0;
-  background: var(--ds-surface-2);
-}
-.equipment-card-body { min-width: 0; }
 
 /* ==========================================================================
    8. FILE / DOCUMENT PRESENTATION

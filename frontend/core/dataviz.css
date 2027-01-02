@@ -12,18 +12,18 @@
    stacking — the number carries the weight, not the effects.              */
 .dv-kpi{
   display:flex;align-items:flex-start;gap:11px;
-  padding:14px 15px;background:#fff;border:1px solid var(--line);
-  border-left:3px solid var(--blue);position:relative;
+  padding:14px 15px;background:var(--ds-surface);border:1px solid var(--line);
+  border-left:3px solid var(--ds-accent);position:relative;
 }
 .dv-kpi.is-good{border-left-color:var(--green)}
-.dv-kpi.is-warn{border-left-color:#9a6a12}
+.dv-kpi.is-warn{border-left-color:var(--ds-warn)}
 .dv-kpi.is-bad{border-left-color:var(--red)}
 .dv-kpi-icon{
   width:28px;height:28px;display:grid;place-items:center;flex:0 0 auto;
-  background:rgba(0,51,160,.08);color:var(--blue);border-radius:4px;
+  background:color-mix(in srgb, var(--ds-accent) 10%, transparent);color:var(--ds-accent);border-radius:4px;
 }
 .dv-kpi.is-good .dv-kpi-icon{background:rgba(0,122,61,.09);color:var(--green)}
-.dv-kpi.is-warn .dv-kpi-icon{background:rgba(154,106,18,.10);color:#8a5f10}
+.dv-kpi.is-warn .dv-kpi-icon{background:rgba(154,106,18,.10);color:var(--ds-warn)}
 .dv-kpi.is-bad  .dv-kpi-icon{background:rgba(176,0,32,.08);color:var(--red)}
 .dv-kpi-body{display:flex;flex-direction:column;gap:2px;min-width:0}
 .dv-kpi-body>b{
@@ -41,8 +41,8 @@
   font-size:var(--text-3xs);font-weight:var(--weight-bold);letter-spacing:0;
   padding:2px 6px;border-radius:3px;white-space:nowrap;
 }
-.dv-kpi-delta.up{background:rgba(0,122,61,.10);color:#00602f}
-.dv-kpi-delta.down{background:rgba(176,0,32,.09);color:#8f001a}
+.dv-kpi-delta.up{background:rgba(0,122,61,.10);color:var(--ds-ok)}
+.dv-kpi-delta.down{background:rgba(176,0,32,.09);color:var(--ds-bad)}
 
 /* ---- empty state -------------------------------------------------------
    Takes the chart's own height so the card does not collapse when data is
@@ -53,7 +53,7 @@
   border:1px dashed var(--line);background:
     repeating-linear-gradient(-45deg,transparent,transparent 6px,rgba(15,23,42,.018) 6px,rgba(15,23,42,.018) 12px);
 }
-.dv-empty-icon{color:#94a3b8;line-height:0}
+.dv-empty-icon{color:var(--ds-ink-4);line-height:0}
 .dv-empty b{
   font-family:var(--font-display);font-size:var(--text-sm);
   font-weight:var(--weight-semibold);letter-spacing:var(--track-snug);color:var(--ink);
@@ -67,15 +67,15 @@
 .dv-area svg{width:100%;height:120px;display:block;overflow:visible}
 .dv-baseline{stroke:var(--line);stroke-width:.6}
 .dv-line{
-  fill:none;stroke:var(--blue);stroke-width:1.4;
+  fill:none;stroke:var(--ds-accent);stroke-width:1.4;
   stroke-linejoin:round;stroke-linecap:round;
   vector-effect:non-scaling-stroke;
   stroke-dasharray:400;stroke-dashoffset:0;
 }
 html.mx-motion-on .dv-line{animation:dv-line-in 1s cubic-bezier(.3,.7,.3,1) both}
 @keyframes dv-line-in{from{stroke-dashoffset:400}to{stroke-dashoffset:0}}
-.dv-dot{fill:#fff;stroke:var(--blue);stroke-width:1;vector-effect:non-scaling-stroke}
-.dv-last{fill:var(--blue);stroke:#fff;stroke-width:1.4;vector-effect:non-scaling-stroke}
+.dv-dot{fill:var(--ds-surface);stroke:var(--ds-accent);stroke-width:1;vector-effect:non-scaling-stroke}
+.dv-last{fill:var(--ds-accent);stroke:var(--ds-surface);stroke-width:1.4;vector-effect:non-scaling-stroke}
 html.mx-motion-on .dv-last{animation:dv-pulse 2.4s ease-in-out infinite}
 @keyframes dv-pulse{0%,100%{r:1.8}50%{r:2.6}}
 .dv-area-foot{
@@ -116,14 +116,14 @@ html.mx-motion-on .dv-last{animation:dv-pulse 2.4s ease-in-out infinite}
   color:var(--ink);line-height:1;font-variant-numeric:tabular-nums;
 }
 .dv-col-bar{
-  width:100%;height:var(--dv-h);min-height:2px;background:var(--blue);
-  border-top:2px solid #0033a0;transform-origin:bottom;
+  width:100%;height:var(--dv-h);min-height:2px;background:var(--ds-accent);
+  border-top:2px solid var(--ds-accent);transform-origin:bottom;
 }
 html.mx-motion-on .dv-col-bar{animation:dv-bar-grow .55s cubic-bezier(.22,.72,.2,1) var(--dv-d) both}
 @keyframes dv-bar-grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
-.dv-col:hover .dv-col-bar{background:var(--red);border-top-color:#8f001a}
+.dv-col:hover .dv-col-bar{background:var(--red);border-top-color:var(--ds-bad)}
 .dv-col-label{
-  font-family:var(--font-mono);font-size:var(--text-3xs);color:#55606e;
+  font-family:var(--font-mono);font-size:var(--text-3xs);color:var(--ds-ink-3);
   white-space:nowrap;transform:rotate(-40deg);transform-origin:top center;
   margin-top:6px;letter-spacing:0;
 }
@@ -142,9 +142,9 @@ html.mx-motion-on .dv-col-bar{animation:dv-bar-grow .55s cubic-bezier(.22,.72,.2
   font-family:var(--font-mono);font-size:var(--text-3xs);font-weight:var(--weight-semibold);
   color:var(--muted);white-space:nowrap;letter-spacing:0;font-variant-numeric:tabular-nums;
 }
-.dv-bar-track{height:9px;background:#f1f4f8;border-radius:2px;overflow:hidden}
+.dv-bar-track{height:9px;background:var(--ds-surface-2);border-radius:2px;overflow:hidden}
 .dv-bar-fill{
-  display:block;height:100%;width:var(--dv-w);background:var(--dv-c,var(--blue));
+  display:block;height:100%;width:var(--dv-w);background:var(--dv-c,var(--ds-accent));
   border-radius:2px;transform-origin:left;
 }
 html.mx-motion-on .dv-bar-fill{animation:dv-bar-in .6s cubic-bezier(.22,.72,.2,1) var(--dv-d) both}
@@ -155,7 +155,7 @@ html.mx-motion-on .dv-bar-fill{animation:dv-bar-in .6s cubic-bezier(.22,.72,.2,1
 .dv-donut{display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:center;min-height:150px}
 .dv-donut-ring{position:relative;width:132px;height:132px;flex:0 0 auto}
 .dv-donut-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-.dv-donut-base{fill:none;stroke:#f1f4f8;stroke-width:16}
+.dv-donut-base{fill:none;stroke:var(--ds-surface-2);stroke-width:16}
 .dv-seg{fill:none;stroke-width:16;stroke-linecap:butt;stroke-dasharray:var(--dv-dash);stroke-dashoffset:var(--dv-off)}
 html.mx-motion-on .dv-seg{animation:dv-seg-in .8s cubic-bezier(.3,.7,.3,1) both}
 @keyframes dv-seg-in{from{opacity:0}to{opacity:1}}
@@ -194,20 +194,20 @@ html.mx-motion-on .dv-seg{animation:dv-seg-in .8s cubic-bezier(.3,.7,.3,1) both}
 }
 .dv-meter-head b i{font-style:normal;color:var(--muted);font-weight:var(--weight-regular)}
 .dv-meter-head b em{font-style:normal;color:var(--muted);font-size:var(--text-3xs);margin-left:3px}
-.dv-meter-track{height:7px;background:#f1f4f8;border-radius:2px;overflow:hidden}
+.dv-meter-track{height:7px;background:var(--ds-surface-2);border-radius:2px;overflow:hidden}
 .dv-meter-track>span{
   display:block;height:100%;width:var(--dv-w);background:var(--green);border-radius:2px;
   transform-origin:left;
 }
 .dv-meter.is-anim .dv-meter-track>span,
 .dv-meter-track>span.is-anim{animation:dv-bar-in .6s cubic-bezier(.22,.72,.2,1) both}
-.dv-meter-warn .dv-meter-track>span{background:#9a6a12}
+.dv-meter-warn .dv-meter-track>span{background:var(--ds-warn)}
 .dv-meter-bad  .dv-meter-track>span{background:var(--red)}
 
 /* ---- status pill ------------------------------------------------------ */
 .dv-status{
   display:inline-flex;align-items:center;gap:6px;padding:2px 8px 2px 7px;
-  border:1px solid var(--line);border-radius:999px;background:#fff;
+  border:1px solid var(--line);border-radius:999px;background:var(--ds-surface);
   font-family:var(--font-body);font-size:var(--text-3xs);font-weight:var(--weight-semibold);
   letter-spacing:var(--track-wider);text-transform:uppercase;line-height:1.5;color:var(--ink);
   white-space:nowrap;
@@ -215,13 +215,13 @@ html.mx-motion-on .dv-seg{animation:dv-seg-in .8s cubic-bezier(.3,.7,.3,1) both}
 .dv-status i{width:6px;height:6px;border-radius:50%;background:var(--muted);flex:0 0 auto}
 .dv-status.is-approved i,.dv-status.is-good i,.dv-status.is-completed i,.dv-status.is-available i{background:var(--green)}
 .dv-status.is-approved{border-color:rgba(0,122,61,.28);background:rgba(0,122,61,.05)}
-.dv-status.is-pending i{background:#9a6a12}
+.dv-status.is-pending i{background:var(--ds-warn)}
 .dv-status.is-pending{border-color:rgba(154,106,18,.30);background:rgba(154,106,18,.06)}
 .dv-status.is-checked-in i,.dv-status.is-checkedin i{background:var(--blueSoft)}
 .dv-status.is-overdue i,.dv-status.is-rejected i,.dv-status.is-missing i{background:var(--red)}
 .dv-status.is-overdue{border-color:rgba(176,0,32,.28);background:rgba(176,0,32,.05)}
 .dv-status.is-cancelled i{background:var(--muted)}
-.dv-status.is-occupied i{background:var(--blue)}
+.dv-status.is-occupied i{background:var(--ds-accent)}
 
 /* ---- timeline --------------------------------------------------------- */
 .dv-timeline{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
@@ -233,10 +233,10 @@ html.mx-motion-on .dv-seg{animation:dv-seg-in .8s cubic-bezier(.3,.7,.3,1) both}
 .dv-tl-item.is-last:before{display:none}
 .dv-tl-dot{
   width:17px;height:17px;border-radius:50%;display:grid;place-items:center;
-  background:#fff;border:1.5px solid var(--line);color:#fff;z-index:1;
+  background:var(--ds-surface);border:1.5px solid var(--line);color:var(--ds-surface);z-index:1;
 }
 .dv-tl-item.is-done .dv-tl-dot{background:var(--green);border-color:var(--green)}
-.dv-tl-item.is-current .dv-tl-dot{border-color:var(--blue);background:#fff;box-shadow:0 0 0 3px rgba(0,51,160,.12)}
+.dv-tl-item.is-current .dv-tl-dot{border-color:var(--ds-accent);background:var(--ds-surface);box-shadow:0 0 0 3px color-mix(in srgb, var(--ds-accent) 14%, transparent)}
 .dv-tl-item.is-bad .dv-tl-dot{background:var(--red);border-color:var(--red)}
 .dv-tl-body{display:flex;flex-direction:column;gap:1px;min-width:0}
 .dv-tl-body b{
@@ -260,7 +260,7 @@ html.mx-motion-on .dv-seg{animation:dv-seg-in .8s cubic-bezier(.3,.7,.3,1) both}
 .chart-title{align-items:center}
 .chart-title>div{display:flex;flex-direction:column;gap:1px;min-width:0}
 .chart-title .dv-title-row{display:flex;align-items:center;gap:8px}
-.chart-title .dv-title-icon{color:var(--blue);line-height:0}
+.chart-title .dv-title-icon{color:var(--ds-accent);line-height:0}
 .chart-title b{
   font-family:var(--font-display);font-size:var(--text-md);font-weight:var(--weight-semibold);
   letter-spacing:var(--track-snug);line-height:1.25;color:var(--ink);
@@ -286,7 +286,7 @@ html.mx-motion-on .dv-seg{animation:dv-seg-in .8s cubic-bezier(.3,.7,.3,1) both}
   .dv-col{height:112px}
   .dv-donut{gap:12px}
   .dv-donut-ring{width:112px;height:112px}
-  .dv-col-label{font-size:10.5px;color:#55606e}
+  .dv-col-label{font-size:10.5px;color:var(--ds-ink-3)}
 }
 
 /* ---- print ------------------------------------------------------------ */
@@ -309,10 +309,10 @@ html.mx-motion-on .dv-seg{animation:dv-seg-in .8s cubic-bezier(.3,.7,.3,1) both}
    grid sits behind the bars and is offset to clear the rotated day labels. */
 .dv-columns-wrap{position:relative;width:100%}
 .dv-grid{position:absolute;left:0;right:0;top:8px;height:132px;pointer-events:none}
-.dv-grid-line{position:absolute;left:0;right:0;border-top:1px dashed #e2e8f0}
+.dv-grid-line{position:absolute;left:0;right:0;border-top:1px dashed var(--ds-line)}
 .dv-grid-line i{
   position:absolute;left:0;top:-8px;font-family:var(--font-mono);font-size:var(--text-3xs);
-  font-style:normal;color:#94a3b8;background:#fff;padding:0 4px;line-height:1;
+  font-style:normal;color:var(--ds-ink-4);background:var(--ds-surface);padding:0 4px;line-height:1;
 }
 
 /* ---------- rotated axis labels must live inside the card ----------
@@ -351,8 +351,8 @@ html.mx-motion-on .dv-seg{animation:dv-seg-in .8s cubic-bezier(.3,.7,.3,1) both}
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1px;
-  background: #e6e9ef;
-  border: 1px solid #e6e9ef;
+  background: var(--ds-line);
+  border: 1px solid var(--ds-line);
   border-radius: 10px;
   overflow: hidden;
   margin: 14px 0 16px;
@@ -362,7 +362,7 @@ html.mx-motion-on .dv-seg{animation:dv-seg-in .8s cubic-bezier(.3,.7,.3,1) both}
   flex-direction: column;
   gap: 3px;
   padding: 13px 15px;
-  background: #fff;
+  background: var(--ds-surface);
   min-width: 0;
 }
 .report-metric b {
@@ -370,7 +370,7 @@ html.mx-motion-on .dv-seg{animation:dv-seg-in .8s cubic-bezier(.3,.7,.3,1) both}
   font-size: 19px;
   line-height: 1.15;
   font-weight: 700;
-  color: #0b0e13;
+  color: var(--ds-ink);
   letter-spacing: -.02em;
   font-variant-numeric: tabular-nums;
 }
@@ -380,7 +380,7 @@ html.mx-motion-on .dv-seg{animation:dv-seg-in .8s cubic-bezier(.3,.7,.3,1) both}
   line-height: 1.4;
   letter-spacing: .11em;
   text-transform: uppercase;
-  color: #7a828f;
+  color: var(--ds-ink-3);
 }
 .analytics-controls .btn.alt {
   font-size: 11px;
@@ -400,7 +400,7 @@ html.mx-motion-on .dv-seg{animation:dv-seg-in .8s cubic-bezier(.3,.7,.3,1) both}
 .chart-card .dv-bars { gap: 16px; }
 .chart-card .dv-bar-track {
   height: 9px;
-  background: #eef1f5;
+  background: var(--ds-surface-2);
   border-radius: 3px;
   overflow: hidden;
 }
